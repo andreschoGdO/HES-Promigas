@@ -86,6 +86,7 @@ export function buildActaPdf({
       visit_date: visit.visit_date,
       technician_name: visit.technician_name,
       form_data: visit.form_data ?? {},
+      notes: visit.notes ?? null,
       lat: aNumero(visit.lat),
       lng: aNumero(visit.lng),
     },

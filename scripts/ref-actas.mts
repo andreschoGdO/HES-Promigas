@@ -389,6 +389,53 @@ function escribir(n: string, doc: ActaDoc): void {
   console.log(`${n}.pdf  páginas=${c.pageCount}  fotos sin pintar=${faltan}`);
 }
 
+const datosMantenimiento = (): Datos => ({
+  nombre_cliente: cliente,
+  ciudad: 'Cali',
+  tipo_mantenimiento: 'Preventivo programado',
+  cliente_presente: 'Sí',
+  sistema_operando_llegada: 'Sí',
+  lavado_paneles_ok: true,
+  metodo_lavado: 'Agua y cepillo suave',
+  paneles_lavados: '14',
+  estado_paneles: 'Bueno',
+  paneles_con_dano: '0',
+  estructura_anclajes_ok: true,
+  observaciones_paneles: 'Suciedad moderada por polvo y hojas. Sin fisuras ni puntos quemados.',
+  torque_inversor_ok: true,
+  torque_tablero_ok: true,
+  torque_baterias_ok: true,
+  torque_aplicado: '2,5 N·m en el tablero SSFV; 4 N·m en las borneras del inversor; 8 N·m en los bornes de las baterías',
+  conectores_mc4_ok: true,
+  cableado_ok: true,
+  puesta_tierra_ok: true,
+  termografia_ok: true,
+  temp_tablero_c: '36',
+  temp_inversor_c: '41',
+  temp_conexiones_c: '38.5',
+  temp_baterias_c: '29',
+  temp_ambiente_c: '27',
+  puntos_calientes: 'Sí',
+  puntos_calientes_detalle: 'Borne de fase L1 del breaker principal del tablero SSFV a 58 °C. Se reapretó y bajó a 37 °C.',
+  ventilacion_inversor_ok: true,
+  firmware_revisado: true,
+  estado_baterias: 'Bueno',
+  soc_baterias_pct: '96',
+  gateway_online: true,
+  medidores_ok: true,
+  potencia_generacion_kw: '5.6',
+  lectura_solar_kwh: '1284.6',
+  resultado: 'Con hallazgos por corregir',
+  hallazgos: 'Un punto caliente en el tablero por un borne flojo, corregido durante la visita. Dos amarras plásticas de la bajante DC están resecas.',
+  acciones_pendientes: 'Cambiar las amarras de la bajante DC en la próxima visita',
+  fecha_proximo_mantenimiento: '2027-05-20',
+  quien_realiza_visita: tecnico,
+  firma_tecnico_nombre: tecnico,
+  firma_tecnico: firma('5_p2_x22_600x200.png', 10, 42),
+  firma_cliente_nombre: cliente,
+  firma_cliente: firma('5_p2_x24_600x200.png', 11, 10, { gps: false }),
+});
+
 function generar(n: string, v: ActaVisita, fotos: ActaFoto[]): void {
   if (solo.length > 0 && solo !== n) return;
   const doc = armarActa(v, fotos, { schema: findSchema(v.visit_type as VisitType) });
@@ -455,6 +502,37 @@ generar(
       [31, 'Estructura y accesorios'],
     ] as [number, string][]
   ).map(([x, t]) => ({ bytes: img(`6_p3_x${x}_960x720.png`), titulo: t, comentario: comTec })),
+);
+
+generar(
+  '8',
+  acta('om', datosMantenimiento()),
+  (
+    [
+      [28, 'Paneles antes del lavado'],
+      [29, 'Paneles después del lavado'],
+      [30, 'Torque de borneras'],
+      [31, 'Termografía del tablero'],
+    ] as [number, string][]
+  ).map(([x, t]) => ({ bytes: img(`5_p3_x${x}_960x720.png`), titulo: t })),
+);
+generar(
+  '9',
+  acta(
+    'instalacion',
+    {
+      ...datosInstalacion(),
+      elec_nevera: true,
+      elec_lavadora: true,
+      elec_aire: true,
+      elec_aire_cantidad: '4',
+      elec_microondas: true,
+      elec_televisor: true,
+      elec_otros: 'Jacuzzi con calentador eléctrico',
+    },
+    { visitDate: '2026-11-17' },
+  ),
+  [],
 );
 
 if (solo.length === 0 || solo === '7') {

@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useMemo, useRef, useCallback, memo } from 'react';
 import { createBrowserClient } from '@supabase/ssr';
-import { ClipboardCheck, Plus, Camera, Save, Trash2, ChevronRight, ChevronDown, FileDown, ArrowLeft, X, MapPin, FileText, History, AlertOctagon, Settings2, Wrench, Pencil, ImagePlus, Check, ExternalLink, PackageCheck, Eraser, NotebookPen, ShieldCheck, FileCheck2 } from 'lucide-react';
+import { ClipboardCheck, Hammer, Plus, Camera, Save, Trash2, ChevronRight, ChevronDown, FileDown, ArrowLeft, X, MapPin, FileText, History, AlertOctagon, Settings2, Wrench, Pencil, ImagePlus, Check, ExternalLink, PackageCheck, Eraser, NotebookPen, ShieldCheck, FileCheck2 } from 'lucide-react';
 import { VISIT_SCHEMAS, findSchema, parseSignatureValue, type VisitType, type VisitTypeSchema, type VisitField, type SignatureValue } from '@/lib/visit-schemas';
 import { generateVisitPDF, type VisitPDFData, type VisitPhoto } from '@/lib/visit-pdf';
 import ConstructionLog from '@/components/ConstructionLog';
@@ -15,6 +15,7 @@ const VISIT_ICONS: Record<VisitType, typeof FileText> = {
   normalizacion: Settings2,
   abastecimiento: PackageCheck,
   comisionamiento: FileCheck2,
+  om: Hammer,
 };
 
 type Tab = VisitType | 'historial' | 'bitacora';

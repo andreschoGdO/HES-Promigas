@@ -83,6 +83,8 @@ export interface ActaVisita {
   visit_date: string;
   technician_name: string | null;
   form_data: Record<string, unknown>;
+  /** Notas libres (las visitas de O&M creadas desde el CRM solo traen esto). */
+  notes?: string | null;
   lat: number | null;
   lng: number | null;
 }
@@ -153,6 +155,8 @@ export function armarActa(visit: ActaVisita, fotos: ActaFoto[], { schema }: { sc
       return a.normalizacion();
     case 'abastecimiento':
       return a.abastecimiento(schema ?? null);
+    case 'om':
+      return a.mantenimiento();
     default:
       return null;
   }
@@ -198,6 +202,21 @@ const _temas: Record<string, [string, string]> = {
     'Protecciones, desconexión de emergencia, rótulos de seguridad, monitoreo remoto y entrega de información al usuario.',
   ],
 };
+
+const _electro: [string, string][] = [
+  ['elec_nevera', 'Nevera'],
+  ['elec_lavadora', 'Lavadora'],
+  ['elec_secadora', 'Secadora de ropa'],
+  ['elec_aire', 'Aire acondicionado'],
+  ['elec_ducha', 'Ducha eléctrica o calentador de agua'],
+  ['elec_estufa', 'Estufa eléctrica o de inducción'],
+  ['elec_horno', 'Horno eléctrico'],
+  ['elec_microondas', 'Microondas'],
+  ['elec_bomba', 'Bomba de agua (motobomba)'],
+  ['elec_televisor', 'Televisor'],
+  ['elec_computador', 'Computador'],
+  ['elec_cargador_ve', 'Cargador de vehículo eléctrico'],
+];
 
 const _esRender = (t: string): boolean => t.startsWith('Render de instalación') || t.startsWith('Render con cotas');
 
@@ -699,6 +718,7 @@ class _Armador {
           kv('Fin de la obra', fechaLarga(s('fecha_fin_obra')), { fem: true }),
           kv('Cliente presente', presente),
         ]),
+        ...this.electrodomesticos(),
         SectionB('03', 'Equipos instalados en tu vivienda'),
         ParaB(
           'Estos son los equipos que quedaron instalados para prestarte el servicio de energía solar. El número ' +
@@ -828,6 +848,29 @@ class _Armador {
   }
 
   /** Casilla de verificación como Sí / No en texto. */
+  /** Electrodomésticos de la vivienda (acta de instalación). No sale si no se marcó ninguno. */
+  electrodomesticos(): Block[] {
+    const { d } = this;
+    const hay = _electro.some(([key]) => d[key] === true) || this.tiene('elec_otros');
+    if (!hay) return [];
+    const aires = numero(d['elec_aire_cantidad']);
+    return [
+      LabelB('Electrodomésticos de tu vivienda'),
+      ParaB(
+        'Estos son los equipos de mayor consumo que hay en la vivienda. Ayudan a entender cómo se usa la energía.',
+        ParaStyle.contexto,
+      ),
+      KvB([
+        ..._electro.map(([key, label]) =>
+          key === 'elec_aire' && d[key] === true && aires.length > 0
+            ? KvItem(label, `Sí · ${aires} ${aires === '1' ? 'unidad' : 'unidades'}`)
+            : this.casilla(label, key),
+        ),
+        ...(this.tiene('elec_otros') ? [KvItem('Otros', this.s('elec_otros'), { full: true })] : []),
+      ]),
+    ];
+  }
+
   casilla(label: string, key: string): KvItem {
     return KvItem(label, this.d[key] === true || this.s(key) === 'Sí' ? 'Sí' : 'No');
   }
@@ -1471,6 +1514,219 @@ class _Armador {
         InstitucionalB(institucionalInterna),
       ],
       anexo: this.anexo({ chip: 'ANEXO · CHECKLIST DE ABASTECIMIENTO', titulo: 'Registro fotográfico', subtitulo: unir([lugar, fecha]) }),
+    });
+  }
+
+  // ───────────────────────── Mantenimiento ─────────────────────────
+  //
+  // Tipo `om` (Operación y Mantenimiento). El equipo de diseño todavía no ha
+  // hecho este documento: sigue la misma plantilla de las actas de cliente y
+  // su redacción está pendiente de validar.
+
+  mantenimiento(): ActaDoc {
+    const { v, d } = this;
+    const s = (key: string) => this.s(key);
+    const tiene = (key: string) => this.tiene(key);
+    const kv = (label: string, valor: string, o: { fem?: boolean; sinDato?: string } = {}) => this.kv(label, valor, o);
+    const casilla = (label: string, key: string) => this.casilla(label, key);
+
+    const [casa, conjunto] = partirCasa(v.casa);
+    const fecha = fechaLarga(v.visit_date);
+    const cliente = tiene('nombre_cliente') ? s('nombre_cliente') : s('firma_cliente_nombre');
+    const presente = s('cliente_presente');
+    const resultado = s('resultado');
+    const pendientes = s('acciones_pendientes');
+    const hayPendientes = pendientes.length > 0 && !_ninguno.test(pendientes);
+    const notas = (v.notes ?? '').trim();
+    const hallazgos = tiene('hallazgos') ? s('hallazgos') : notas;
+    const hayPuntos = s('puntos_calientes') === 'Sí';
+    const proximo = fechaLarga(s('fecha_proximo_mantenimiento'));
+    const [pill, pillTono, textoResultado]: [string, Tono, string] =
+      resultado === 'En buen estado'
+        ? [
+            'EN BUEN ESTADO',
+            Tono.teal,
+            'El servicio de energía solar quedó en buen estado después del mantenimiento y no requiere ninguna acción ' +
+              'de tu parte.',
+          ]
+        : resultado === 'Con hallazgos por corregir'
+          ? [
+              'CON HALLAZGOS',
+              Tono.naranja,
+              'El mantenimiento se realizó y se encontraron hallazgos que deben corregirse. El detalle está en la sección ' +
+                'de hallazgos y próximos pasos.',
+            ]
+          : resultado === 'Requiere atención técnica'
+            ? [
+                'REQUIERE ATENCIÓN',
+                Tono.naranja,
+                'El mantenimiento encontró una condición que requiere una visita de atención técnica. Nos pondremos en ' +
+                  'contacto contigo para programarla.',
+              ]
+            : ['SIN DEFINIR', Tono.gris, 'No se registró el resultado del mantenimiento.'];
+    const alarmas = s('alarmas_llegada').replace(/\.$/, '');
+
+    return ActaDoc({
+      marca: Marca.cliente,
+      chip: 'SUSCRIPCIÓN SOLAR · MANTENIMIENTO',
+      titulo: 'Acta de mantenimiento',
+      bajada:
+        'Este documento resume el mantenimiento realizado al servicio de energía solar de tu vivienda. Aquí ' +
+        'encontrarás la limpieza de los paneles, el ajuste de las conexiones, la revisión con cámara térmica y el ' +
+        'estado en que quedó el servicio.',
+      encabezado: 'SUSCRIPCIÓN SOLAR · ACTA DE MANTENIMIENTO',
+      pie: unir(['Suscripción Solar', 'Acta de mantenimiento', conjunto, casa, fecha]),
+      tituloPdf: unir(['Acta de mantenimiento', conjunto, casa]),
+      meta: [
+        MetaCol(
+          'Cliente',
+          cliente.length === 0 ? 'No registrado' : cliente,
+          presente === 'Sí' ? 'Estuvo presente en el mantenimiento' : presente === 'No' ? 'No estuvo presente' : null,
+        ),
+        MetaCol('Fecha del mantenimiento', fecha),
+        MetaCol('Responsable del mantenimiento', this._responsable),
+      ],
+      indice: [
+        'Resultado del mantenimiento',
+        'Datos del mantenimiento',
+        'Limpieza y revisión de los paneles',
+        'Ajuste de las conexiones (torque)',
+        'Revisión con cámara térmica',
+        'Equipos y monitoreo',
+        'Hallazgos y próximos pasos',
+        'Confirmación del mantenimiento y firmas',
+        'Anexo: Registro fotográfico del mantenimiento',
+      ],
+      resultado: [
+        ResultRow({ label: 'Resultado del mantenimiento', pill, pillTono, text: textoResultado }),
+        ...(hayPendientes ? [ResultRow({ label: 'Pendientes por cerrar', text: conPunto(pendientes), tono: Tono.naranja })] : []),
+      ],
+      bloques: [
+        SectionB('02', 'Datos del mantenimiento'),
+        LabelB('Datos de tu vivienda'),
+        KvB([
+          kv('Conjunto', conjunto),
+          kv('Casa', casa, { fem: true }),
+          ...(tiene('ciudad') ? [kv('Ciudad', s('ciudad'), { fem: true })] : []),
+          kv('Tipo de mantenimiento', s('tipo_mantenimiento')),
+          kv('Cliente presente', presente),
+          this.coords('Coordenadas', this.ubicacion),
+        ]),
+        LabelB('Estado al llegar'),
+        KvB([
+          kv('El servicio estaba operando', s('sistema_operando_llegada')),
+          kv('Alarmas o avisos', alarmas, { sinDato: 'Ninguno' }),
+        ]),
+        SectionB('03', 'Limpieza y revisión de los paneles'),
+        ParaB('La limpieza retira el polvo y la suciedad que reducen la energía que producen los paneles.', ParaStyle.introGris),
+        KvB([
+          casilla('Lavado de paneles realizado', 'lavado_paneles_ok'),
+          kv('Método de lavado', s('metodo_lavado')),
+          kv('Paneles lavados', numero(d['paneles_lavados'])),
+          kv('Estado de los paneles', s('estado_paneles')),
+          kv('Paneles con daño visible', numero(d['paneles_con_dano'])),
+          casilla('Estructura y anclajes revisados', 'estructura_anclajes_ok'),
+        ]),
+        ...(tiene('observaciones_paneles') ? [CalloutB('Observaciones de los paneles', s('observaciones_paneles'))] : []),
+        SectionB('04', 'Ajuste de las conexiones (torque)'),
+        ParaB(
+          'Se verificó que los tornillos de las conexiones eléctricas tuvieran el apriete correcto. Una conexión ' +
+            'floja se calienta y puede dañar los equipos.',
+          ParaStyle.introGris,
+        ),
+        KvB([
+          casilla('Borneras del inversor', 'torque_inversor_ok'),
+          casilla('Borneras del tablero', 'torque_tablero_ok'),
+          casilla('Bornes de las baterías', 'torque_baterias_ok'),
+          casilla('Conectores de los paneles (MC4)', 'conectores_mc4_ok'),
+          casilla('Cableado y canalizaciones en buen estado', 'cableado_ok'),
+          casilla('Puesta a tierra verificada', 'puesta_tierra_ok'),
+          KvItem('Torque aplicado', tiene('torque_aplicado') ? s('torque_aplicado') : 'No registrado', {
+            kind: tiene('torque_aplicado') ? KvKind.normal : KvKind.vacio,
+            full: true,
+          }),
+        ]),
+        ParaB('Torque: fuerza de apriete de un tornillo, medida en newton metro (N·m).', ParaStyle.nota),
+        ...(tiene('observaciones_conexiones') ? [CalloutB('Observaciones de las conexiones', s('observaciones_conexiones'))] : []),
+        SectionB('05', 'Revisión con cámara térmica'),
+        ParaB(
+          'La cámara térmica muestra si alguna conexión o equipo se está calentando más de lo normal. A eso se le ' +
+            'llama punto caliente.',
+          ParaStyle.introGris,
+        ),
+        KvB([
+          casilla('Termografía realizada', 'termografia_ok'),
+          kv('Puntos calientes encontrados', s('puntos_calientes')),
+          kv('Temperatura máxima en el tablero', conUnidad(d['temp_tablero_c'], '°C'), { fem: true }),
+          kv('Temperatura máxima en el inversor', conUnidad(d['temp_inversor_c'], '°C'), { fem: true }),
+          kv('Temperatura máxima en las conexiones', conUnidad(d['temp_conexiones_c'], '°C'), { fem: true }),
+          kv('Temperatura máxima en las baterías', conUnidad(d['temp_baterias_c'], '°C'), { fem: true }),
+          kv('Temperatura ambiente', conUnidad(d['temp_ambiente_c'], '°C'), { fem: true }),
+        ]),
+        ...(hayPuntos
+          ? [
+              CalloutB(
+                'Puntos calientes encontrados',
+                tiene('puntos_calientes_detalle') ? s('puntos_calientes_detalle') : 'No se registró el detalle de los puntos calientes.',
+                { tono: Tono.naranja },
+              ),
+            ]
+          : []),
+        SectionB('06', 'Equipos y monitoreo'),
+        KvB([
+          casilla('Ventilación del inversor limpia', 'ventilacion_inversor_ok'),
+          casilla('Firmware revisado', 'firmware_revisado'),
+          kv('Estado de las baterías', s('estado_baterias')),
+          kv('Carga de las baterías (SOC)', conUnidad(d['soc_baterias_pct'], '%'), { fem: true }),
+          casilla('Gateway en línea', 'gateway_online'),
+          casilla('Medidores comunicando', 'medidores_ok'),
+          kv('Potencia de generación medida', conUnidad(d['potencia_generacion_kw'], 'kW'), { fem: true }),
+          kv('Lectura del medidor solar', conUnidad(d['lectura_solar_kwh'], 'kWh'), { fem: true }),
+        ]),
+        ParaB(
+          'SOC: porcentaje de carga de las baterías. Gateway: equipo de comunicación que envía los datos a la ' +
+            'plataforma de monitoreo.',
+          ParaStyle.nota,
+        ),
+        SectionB('07', 'Hallazgos y próximos pasos'),
+        CalloutB('Hallazgos', hallazgos.length === 0 ? 'No se encontraron hallazgos durante el mantenimiento.' : hallazgos, {
+          conSiguiente: hayPendientes,
+        }),
+        ...(hayPendientes ? [CalloutB('Pendientes por cerrar', conPunto(pendientes), { tono: Tono.naranja })] : []),
+        ...(proximo.length > 0 ? [KvB([KvItem('Próximo mantenimiento sugerido', proximo, { full: true })])] : []),
+        SectionB('08', 'Confirmación del mantenimiento y firmas'),
+        ParaB(
+          'Con su firma, el responsable del mantenimiento y el cliente (o la persona que atendió la visita en su ' +
+            'representación) dejan constancia de que:',
+          ParaStyle.constancia,
+        ),
+        BulletsB([
+          `El mantenimiento se realizó el ${fecha} en la vivienda indicada en este documento.`,
+          'Las actividades y mediciones registradas corresponden a lo realizado durante la visita.',
+          'El cliente conoce el resultado del mantenimiento y los pendientes por cerrar, si aplica.',
+        ]),
+        SignaturesB([
+          this.firma('Responsable del mantenimiento', 'firma_tecnico', 'firma_tecnico_nombre'),
+          this.firma('Cliente / Responsable en sitio', 'firma_cliente', 'firma_cliente_nombre'),
+        ]),
+        InfoB('Información importante', [
+          'Esta acta deja constancia del mantenimiento realizado y no reemplaza ni modifica las condiciones del ' +
+            'contrato del servicio.',
+          'Los equipos hacen parte del servicio de energía solar. Para tu seguridad, no deben ser manipulados, ' +
+            'movidos ni desconectados por personas no autorizadas.',
+          'Si notas una alarma, una falla o tienes dudas sobre este documento, comunícate con nosotros a través del ' +
+            'WhatsApp de Suscripción Solar.',
+        ]),
+        InstitucionalB(institucionalCliente),
+      ],
+      anexo: this.anexo({
+        chip: 'ANEXO · ACTA DE MANTENIMIENTO',
+        titulo: 'Registro fotográfico del mantenimiento',
+        subtitulo: unir([conjunto, casa, fecha]),
+        intro:
+          'A continuación, encontrarás las fotografías tomadas durante el mantenimiento, que muestran la limpieza ' +
+          'de los paneles y la revisión de las conexiones y los equipos.',
+      }),
     });
   }
 

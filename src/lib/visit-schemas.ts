@@ -7,7 +7,9 @@
  * "Acta de Visita Previa y Prefactibilidad" — FO:Prefactibilidad
  */
 
-export type VisitType = 'previa' | 'instalacion' | 'emergencia' | 'normalizacion' | 'abastecimiento' | 'comisionamiento';
+/** `om` = Operación y Mantenimiento: el acta de mantenimiento. La clave ya existía en la base
+ *  (migración 62) para el historial de O&M del CRM, que la crea solo con notas. */
+export type VisitType = 'previa' | 'instalacion' | 'emergencia' | 'normalizacion' | 'abastecimiento' | 'comisionamiento' | 'om';
 /** `signature`: firma dibujada en pantalla; se guarda como data-URL PNG en form_data[key]. */
 export type FieldType = 'text' | 'textarea' | 'number' | 'select' | 'date' | 'time' | 'checkbox' | 'radio' | 'tel' | 'email' | 'serial_list' | 'signature';
 
@@ -235,6 +237,26 @@ export const VISIT_SCHEMAS: VisitTypeSchema[] = [
           { key: 'fecha_fin_obra', label: 'Fecha fin de obra', type: 'date', required: true },
           { key: 'cliente_presente', label: 'Cliente presente', type: 'radio', options: ['Sí', 'No'] },
           { key: 'ciudad', label: 'Ciudad', type: 'text', help: 'Sale en los datos de la vivienda del acta.' },
+        ],
+      },
+      {
+        // Sale en el acta como "Electrodomésticos de tu vivienda", solo si se marca alguno.
+        title: 'Electrodomésticos de la vivienda',
+        fields: [
+          { key: 'elec_nevera', label: 'Nevera', type: 'checkbox' },
+          { key: 'elec_lavadora', label: 'Lavadora', type: 'checkbox' },
+          { key: 'elec_secadora', label: 'Secadora de ropa', type: 'checkbox' },
+          { key: 'elec_aire', label: 'Aire acondicionado', type: 'checkbox' },
+          { key: 'elec_aire_cantidad', label: 'Cantidad de aires acondicionados', type: 'number', inputMode: 'numeric' },
+          { key: 'elec_ducha', label: 'Ducha eléctrica o calentador de agua', type: 'checkbox' },
+          { key: 'elec_estufa', label: 'Estufa eléctrica o de inducción', type: 'checkbox' },
+          { key: 'elec_horno', label: 'Horno eléctrico', type: 'checkbox' },
+          { key: 'elec_microondas', label: 'Microondas', type: 'checkbox' },
+          { key: 'elec_bomba', label: 'Bomba de agua (motobomba)', type: 'checkbox' },
+          { key: 'elec_televisor', label: 'Televisor', type: 'checkbox' },
+          { key: 'elec_computador', label: 'Computador', type: 'checkbox' },
+          { key: 'elec_cargador_ve', label: 'Cargador de vehículo eléctrico', type: 'checkbox' },
+          { key: 'elec_otros', label: 'Otros electrodomésticos de alto consumo', type: 'text' },
         ],
       },
       {
@@ -716,6 +738,101 @@ export const VISIT_SCHEMAS: VisitTypeSchema[] = [
           ...firmaFields('elaboro', 'Elaboró / Realizó el comisionamiento', true),
           ...firmaFields('reviso', 'Revisó / Aprobó'),
           ...firmaFields('recibio', 'Recibió (usuario)'),
+        ],
+      },
+    ],
+  },
+
+  // ───────── MANTENIMIENTO (tipo `om`) ─────────
+  // Mantenimiento preventivo: lavado de paneles, torque de borneras,
+  // termografía y puntos calientes, revisión de equipos y monitoreo.
+  {
+    type: 'om',
+    label: 'Acta de mantenimiento',
+    shortLabel: 'Mantenimiento',
+    description: 'Mantenimiento preventivo: lavado de paneles, torque de conexiones y termografía.',
+    color: '#0f94a0',
+    formCode: 'FO:Mantenimiento',
+    casaIsFreeText: false,
+    photoCategories: ['Paneles antes del lavado', 'Paneles después del lavado', 'Torque de borneras', 'Termografía del tablero', 'Termografía del inversor', 'Termografía de conexiones', 'Punto caliente', 'Otro'],
+    sections: [
+      {
+        title: 'I. Datos del mantenimiento',
+        fields: [
+          { key: 'nombre_cliente', label: 'Nombre del cliente', type: 'text' },
+          { key: 'ciudad', label: 'Ciudad', type: 'text' },
+          { key: 'tipo_mantenimiento', label: 'Tipo de mantenimiento', type: 'select', options: ['Preventivo programado', 'Correctivo', 'Por garantía', 'Otro'], required: true },
+          { key: 'cliente_presente', label: 'Cliente presente', type: 'radio', options: ['Sí', 'No'] },
+          { key: 'sistema_operando_llegada', label: 'El sistema estaba operando al llegar', type: 'radio', options: ['Sí', 'No'] },
+          { key: 'alarmas_llegada', label: 'Alarmas o avisos al llegar', type: 'text', placeholder: 'Ninguno' },
+        ],
+      },
+      {
+        title: 'II. Lavado y revisión de paneles',
+        fields: [
+          { key: 'lavado_paneles_ok', label: 'Lavado de paneles realizado', type: 'checkbox' },
+          { key: 'metodo_lavado', label: 'Método de lavado', type: 'select', options: ['Agua y cepillo suave', 'Agua desmineralizada', 'Agua a baja presión', 'En seco', 'Otro'] },
+          { key: 'paneles_lavados', label: 'Cantidad de paneles lavados', type: 'number', inputMode: 'numeric' },
+          { key: 'estado_paneles', label: 'Estado de los paneles', type: 'select', options: ['Excelente', 'Bueno', 'Regular', 'Malo'] },
+          { key: 'paneles_con_dano', label: 'Paneles con daño visible', type: 'number', inputMode: 'numeric' },
+          { key: 'estructura_anclajes_ok', label: 'Estructura y anclajes revisados', type: 'checkbox' },
+          { key: 'observaciones_paneles', label: 'Observaciones de los paneles', type: 'textarea' },
+        ],
+      },
+      {
+        title: 'III. Conexiones y torque',
+        fields: [
+          { key: 'torque_inversor_ok', label: 'Torque de borneras del inversor verificado', type: 'checkbox' },
+          { key: 'torque_tablero_ok', label: 'Torque de borneras del tablero SSFV verificado', type: 'checkbox' },
+          { key: 'torque_baterias_ok', label: 'Torque de bornes de baterías verificado', type: 'checkbox' },
+          { key: 'torque_aplicado', label: 'Torque aplicado', type: 'text', placeholder: 'Ej: 2,5 N·m en tablero; 4 N·m en inversor' },
+          { key: 'conectores_mc4_ok', label: 'Conectores MC4 revisados', type: 'checkbox' },
+          { key: 'cableado_ok', label: 'Cableado y canalizaciones en buen estado', type: 'checkbox' },
+          { key: 'puesta_tierra_ok', label: 'Puesta a tierra verificada', type: 'checkbox' },
+          { key: 'observaciones_conexiones', label: 'Observaciones de las conexiones', type: 'textarea' },
+        ],
+      },
+      {
+        title: 'IV. Termografía y puntos calientes',
+        fields: [
+          { key: 'termografia_ok', label: 'Termografía realizada', type: 'checkbox' },
+          { key: 'temp_tablero_c', label: 'Temperatura máxima en tablero', type: 'number', inputMode: 'decimal', unit: '°C' },
+          { key: 'temp_inversor_c', label: 'Temperatura máxima en inversor', type: 'number', inputMode: 'decimal', unit: '°C' },
+          { key: 'temp_conexiones_c', label: 'Temperatura máxima en conexiones', type: 'number', inputMode: 'decimal', unit: '°C' },
+          { key: 'temp_baterias_c', label: 'Temperatura máxima en baterías', type: 'number', inputMode: 'decimal', unit: '°C' },
+          { key: 'temp_ambiente_c', label: 'Temperatura ambiente', type: 'number', inputMode: 'decimal', unit: '°C' },
+          { key: 'puntos_calientes', label: 'Se encontraron puntos calientes', type: 'radio', options: ['Sí', 'No'] },
+          { key: 'puntos_calientes_detalle', label: 'Ubicación y detalle de los puntos calientes', type: 'textarea' },
+        ],
+      },
+      {
+        title: 'V. Equipos y monitoreo',
+        fields: [
+          { key: 'ventilacion_inversor_ok', label: 'Ventilación y filtros del inversor limpios', type: 'checkbox' },
+          { key: 'firmware_revisado', label: 'Firmware revisado', type: 'checkbox' },
+          { key: 'estado_baterias', label: 'Estado de las baterías', type: 'select', options: ['Excelente', 'Bueno', 'Regular', 'Malo', 'No tiene baterías'] },
+          { key: 'soc_baterias_pct', label: 'Carga de las baterías (SOC)', type: 'number', inputMode: 'decimal', unit: '%' },
+          { key: 'gateway_online', label: 'Gateway en línea', type: 'checkbox' },
+          { key: 'medidores_ok', label: 'Medidores comunicando', type: 'checkbox' },
+          { key: 'potencia_generacion_kw', label: 'Potencia de generación medida', type: 'number', inputMode: 'decimal', unit: 'kW' },
+          { key: 'lectura_solar_kwh', label: 'Lectura medidor solar', type: 'number', inputMode: 'decimal', unit: 'kWh' },
+        ],
+      },
+      {
+        title: 'VI. Resultado',
+        fields: [
+          { key: 'resultado', label: 'Resultado del mantenimiento', type: 'radio', options: ['En buen estado', 'Con hallazgos por corregir', 'Requiere atención técnica'], required: true },
+          { key: 'hallazgos', label: 'Hallazgos', type: 'textarea' },
+          { key: 'acciones_pendientes', label: 'Pendientes por cerrar', type: 'textarea' },
+          { key: 'fecha_proximo_mantenimiento', label: 'Próximo mantenimiento sugerido', type: 'date' },
+          { key: 'quien_realiza_visita', label: 'Quien realiza la visita', type: 'text', required: true },
+        ],
+      },
+      {
+        title: 'Firmas',
+        fields: [
+          ...firmaFields('tecnico', 'Técnico', true),
+          ...firmaFields('cliente', 'Cliente / Responsable en sitio'),
         ],
       },
     ],

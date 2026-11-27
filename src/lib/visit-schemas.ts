@@ -95,8 +95,8 @@ export const VISIT_SCHEMAS: VisitTypeSchema[] = [
   // ───────── VISITA PREVIA Y PREFACTIBILIDAD ─────────
   {
     type: 'previa',
-    label: 'Acta de Visita Previa y Prefactibilidad',
-    shortLabel: 'Visita Previa',
+    label: 'Acta de visita técnica',
+    shortLabel: 'Visita técnica',
     description: 'Inspección y diagnóstico del sitio previo a la instalación.',
     color: '#07c5a8',
     formCode: 'FO:Prefactibilidad',
@@ -108,6 +108,7 @@ export const VISIT_SCHEMAS: VisitTypeSchema[] = [
         fields: [
           { key: 'nombre_conjunto', label: 'Nombre del conjunto', type: 'text', required: true },
           { key: 'quien_recibe_visita', label: 'Quién recibe la visita', type: 'text', required: true },
+          { key: 'rol_quien_recibe', label: 'Calidad en la que recibe la visita', type: 'select', options: ['Propietario', 'Arrendatario', 'Familiar', 'Administrador', 'Otro'] },
           { key: 'ciudad', label: 'Ciudad', type: 'text', required: true },
           { key: 'direccion', label: 'Dirección', type: 'textarea', required: true },
           { key: 'coordenadas', label: 'Coordenadas (lat, lng)', type: 'text', placeholder: '3.3197, -76.5443' },
@@ -123,7 +124,8 @@ export const VISIT_SCHEMAS: VisitTypeSchema[] = [
           { key: 'consumo_mes_3', label: 'Consumo Mes 3', type: 'number', inputMode: 'decimal', unit: 'kWh' },
           { key: 'consumo_mes_4', label: 'Consumo Mes 4', type: 'number', inputMode: 'decimal', unit: 'kWh' },
           { key: 'consumo_mes_5', label: 'Consumo Mes 5', type: 'number', inputMode: 'decimal', unit: 'kWh' },
-          { key: 'consumo_mes_6', label: 'Consumo Mes 6', type: 'number', inputMode: 'decimal', unit: 'kWh' },
+          { key: 'consumo_mes_6', label: 'Consumo Mes 6', type: 'number', inputMode: 'decimal', unit: 'kWh', help: 'El Mes 6 es el más reciente.' },
+          { key: 'fecha_ultima_factura', label: 'Fecha de la última factura (Mes 6)', type: 'date', help: 'Con esta fecha el acta rotula cada mes del gráfico de consumo. Si se deja vacía, se toma el mes anterior a la visita.' },
           { key: 'operador_red', label: 'Operador de Red (OR)', type: 'select', options: ['EMCALI', 'CELSIA', 'ENEL Codensa', 'AIR-E', 'Afinia', 'Electricaribe', 'EPM', 'Otro'] },
           { key: 'numero_contrato_or', label: 'Número de contrato (OR)', type: 'text' },
           { key: 'capacidad_transformador_kva', label: 'Capacidad del transformador', type: 'number', inputMode: 'decimal', unit: 'kVA' },
@@ -154,6 +156,23 @@ export const VISIT_SCHEMAS: VisitTypeSchema[] = [
         ],
       },
       {
+        // El acta la muestra como "Calidad de la señal móvil en la vivienda".
+        // La calidad (excelente / buena / regular / deficiente) se calcula de los dBm.
+        title: 'Señal móvil medida en sitio',
+        fields: [
+          { key: 'senal_1_operador', label: 'Medición 1 — Operador', type: 'select', options: ['Claro', 'Movistar', 'Tigo', 'WOM', 'Otro'] },
+          { key: 'senal_1_tecnologia', label: 'Medición 1 — Tecnología', type: 'select', options: ['4G', '5G', '3G', '2G'] },
+          { key: 'senal_1_dbm', label: 'Medición 1 — Intensidad', type: 'number', inputMode: 'decimal', unit: 'dBm', placeholder: '-95', help: 'Valor negativo, tal como lo muestra el teléfono (ej. -95).' },
+          { key: 'senal_2_operador', label: 'Medición 2 — Operador', type: 'select', options: ['Claro', 'Movistar', 'Tigo', 'WOM', 'Otro'] },
+          { key: 'senal_2_tecnologia', label: 'Medición 2 — Tecnología', type: 'select', options: ['4G', '5G', '3G', '2G'] },
+          { key: 'senal_2_dbm', label: 'Medición 2 — Intensidad', type: 'number', inputMode: 'decimal', unit: 'dBm', placeholder: '-95', help: 'Valor negativo, tal como lo muestra el teléfono (ej. -95).' },
+          { key: 'senal_3_operador', label: 'Medición 3 — Operador', type: 'select', options: ['Claro', 'Movistar', 'Tigo', 'WOM', 'Otro'] },
+          { key: 'senal_3_tecnologia', label: 'Medición 3 — Tecnología', type: 'select', options: ['4G', '5G', '3G', '2G'] },
+          { key: 'senal_3_dbm', label: 'Medición 3 — Intensidad', type: 'number', inputMode: 'decimal', unit: 'dBm', placeholder: '-95', help: 'Valor negativo, tal como lo muestra el teléfono (ej. -95).' },
+          { key: 'senal_hora', label: 'Hora de la medición', type: 'time' },
+        ],
+      },
+      {
         title: 'IV. Mediciones eléctricas',
         fields: [
           { key: 'tension_l1_n_v', label: 'Tensión L1–N', type: 'number', inputMode: 'decimal', unit: 'V' },
@@ -171,9 +190,12 @@ export const VISIT_SCHEMAS: VisitTypeSchema[] = [
         ],
       },
       {
-        title: 'VI. Observaciones',
+        title: 'VI. Hallazgos y recomendaciones',
         fields: [
-          { key: 'observaciones', label: 'Observaciones', type: 'textarea' },
+          // La clave sigue siendo `observaciones` para no perder las actas ya guardadas.
+          { key: 'observaciones', label: 'Hallazgos de la visita', type: 'textarea' },
+          { key: 'recomendaciones_instalacion', label: 'Recomendaciones antes de la instalación', type: 'textarea', help: 'Sale en el recuadro de resultado del acta. Dejar vacío si no hay.' },
+          { key: 'accion_requerida', label: 'Acción requerida antes de la instalación', type: 'textarea', help: 'Lo que el cliente debe hacer antes de instalar. Dejar vacío si no hay.' },
         ],
       },
       {
@@ -212,6 +234,7 @@ export const VISIT_SCHEMAS: VisitTypeSchema[] = [
           { key: 'fecha_inicio_obra', label: 'Fecha inicio de obra', type: 'date', required: true },
           { key: 'fecha_fin_obra', label: 'Fecha fin de obra', type: 'date', required: true },
           { key: 'cliente_presente', label: 'Cliente presente', type: 'radio', options: ['Sí', 'No'] },
+          { key: 'ciudad', label: 'Ciudad', type: 'text', help: 'Sale en los datos de la vivienda del acta.' },
         ],
       },
       {
@@ -296,8 +319,8 @@ export const VISIT_SCHEMAS: VisitTypeSchema[] = [
   // ───────── VISITA DE EMERGENCIA ─────────
   {
     type: 'emergencia',
-    label: 'Acta de Visita de Emergencia',
-    shortLabel: 'Emergencia',
+    label: 'Acta de atención técnica',
+    shortLabel: 'Atención técnica',
     description: 'Atención a fallas, paradas o requerimientos urgentes.',
     color: '#ef4444',
     formCode: 'FO:Emergencia',
@@ -305,12 +328,12 @@ export const VISIT_SCHEMAS: VisitTypeSchema[] = [
     photoCategories: ['Equipo afectado', 'Daño visible', 'Antes de intervención', 'Durante intervención', 'Después de intervención', 'Repuestos usados', 'Otro'],
     sections: [
       {
-        title: 'I. Motivo del llamado',
+        title: 'I. Motivo del reporte',
         fields: [
           { key: 'reportado_por', label: 'Reportado por', type: 'text' },
           { key: 'fecha_reporte', label: 'Fecha del reporte', type: 'date' },
           { key: 'hora_reporte', label: 'Hora del reporte', type: 'time' },
-          { key: 'urgencia', label: 'Nivel de urgencia', type: 'select', options: ['Alta - sistema fuera', 'Media - operativo con falla', 'Baja - consulta'] },
+          { key: 'urgencia', label: 'Prioridad', type: 'select', options: ['Alta - sistema fuera', 'Media - operativo con falla', 'Baja - consulta'] },
           { key: 'descripcion_falla', label: 'Descripción del problema reportado', type: 'textarea', required: true },
         ],
       },
@@ -339,6 +362,7 @@ export const VISIT_SCHEMAS: VisitTypeSchema[] = [
           { key: 'descripcion_repuesto', label: 'Detalle del repuesto necesario', type: 'textarea' },
           { key: 'fecha_seguimiento', label: 'Fecha próximo seguimiento', type: 'date' },
           { key: 'lectura_post_intervencion', label: 'Lectura o estado post-intervención', type: 'textarea' },
+          { key: 'resumen_cliente', label: 'Resumen para el cliente (opcional)', type: 'textarea', help: 'Una o dos frases en lenguaje sencillo. Salen en el recuadro de resultado del acta, después del estado.' },
           { key: 'firma_cliente', label: 'Cliente firmó conformidad', type: 'checkbox' },
           { key: 'quien_realiza_visita', label: 'Quien realiza la visita', type: 'text', required: true },
         ],
@@ -370,6 +394,7 @@ export const VISIT_SCHEMAS: VisitTypeSchema[] = [
       {
         title: 'I. Razón de la normalización',
         fields: [
+          { key: 'nombre_cliente', label: 'Nombre del cliente', type: 'text' },
           { key: 'motivo', label: 'Motivo principal', type: 'select', options: ['Auditoría de calidad', 'Cumplimiento norma RETIE', 'Resolución CREG penalización', 'Cambio comercializador', 'Solicitud cliente', 'Otro'], required: true },
           { key: 'motivo_detalle', label: 'Detalle del motivo', type: 'textarea' },
           { key: 'documento_referencia', label: 'Documento de referencia (oficio, OC, etc.)', type: 'text' },
@@ -534,8 +559,8 @@ export const VISIT_SCHEMAS: VisitTypeSchema[] = [
   // 45 campos item_*_cumple — no hay que sumarlos a mano.
   {
     type: 'comisionamiento',
-    label: 'Formato de Comisionamiento',
-    shortLabel: 'Comisionamiento',
+    label: 'Acta de puesta en marcha',
+    shortLabel: 'Puesta en marcha',
     description: 'Verificación técnica, funcional y de seguridad previa a la puesta en operación del sistema.',
     color: '#0891b2',
     formCode: 'FO:Comisionamiento',

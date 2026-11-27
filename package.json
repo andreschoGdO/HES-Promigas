@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "node --test \"src/**/*.test.mjs\"",
-    "export:visit-catalog": "node scripts/export-visit-catalog.mjs"
+    "export:visit-catalog": "node scripts/export-visit-catalog.mjs",
+    "ref:actas": "node scripts/ref-actas.mts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.10.3",

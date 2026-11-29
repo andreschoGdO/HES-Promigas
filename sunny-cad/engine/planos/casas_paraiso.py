@@ -131,13 +131,15 @@ def rutas(f):
     inv, tab = EQ["inversor"], EQ["tablero"]
     xi = (inv[0] + inv[1]) / 2
     x_esq = FRANJA_E[1] - 120
-    zw = Z_CUB + H_MURO + 150  # sobre la corona del muro central
-    y_borde = LOSA_SUR + 100
+    zw = Z_CUB + H_MURO + 60  # sobre la corona del muro central
+    xm = (MURO[0] + MURO[1]) / 2
+    xe = MURO[1] + 90  # cara este del muro
+    del zb
     dc = _fusionar([
-        (xc, f["y0"] - 150, Z_PERFIL), (xc, f["y0"] - 150, zb),  # caja de paso, baja a la teja
-        (xc, y_borde, zb), (xc, y_borde, zl),  # al borde de la teja y baja a la losa
-        (xc, 150, zl),  # por la losa hacia el borde sur
-        (xc, 150, zw), (MURO[1] + 100, 150, zw), (MURO[1] + 100, 150, zl),  # cruza el muro
+        (xc, f["y0"] - 150, Z_PERFIL), (xc, f["y0"] - 150, zw),  # caja de paso, sube a la corona
+        (xm, f["y0"] - 150, zw),  # sobre la corona del muro
+        (xm, 150, zw),  # por la corona del muro hacia el borde sur
+        (xe, 150, zw), (xe, 150, zl),  # baja por la cara este del muro a la losa
         (x_esq, 150, zl),  # por el borde de la losa (línea verde)
         (x_esq, Y_FACH, zl), (x_esq, Y_FACH, 1900),  # baja por la esquina de la fachada
         (xi, Y_FACH, 1900), (xi, Y_FACH, inv[5]),
@@ -150,13 +152,11 @@ def rutas(f):
         (TABLERO_PC[0], TABLERO_PC[1], TABLERO_PC[3]),
     ])  # fmt: skip
     desc_dc = [
-        "Baja de la caja de paso (a la altura de los módulos) a la teja",
-        "Junto al muro central hasta el borde de la teja",
-        "Baja a la losa (nivel inferior)",
-        "Por la losa hacia el borde sur",
-        "Sube para cruzar el muro central",
-        "Cruza el muro central",
-        "Baja al otro lado del muro",
+        "Sube de la caja de paso a la corona del muro central",
+        "Pasa a la corona del muro",
+        "Por la corona del muro hacia el borde sur",
+        "Sale a la cara este del muro",
+        "Baja por la cara este del muro a la losa",
         "Por el borde de la losa (fachada)",
         "Sale al borde de la fachada",
         "Baja por la esquina de la fachada al patio",
@@ -347,9 +347,9 @@ def isometrico(lam, area, f, dc, ac) -> None:
     rot = [
         (P(f["xb"] - 300, f["y0"] + f["largo"] / 2, Z_MOD), "Módulos sobre perfiles metálicos", -1),
         (P(*dc[0]), "Caja de paso, salida string S1.1.1", -1),
-        (P(*dc[2]), 'DC: coraza 1" cruza el muro central', 1),
-        (P(*dc[4]), "DC: por el borde de la cubierta", 1),
-        (P(dc[5][0], dc[5][1], 3500), "Baja por la esquina de la fachada al patio", 1),
+        (P(*dc[2]), 'DC: coraza 1" por la corona del muro central', 1),
+        (P(*dc[5]), "DC: por el borde de la losa", 1),
+        (P(dc[6][0], dc[6][1], 2500), "Baja por la esquina de la fachada al patio", 1),
         (P(inv[1], inv[2], inv[4] + 250), "Inversor", 1),
         (P(bat[1], bat[2], bat[4] + 500), "Baterías", -1),
         (P(tab[1], tab[2], tab[4] + 400), "Tablero FV", 1),

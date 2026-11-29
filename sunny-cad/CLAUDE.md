@@ -123,4 +123,4 @@ Tomadas de un layout de referencia (Revit, Cali, HP3-15KL2 + BHF 3 módulos) y f
   del borde a un nivel más bajo; 8 módulos verticales en una
   hilera en la franja oeste; muro divisorio de 1,3 m; equipos en el patio del 1° piso; AC entra a la casa
   hasta el tablero existente en el centro (cocina); la DC cruza
-  el muro central, sigue el borde de la cubierta y baja por la esquina de la fachada.
+  el muro central por su corona, baja por su cara este a la losa, sigue el borde y baja por la esquina.

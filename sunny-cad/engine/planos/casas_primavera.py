@@ -905,32 +905,59 @@ def detalle_ruta(lam, area, pts, desc, cual, vista_fn, escena_fn, notas, extra=(
     color = "DC" if cual == "dc" else "AC"
     # Tramos: etiqueta T# junto a la mitad de cada tramo
     pp = [P(*q) for q in pts]
-    ocupados = list(pp)  # vértices y etiquetas ya puestas, para no solapar
+    ocupados = list(pp)  # vértices, para las etiquetas de curvas
+    cajas: list[tuple[float, float, float, float]] = []  # globos ya puestos
     for i, (a, b) in enumerate(zip(pp[:-1], pp[1:], strict=True), 1):
         if math.dist(a, b) < 2:
             continue
-        mx, my = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
         dx, dy = b[0] - a[0], b[1] - a[1]
         ln = math.hypot(dx, dy)
         nx, ny = -dy / ln, dx / ln
-        if ny < 0:
-            nx, ny = -nx, -ny
-        off = 5.5
-        q = (mx + nx * off, my + ny * off)
-        while any(math.dist(q, o) < 5.5 for o in ocupados) and off < 30:
-            off += 2.5
-            q = (mx + nx * off, my + ny * off)
-        ocupados.append(q)
-        ocupados.append((q[0] + 5, q[1]))
+
+        def libre(q, vx0=vista[0], vy0=vista[1], vw=vista[2], vh=vista[3]):
+            caja = (q[0] - 2.8, q[1] - 2.8, q[0] + 2.8, q[1] + 2.8)  # globo
+            if caja[0] < vx0 + 1 or caja[2] > vx0 + vw - 1 or caja[1] < vy0 + 1:
+                return False
+            if caja[3] > vy0 + vh - 1:
+                return False
+            if any(c[0] < caja[2] and caja[0] < c[2] and c[1] < caja[3] and caja[1] < c[3]
+                   for c in cajas):  # fmt: skip
+                return False
+            from shapely.geometry import LineString
+            from shapely.geometry import Point as _Pt
+
+            return LineString(pp).distance(_Pt(q)) > 3.6
+
+        q = None
+        for off in (6.0, 9.0, 12.0, 16.0, 20.0, 25.0, 30.0):
+            for t in (0.5, 0.3, 0.7, 0.15, 0.85):
+                for sg in (1, -1):
+                    c = (a[0] + dx * t + sg * nx * off, a[1] + dy * t + sg * ny * off)
+                    if libre(c):
+                        q, mx, my = c, a[0] + dx * t, a[1] + dy * t
+                        break
+                if q:
+                    break
+            if q:
+                break
+        if q is None:
+            mx, my = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
+            q = (mx + nx * 6, my + ny * 6)
+        cajas.append((q[0] - 2.8, q[1] - 2.8, q[0] + 2.8, q[1] + 2.8))
         lam.linea((mx, my), q, color)
         lam.circulo(q, 2.1, color, relleno="#ffffff")
         lam.texto(q, f"T{i}", 1.3, color, "centro", negrita=True)
-        lam.texto((q[0] + 2.6, q[1] - 0.5), f"{largos[i - 1]:.2f} m".replace(".", ","), 1.15,
-                  color)  # fmt: skip
     # Curvas: C# en cada cambio de dirección
+    puestas = []
     for j, c in enumerate(pp[1:-1], 1):
         lam.circulo(c, 0.9, color, relleno="#ffd54f")
-        lam.texto((c[0] - 1.4, c[1] - 2.6), f"C{j}", 1.15, "TEXTO", "centro", negrita=True)
+        cand = [(c[0] - 1.6, c[1] - 2.6), (c[0] + 1.8, c[1] - 2.6), (c[0] - 1.8, c[1] + 1.6),
+                (c[0] + 1.8, c[1] + 1.6)]  # fmt: skip
+        centros = [((c_[0] + c_[2]) / 2, (c_[1] + c_[3]) / 2) for c_ in cajas]
+        pos = max(cand, key=lambda q: min([math.dist(q, o) for o in ocupados + puestas + centros]
+                                          or [99]))  # fmt: skip
+        puestas.append(pos)
+        lam.texto(pos, f"C{j}", 1.15, "TEXTO", "centro", negrita=True)
     # Tabla de tramos
     tx, ty = x0 + w - ancho_tabla, y0 + h
     cols = [("TRAMO", 10), ("RECORRIDO", 52), ("m", 12)]

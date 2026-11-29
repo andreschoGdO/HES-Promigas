@@ -70,7 +70,8 @@ FRANJA_O = (0.0, 3400.0, 0.0, 10100.0)  # franja oeste de teja: aquí van los m�
 MURO = (3400.0, 3700.0)  # muro entre las dos franjas (usuario)
 FRANJA_E = (3700.0, 6900.0, 0.0, 9300.0)
 ENTRANTE = (5200.0, 6900.0, 3700.0, 6700.0)  # entrante de la franja este (excluido en Maps)
-Z_CUB = 6000.0  # teja (supuesto: 2 pisos)
+Z_CUB = 3200.0  # cubierta de un piso donde van los módulos (usuario); 2 pisos solo en el patio
+LOSA_SUR = 800.0  # franja de losa al borde sur (fachada); detrás, la teja española (usuario)
 H_MURO = 900.0  # muros sobre la teja, donde se anclan los perfiles (foto; supuesto)
 Z_PERFIL = Z_CUB + 350  # cara superior de los perfiles (supuesto)
 Z_MOD = Z_PERFIL + 100  # cara superior del módulo (riel + marco)
@@ -86,7 +87,8 @@ EQ = {
 }
 TABLERO_PC = (3600.0, -100.0, 1100.0, 1900.0)  # tablero existente junto a los equipos (foto)
 SUPUESTOS = [
-    "Cubierta según Maps (57,61 m²); teja casi horizontal; cubierta a 6,0 m, muros 0,9 m sobre la "
+    "Cubierta según Maps (57,61 m²) a un piso (≈ 3,2 m): losa de ≈ 0,8 m al borde y después "
+    "teja casi horizontal; muros 0,9 m sobre la "
     "teja y perfiles 0,35 m sobre la teja (supuestos).",
     "Perfiles metálicos, anclajes al muro, riel y tornillería según el fabricante y la "
     "estructura existente: verificar en obra.",
@@ -97,10 +99,11 @@ def hilera(n: int) -> dict[str, Any]:
     """Una hilera de módulos verticales atravesados en la franja oeste (de muro a muro)."""
     x0g, x1g, y0g, y1g = FRANJA_O
     largo = n * ANCHO_MOD + (n - 1) * SEP
-    if largo > y1g - y0g - 300 or LARGO_MOD > x1g - x0g - 200:
+    y_teja = y0g + LOSA_SUR  # los módulos van solo sobre la teja
+    if largo > y1g - y_teja - 60 or LARGO_MOD > x1g - x0g - 200:
         raise ValueError(f"no caben {n} módulos en la franja oeste")
     xa = x0g + (x1g - x0g - LARGO_MOD) / 2
-    return {"n": n, "xa": xa, "xb": xa + LARGO_MOD, "y0": y0g + (y1g - y0g - largo) / 2,
+    return {"n": n, "xa": xa, "xb": xa + LARGO_MOD, "y0": y_teja + (y1g - y_teja - largo) / 2,
             "largo": largo}  # fmt: skip
 
 
@@ -192,6 +195,9 @@ def _pol(lam, m, x0, x1, y0, y1, capa, rel=None, trazo="continuo"):
 def _planta(lam, m: Marco, f, rotulos=True) -> None:
     _pol(lam, m, *FRANJA_O, "CUBIERTA", "#ead7c8")
     _pol(lam, m, *FRANJA_E, "CUBIERTA", "#ead7c8")
+    _pol(lam, m, FRANJA_O[0], FRANJA_E[1], 0, LOSA_SUR, "CUBIERTA", "#d0d0d0")
+    if rotulos:
+        lam.texto(m((5300, LOSA_SUR / 2)), "losa (borde)", 0.95, "NOTA", "centro")
     _pol(lam, m, *ENTRANTE, "NOTA", "#ffffff")
     _pol(lam, m, MURO[0], MURO[1], 0, FRANJA_O[3], "CUBIERTA", "#f4f4f4")
     _pol(lam, m, FRANJA_O[0], FRANJA_E[1], -1800, 0, "NOTA", "#eef5e8")  # patio
@@ -267,6 +273,15 @@ def _escena(lam, P, prof, f, dc, ac, fz=1.0) -> None:
     bloque(FRANJA_E[0], ENTRANTE[0], ENTRANTE[2], ENTRANTE[3], 0, Z_CUB, "#f1ece3", "#cf7a55")
     bloque(MURO[0], MURO[1], 0, FRANJA_O[3], Z_CUB, Z_CUB + H_MURO, "#f4f4f4", "#e6e6e6")
     bloque(-150, 0, 0, FRANJA_O[3], Z_CUB, Z_CUB + H_MURO, "#f4f4f4", "#e6e6e6")
+    cara(
+        [
+            (FRANJA_O[0], 0, Z_CUB + 5),
+            (FRANJA_E[1], 0, Z_CUB + 5),
+            (FRANJA_E[1], LOSA_SUR, Z_CUB + 5),
+            (FRANJA_O[0], LOSA_SUR, Z_CUB + 5),
+        ],
+        "#d0d0d0",
+    )
     for _p, pts, capa, rel in sorted(caras, key=lambda c: -c[0]):
         lam.polilinea(pts, capa, cerrada=True, relleno=rel)
     # Perfiles, rieles y módulos
@@ -330,8 +345,8 @@ def isometrico(lam, area, f, dc, ac) -> None:
             y_prev = yq
             _guia(lam, p, (xcol, yq))
             _caja_texto(lam, (xcol, yq + 1.6), [t], h=1.3, alinear="der" if lado < 0 else "izq")
-    lam.texto((x0 + 2, y0 + 2), "Vista desde el sureste. Cubierta a 6,0 m; perfiles 0,35 m sobre "
-              "la teja (supuestos). Sin escala.", 1.3, "NOTA")  # fmt: skip
+    lam.texto((x0 + 2, y0 + 2), "Vista desde el sureste. Cubierta de un piso a 3,2 m; perfiles "
+              "0,35 m sobre la teja (supuestos). Sin escala.", 1.3, "NOTA")  # fmt: skip
 
 
 # ------------------------------------------------------------------------------- detalles

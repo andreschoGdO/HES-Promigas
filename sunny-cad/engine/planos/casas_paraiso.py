@@ -73,7 +73,8 @@ ENTRANTE = (5200.0, 6900.0, 3700.0, 6700.0)  # entrante de la franja este (exclu
 Z_CUB = 3200.0  # cubierta de un piso donde van los módulos (usuario); 2 pisos solo en el patio
 LOSA_SUR = 800.0  # franja de losa al borde sur (fachada); detrás, la teja española (usuario)
 H_MURO = 1300.0  # muro divisorio sobre la losa/teja, donde se anclan los perfiles (usuario)
-Z_PERFIL = Z_CUB + 350  # cara superior de los perfiles (supuesto)
+Z_PERFIL = Z_CUB + H_MURO - 250  # perfiles altos, casi a la corona de los muros (foto del usuario)
+Z_LOSA_B = Z_CUB - 500  # la losa del borde está a un nivel más bajo que la teja (usuario; supuesto)
 Z_MOD = Z_PERFIL + 100  # cara superior del módulo (riel + marco)
 SEP = 20.0
 PERFIL = 100.0  # ancho del perfil metálico (esquemático)
@@ -90,9 +91,9 @@ Z_ENTRA = 2500.0  # la AC entra a la casa por encima de las puertas / cielo fals
 X_ENTRA = 3000.0  # punto de entrada en la fachada del patio (supuesto)
 SUPUESTOS = [
     "Cubierta según Maps (57,61 m²) a un piso (≈ 3,2 m): losa de ≈ 0,8 m al borde y después "
-    "teja casi horizontal; muro divisorio de 1,3 m (usuario); perfiles 0,35 m "
-    "sobre la teja; tablero existente en el centro de la casa (cocina), recorrido interior "
-    "supuesto.",
+    "teja casi horizontal; muro divisorio de 1,3 m (usuario); perfiles a ≈ 1,05 m "
+    "sobre la teja (casi a la corona del muro); losa del borde ≈ 0,5 m más baja; tablero "
+    "existente en el centro de la casa (cocina), recorrido interior supuesto.",
     "Perfiles metálicos, anclajes al muro, riel y tornillería según el fabricante y la "
     "estructura existente: verificar en obra.",
 ]
@@ -126,16 +127,19 @@ def rutas(f):
     """Rutas 3D y longitudes."""
     xc = FRANJA_O[1] - 150  # junto al muro, al sur de la hilera
     zb = Z_CUB + 80
+    zl = Z_LOSA_B + 80  # sobre la losa del borde (nivel inferior)
     inv, tab = EQ["inversor"], EQ["tablero"]
     xi = (inv[0] + inv[1]) / 2
     x_esq = FRANJA_E[1] - 120
-    zw = zb + H_MURO + 150  # sobre la corona del muro central
+    zw = Z_CUB + H_MURO + 150  # sobre la corona del muro central
+    y_borde = LOSA_SUR + 100
     dc = _fusionar([
         (xc, f["y0"] - 150, Z_PERFIL), (xc, f["y0"] - 150, zb),  # caja de paso, baja a la teja
-        (xc, 150, zb),  # junto al muro hacia el borde sur
-        (xc, 150, zw), (MURO[1] + 100, 150, zw), (MURO[1] + 100, 150, zb),  # cruza el muro
-        (x_esq, 150, zb),  # por el borde de la cubierta (línea verde)
-        (x_esq, Y_FACH, zb), (x_esq, Y_FACH, 1900),  # baja por la esquina de la fachada
+        (xc, y_borde, zb), (xc, y_borde, zl),  # al borde de la teja y baja a la losa
+        (xc, 150, zl),  # por la losa hacia el borde sur
+        (xc, 150, zw), (MURO[1] + 100, 150, zw), (MURO[1] + 100, 150, zl),  # cruza el muro
+        (x_esq, 150, zl),  # por el borde de la losa (línea verde)
+        (x_esq, Y_FACH, zl), (x_esq, Y_FACH, 1900),  # baja por la esquina de la fachada
         (xi, Y_FACH, 1900), (xi, Y_FACH, inv[5]),
     ])  # fmt: skip
     xt = (tab[0] + tab[1]) / 2
@@ -146,12 +150,14 @@ def rutas(f):
         (TABLERO_PC[0], TABLERO_PC[1], TABLERO_PC[3]),
     ])  # fmt: skip
     desc_dc = [
-        "Baja de la caja de paso a la teja",
-        "Junto al muro central hacia el borde sur",
+        "Baja de la caja de paso (a la altura de los módulos) a la teja",
+        "Junto al muro central hasta el borde de la teja",
+        "Baja a la losa (nivel inferior)",
+        "Por la losa hacia el borde sur",
         "Sube para cruzar el muro central",
         "Cruza el muro central",
         "Baja al otro lado del muro",
-        "Por el borde de la cubierta (fachada)",
+        "Por el borde de la losa (fachada)",
         "Sale al borde de la fachada",
         "Baja por la esquina de la fachada al patio",
         "Horizontal por la fachada hasta el inversor",
@@ -174,7 +180,7 @@ def rutas(f):
     L = {
         "dc_total": sum(_largos(dc)),
         "ac_total": sum(_largos(ac)),
-        "dc_vertical": (Z_CUB - 1900) / 1000,
+        "dc_vertical": (Z_LOSA_B - 1900) / 1000,
         "curvas_ac": len(ac) - 2,
         "ubic_bat": "En el patio del 1° piso, sobre el piso",
         "obs_ac": "Fachada del patio e interior hasta el centro de la casa",
@@ -276,18 +282,19 @@ def _escena(lam, P, prof, f, dc, ac, fz=1.0) -> None:
 
     lam.polilinea([P(-1500, -3000, 0), P(8400, -3000, 0), P(8400, 11500, 0), P(-1500, 11500, 0)],
                   "NOTA", cerrada=True, relleno="#e2e8da")  # fmt: skip
-    bloque(*FRANJA_O, 0, Z_CUB, "#f1ece3", "#cf7a55")
-    bloque(FRANJA_E[0], FRANJA_E[1], 0, ENTRANTE[2], 0, Z_CUB, "#f1ece3", "#cf7a55")
+    bloque(FRANJA_O[0], FRANJA_E[1], 0, LOSA_SUR, 0, Z_LOSA_B, "#f1ece3", "#d0d0d0")  # losa
+    bloque(FRANJA_O[0], FRANJA_O[1], LOSA_SUR, FRANJA_O[3], 0, Z_CUB, "#f1ece3", "#cf7a55")
+    bloque(FRANJA_E[0], FRANJA_E[1], LOSA_SUR, ENTRANTE[2], 0, Z_CUB, "#f1ece3", "#cf7a55")
     bloque(FRANJA_E[0], FRANJA_E[1], ENTRANTE[3], FRANJA_E[3], 0, Z_CUB, "#f1ece3", "#cf7a55")
     bloque(FRANJA_E[0], ENTRANTE[0], ENTRANTE[2], ENTRANTE[3], 0, Z_CUB, "#f1ece3", "#cf7a55")
-    bloque(MURO[0], MURO[1], 0, FRANJA_O[3], Z_CUB, Z_CUB + H_MURO, "#f4f4f4", "#e6e6e6")
-    bloque(-150, 0, 0, FRANJA_O[3], Z_CUB, Z_CUB + H_MURO, "#f4f4f4", "#e6e6e6")
+    bloque(MURO[0], MURO[1], 0, FRANJA_O[3], Z_LOSA_B, Z_CUB + H_MURO, "#f4f4f4", "#e6e6e6")
+    bloque(-150, 0, 0, FRANJA_O[3], Z_LOSA_B, Z_CUB + H_MURO, "#f4f4f4", "#e6e6e6")
     cara(
         [
-            (FRANJA_O[0], 0, Z_CUB + 5),
-            (FRANJA_E[1], 0, Z_CUB + 5),
-            (FRANJA_E[1], LOSA_SUR, Z_CUB + 5),
-            (FRANJA_O[0], LOSA_SUR, Z_CUB + 5),
+            (FRANJA_O[0], 0, Z_LOSA_B + 5),
+            (FRANJA_E[1], 0, Z_LOSA_B + 5),
+            (FRANJA_E[1], LOSA_SUR, Z_LOSA_B + 5),
+            (FRANJA_O[0], LOSA_SUR, Z_LOSA_B + 5),
         ],
         "#d0d0d0",
     )
@@ -356,8 +363,8 @@ def isometrico(lam, area, f, dc, ac) -> None:
             y_prev = yq
             _guia(lam, p, (xcol, yq))
             _caja_texto(lam, (xcol, yq + 1.6), [t], h=1.3, alinear="der" if lado < 0 else "izq")
-    lam.texto((x0 + 2, y0 + 2), "Vista desde el sureste. Un piso a 3,2 m; muro 1,3 m; perfiles "
-              "0,35 m sobre la teja (supuestos). Sin escala.", 1.3, "NOTA")  # fmt: skip
+    lam.texto((x0 + 2, y0 + 2), "Vista desde el sureste. Un piso a 3,2 m; muro 1,3 m; módulos "
+              "elevados ≈ 1,15 m sobre la teja (supuestos). Sin escala.", 1.3, "NOTA")  # fmt: skip
 
 
 # ------------------------------------------------------------------------------- detalles

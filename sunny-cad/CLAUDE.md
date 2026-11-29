@@ -119,7 +119,8 @@ Tomadas de un layout de referencia (Revit, Cali, HP3-15KL2 + BHF 3 módulos) y f
   la losa contra el muro de ladrillo; AC por el muro blanco y el cielo falso (≈ 5 m) a la cocina.
 - Paraíso de Ciudad Jardín 2, casa 19 (`engine/planos/casas_paraiso.py`): cubierta de un piso (≈ 3,2 m;
   solo el patio tiene 2 pisos), losa al borde y teja casi horizontal con
-  perfiles metálicos de muro a muro (bajo cada junta) y riel encima; 8 módulos verticales en una
+  perfiles metálicos altos de muro a muro (≈ 1 m sobre la teja, casi a la corona) y riel encima; losa
+  del borde a un nivel más bajo; 8 módulos verticales en una
   hilera en la franja oeste; muro divisorio de 1,3 m; equipos en el patio del 1° piso; AC entra a la casa
   hasta el tablero existente en el centro (cocina); la DC cruza
   el muro central, sigue el borde de la cubierta y baja por la esquina de la fachada.

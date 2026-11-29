@@ -221,3 +221,19 @@ def test_paraiso_perfiles() -> None:
     assert desc_dc[0] != "Tramo 1" and len(desc_dc) == len(dc) - 1
     for a, b in zip(dc[:-1], dc[1:], strict=False):  # tramos ortogonales (sin diagonales)
         assert sum(abs(a[i] - b[i]) > 1 for i in range(3)) == 1
+
+
+def test_paraiso_casa20_equipos_en_losa() -> None:
+    from engine.planos import casas_paraiso as cp
+
+    cp.configurar("20")
+    try:
+        f = cp.hilera(6)
+        dc, ac, desc_dc, desc_ac, _L = cp.rutas(f)
+        assert len(desc_dc) == len(dc) - 1 and len(desc_ac) == len(ac) - 1
+        assert desc_ac[0] != "Tramo 1"
+        inv = cp.EQ["inversor"]
+        assert inv[2] < cp.LOSA_SUR <= inv[3] and inv[4] >= cp.ZL  # sobre la losa del borde
+        assert dc[-1][1] == cp.Y_EQ and ac[-1][:2] == cp.TABLERO_PC[:2]
+    finally:
+        cp.configurar("19")

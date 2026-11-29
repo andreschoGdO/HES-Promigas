@@ -124,3 +124,5 @@ Tomadas de un layout de referencia (Revit, Cali, HP3-15KL2 + BHF 3 módulos) y f
   hilera en la franja oeste; muro divisorio de 1,3 m; equipos en el patio del 1° piso; AC entra a la casa
   hasta el tablero existente en el centro (cocina); la DC cruza
   el muro central por su corona, baja por su cara este a la losa, sigue el borde y baja por la esquina.
+  Casa 20: misma cubierta (6 módulos); equipos en la losa del borde, esquina este, contra un muro;
+  DC por las coronas de los muros y baja por la esquina; AC por la losa, la fachada y el interior.

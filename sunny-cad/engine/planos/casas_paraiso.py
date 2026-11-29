@@ -72,7 +72,7 @@ FRANJA_E = (3700.0, 6900.0, 0.0, 9300.0)
 ENTRANTE = (5200.0, 6900.0, 3700.0, 6700.0)  # entrante de la franja este (excluido en Maps)
 Z_CUB = 3200.0  # cubierta de un piso donde van los módulos (usuario); 2 pisos solo en el patio
 LOSA_SUR = 800.0  # franja de losa al borde sur (fachada); detrás, la teja española (usuario)
-H_MURO = 900.0  # muros sobre la teja, donde se anclan los perfiles (foto; supuesto)
+H_MURO = 1300.0  # muro divisorio sobre la losa/teja, donde se anclan los perfiles (usuario)
 Z_PERFIL = Z_CUB + 350  # cara superior de los perfiles (supuesto)
 Z_MOD = Z_PERFIL + 100  # cara superior del módulo (riel + marco)
 SEP = 20.0
@@ -85,11 +85,14 @@ EQ = {
     "inversor": (5300, 5895, -235, 0, 1100, 1585),  # HP3-15KL2 595 × 485 × 235
     "tablero": (6100, 6500, -200, 0, 800, 1600),
 }
-TABLERO_PC = (3600.0, -100.0, 1100.0, 1900.0)  # tablero existente junto a los equipos (foto)
+TABLERO_PC = (3500.0, 5000.0, 1100.0, 1900.0)  # centro de la casa, llegando a la cocina (usuario)
+Z_ENTRA = 2500.0  # la AC entra a la casa por encima de las puertas / cielo falso (supuesto)
+X_ENTRA = 3000.0  # punto de entrada en la fachada del patio (supuesto)
 SUPUESTOS = [
     "Cubierta según Maps (57,61 m²) a un piso (≈ 3,2 m): losa de ≈ 0,8 m al borde y después "
-    "teja casi horizontal; muros 0,9 m sobre la "
-    "teja y perfiles 0,35 m sobre la teja (supuestos).",
+    "teja casi horizontal; muro divisorio de 1,3 m (usuario); perfiles 0,35 m "
+    "sobre la teja; tablero existente en el centro de la casa (cocina), recorrido interior "
+    "supuesto.",
     "Perfiles metálicos, anclajes al muro, riel y tornillería según el fabricante y la "
     "estructura existente: verificar en obra.",
 ]
@@ -137,8 +140,10 @@ def rutas(f):
     ])  # fmt: skip
     xt = (tab[0] + tab[1]) / 2
     ac = _fusionar([
-        (xt, Y_FACH, tab[4]), (xt, Y_FACH, 400), (TABLERO_PC[0], Y_FACH, 400),
-        (TABLERO_PC[0], Y_FACH, TABLERO_PC[2]),
+        (xt, Y_FACH, tab[5]), (xt, Y_FACH, Z_ENTRA), (X_ENTRA, Y_FACH, Z_ENTRA),  # por fachada
+        (X_ENTRA, 300, Z_ENTRA),  # atraviesa el muro hacia el interior
+        (X_ENTRA, TABLERO_PC[1], Z_ENTRA), (TABLERO_PC[0], TABLERO_PC[1], Z_ENTRA),  # interior
+        (TABLERO_PC[0], TABLERO_PC[1], TABLERO_PC[3]),
     ])  # fmt: skip
     desc_dc = [
         "Baja de la caja de paso a la teja",
@@ -153,9 +158,11 @@ def rutas(f):
         "Baja a la entrada DC del inversor",
     ]
     desc_ac = [
-        "Baja del tablero FV junto al piso del patio",
-        "Por la fachada hasta el tablero existente",
-        "Sube al tablero existente (P.C.)",
+        "Sube del tablero FV por la fachada del patio",
+        "Horizontal por la fachada hasta el pase",
+        "Pasamuro e interior (cielo falso) hacia el centro de la casa",
+        "Interior, hasta la vertical del tablero",
+        "Baja al tablero existente (cocina)",
     ]
     if len(desc_dc) != len(dc) - 1:
         desc_dc = [f"Tramo {i}" for i in range(1, len(dc))]
@@ -170,7 +177,7 @@ def rutas(f):
         "dc_vertical": (Z_CUB - 1900) / 1000,
         "curvas_ac": len(ac) - 2,
         "ubic_bat": "En el patio del 1° piso, sobre el piso",
-        "obs_ac": "Fachada del patio hasta el tablero existente",
+        "obs_ac": "Fachada del patio e interior hasta el centro de la casa",
         "estructura": {"fila_m": f["largo"] / 1000},
         "filas_estructura": [
             ("ESTRUCTURA PERFILES", "Perfil metálico de muro a muro (anclado al muro)", "und",
@@ -214,7 +221,9 @@ def _planta(lam, m: Marco, f, rotulos=True) -> None:
         x0, x1, y0, y1, *_ = EQ[k]
         _pol(lam, m, x0, x1, y0, y1, "EQUIPO", col)
     tx, ty = TABLERO_PC[:2]
-    _pol(lam, m, tx - 250, tx + 250, ty - 150, ty, "EQUIPO", "#ffffff")
+    _pol(lam, m, tx - 150, tx + 150, ty - 250, ty + 250, "EQUIPO", "#ffffff")
+    if rotulos:
+        lam.texto(m((tx + 250, ty)), "T. existente (cocina)", 1.0, "ROJO")
     if rotulos:
         lam.texto(m((1700, 10400)), "FRANJA OESTE (módulos)", 1.2, "NOTA", "centro")
         lam.texto(m((5300, 9600)), "FRANJA ESTE", 1.2, "NOTA", "centro")
@@ -313,9 +322,11 @@ def _escena(lam, P, prof, f, dc, ac, fz=1.0) -> None:
                            ("tablero", "#d9d9d9", "EQUIPO")):  # fmt: skip
         _caja(lam, P, EQ[key], col, capa)
     tx, ty, z0, z1 = TABLERO_PC
-    _caja(lam, P, (tx - 250, tx + 250, ty - 150, ty, z0, z1), "#ffffff", "EQUIPO")
+    _caja(lam, P, (tx - 150, tx + 150, ty - 250, ty + 250, z0, z1), "#ffffff", "EQUIPO")
     tubo3d(lam, P, dc, 1.6 * fz, "#e74c3c", "DC", abrazadera_mm=1500)
-    tubo3d(lam, P, ac, 2.0 * fz, "#2e86de", "AC", abrazadera_mm=1500)
+    i_in = next(i for i, q in enumerate(ac) if q[1] > 0)  # primer punto dentro de la casa
+    tubo3d(lam, P, ac[:i_in], 2.0 * fz, "#2e86de", "AC", abrazadera_mm=1500)
+    lam.polilinea([P(*q) for q in ac[i_in - 1 :]], "AC", trazo="discontinuo")  # interior
     xc, yc, zc = dc[0]
     _caja(lam, P, (xc - 60, xc + 60, yc - 60, yc + 60, zc - 60, zc + 60), "#f4f4f4", "EQUIPO")
 
@@ -335,7 +346,7 @@ def isometrico(lam, area, f, dc, ac) -> None:
         (P(inv[1], inv[2], inv[4] + 250), "Inversor", 1),
         (P(bat[1], bat[2], bat[4] + 500), "Baterías", -1),
         (P(tab[1], tab[2], tab[4] + 400), "Tablero FV", 1),
-        (P(TABLERO_PC[0], TABLERO_PC[1], 1500), "Tablero existente (P.C.)", -1),
+        (P(TABLERO_PC[0], TABLERO_PC[1], 1500), "Tablero existente (centro, cocina)", -1),
     ]
     for lado, xcol in ((-1, x0 + 46), (1, x0 + w - 56)):
         items = sorted(((p, t) for p, t, s in rot if s == lado), key=lambda it: -it[0][1])
@@ -345,7 +356,7 @@ def isometrico(lam, area, f, dc, ac) -> None:
             y_prev = yq
             _guia(lam, p, (xcol, yq))
             _caja_texto(lam, (xcol, yq + 1.6), [t], h=1.3, alinear="der" if lado < 0 else "izq")
-    lam.texto((x0 + 2, y0 + 2), "Vista desde el sureste. Cubierta de un piso a 3,2 m; perfiles "
+    lam.texto((x0 + 2, y0 + 2), "Vista desde el sureste. Un piso a 3,2 m; muro 1,3 m; perfiles "
               "0,35 m sobre la teja (supuestos). Sin escala.", 1.3, "NOTA")  # fmt: skip
 
 
@@ -478,15 +489,18 @@ def detalle_equipos(lam, x, y, d) -> None:
     r(EQ["baterias"], "#f6e0f6", "EQUIPO", "BAT.", f"{b['n']} mód.")
     r(EQ["inversor"], "#e9eef3", "AC", "INV.")
     r(EQ["tablero"], "#e6e6e6", "EQUIPO", "T.FV")
-    tx, _ty, z0, z1 = TABLERO_PC
-    r((tx - 250, tx + 250, 0, 0, z0, z1), "#ffffff", "EQUIPO", "T. EXIST.")
+    tx = X_ENTRA
     inv, tab, bat = EQ["inversor"], EQ["tablero"], EQ["baterias"]
     xi, xt = (inv[0] + inv[1]) / 2, (tab[0] + tab[1]) / 2
     x_esq = FRANJA_E[1] - 120
     tubo(lam, [px(x_esq, 3200), px(x_esq, 1900), px(xi, 1900), px(xi, inv[5])], 1.1, "DC",
          "#f6c9c4", abrazaderas=7)  # fmt: skip
-    tubo(lam, [px(xt, tab[4]), px(xt, 400), px(tx, 400), px(tx, z0)], 1.5, "AC", "#cfe0f5",
+    tubo(lam, [px(xt, tab[5]), px(xt, Z_ENTRA), px(tx, Z_ENTRA)], 1.5, "AC", "#cfe0f5",
          abrazaderas=7)  # fmt: skip
+    q = px(tx, Z_ENTRA)
+    lam.circulo(q, 1.0, "AC", relleno="#ffffff")
+    lam.texto((q[0] - 1.5, q[1] - 3), "pasamuro → tablero existente", 1.0, "AC", "der")
+    lam.texto((q[0] - 1.5, q[1] - 5), "(centro de la casa, cocina)", 1.0, "AC", "der")
     tubo(lam, [px(inv[1], 1300), px(tab[0], 1300)], 1.2, "AC", "#cfe0f5")
     tubo(lam, [px(bat[1] - 150, bat[5]), px(bat[1] - 150, 1250), px(inv[0], 1250)], 1.0, "DC",
          "#f6c9c4")  # fmt: skip
@@ -494,9 +508,9 @@ def detalle_equipos(lam, x, y, d) -> None:
     _caja_texto(lam, (x + W + 3, y + 3200 * k), ['DC: coraza 1" baja por la', "esquina desde la "
                 "cubierta"], h=1.1)  # fmt: skip
     _guia(lam, px(x_esq, 2800), (x + W + 3, y + 3200 * k - 3))
-    _caja_texto(lam, (x - 2, y + 10), ['AC: IMC 2" al tablero existente',
+    _caja_texto(lam, (x - 2, y + 20), ['AC: IMC 2" al tablero existente',
                 "2 x [3N° 6 + 1N° 6 (N) + 1N° 8 (T)] Cu"], h=1.1, alinear="der")  # fmt: skip
-    _guia(lam, px(tx, 400), (x - 2, y + 7))
+    _guia(lam, px(tx + 300, Z_ENTRA), (x - 2, y + 17))
     _caja_texto(lam, (x + W + 3, y + 12), ["Batería Livoltek BHF en el piso",
                 f"Inversor {d['inversor_modelo']}", "Bajo la cubierta del patio"],
                 h=1.1)  # fmt: skip
@@ -564,8 +578,13 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
         return [q for i, q in enumerate(pts) if i == 0 or math.dist(q, pts[i - 1]) > 1]
 
     ruta_planta(lam, m, en_planta(dc), "DC", "#f6c9c4", "DC-", pos=0.3)
-    ruta_planta(lam, m, [(q[0], q[1] - 250) for q in en_planta(ac)], "AC", "#cfe0f5", "AC-",
-                pos=0.7)  # fmt: skip
+    i_in = next(i for i, q in enumerate(ac) if q[1] > 0)
+    ruta_planta(lam, m, [(q[0], q[1] - 250) for q in en_planta(ac[:i_in])], "AC", "#cfe0f5",
+                "AC-", pos=0.7)  # fmt: skip
+    interior = [m(q[:2]) for q in ac[i_in - 1 :]]
+    lam.polilinea(interior, "AC", trazo="discontinuo")
+    lam.texto((interior[-1][0] + 2, interior[-1][1] - 2.5), "AC por el interior (punteado)", 1.0,
+              "AC")  # fmt: skip
     caja_paso(lam, m(dc[0][:2]), 2.4)
     lam.circulo(m((FRANJA_E[1] - 120, Y_FACH)), 1.6, "DC")
     lam.texto(m((FRANJA_E[1] - 120, Y_FACH)), "↓", 1.6, "DC", "centro", negrita=True)
@@ -581,7 +600,7 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
     _caja_texto(lam, (278, 80), [
         "RUTA AC (azul)", 'IMC 2" por la fachada del patio',
         "2 x [3N° 6 AWG (F) + 1N° 6 (N) + 1N° 8 (T)] Cu",
-        "Hasta el tablero existente junto a los equipos",
+        "Entra a la casa y llega al tablero (centro, cocina)",
         f"Longitud total AC: {L['ac_total']:.1f} m",
     ], h=1.25)  # fmt: skip
     _detalle_dc(lam, 278, 112, d, "Por el borde y baja por la esquina al patio")
@@ -627,6 +646,7 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
         'C1 a C{nc}: {nc} curvas IMC 2" de 90° (fabricadas).',
         "Abrazaderas cada 1,5 m y a 30 cm de cada curva.",
         "Tubo adosado a la fachada (no en el aire).",
+        "Recorrido interior y tablero: verificar en obra.",
     ])  # fmt: skip
     cerrar(lam, [
         "Longitudes de tramo medidas sobre el eje de la tubería en el modelo 3D (sin reserva).",

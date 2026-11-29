@@ -120,5 +120,6 @@ Tomadas de un layout de referencia (Revit, Cali, HP3-15KL2 + BHF 3 módulos) y f
 - Paraíso de Ciudad Jardín 2, casa 19 (`engine/planos/casas_paraiso.py`): cubierta de un piso (≈ 3,2 m;
   solo el patio tiene 2 pisos), losa al borde y teja casi horizontal con
   perfiles metálicos de muro a muro (bajo cada junta) y riel encima; 8 módulos verticales en una
-  hilera en la franja oeste; equipos en el patio del 1° piso junto al tablero existente; la DC cruza
+  hilera en la franja oeste; muro divisorio de 1,3 m; equipos en el patio del 1° piso; AC entra a la casa
+  hasta el tablero existente en el centro (cocina); la DC cruza
   el muro central, sigue el borde de la cubierta y baja por la esquina de la fachada.

@@ -117,3 +117,7 @@ Tomadas de un layout de referencia (Revit, Cali, HP3-15KL2 + BHF 3 módulos) y f
   blancos entre aguas. Módulos verticales solo sobre la teja, una hilera por agua (4 en el bloque
   sur, 3 en el medio) con puente DC sobre el muro blanco; riel completo con anclajes en L; equipos en
   la losa contra el muro de ladrillo; AC por el muro blanco y el cielo falso (≈ 5 m) a la cocina.
+- Paraíso de Ciudad Jardín 2, casa 19 (`engine/planos/casas_paraiso.py`): teja casi horizontal con
+  perfiles metálicos de muro a muro (bajo cada junta) y riel encima; 8 módulos verticales en una
+  hilera en la franja oeste; equipos en el patio del 1° piso junto al tablero existente; la DC cruza
+  el muro central, sigue el borde de la cubierta y baja por la esquina de la fachada.

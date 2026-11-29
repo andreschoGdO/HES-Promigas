@@ -208,3 +208,16 @@ def test_porton_rivera_teja_riel() -> None:
     for f in filas:
         a = cp.anclajes(f)
         assert max(b - c for b, c in zip(a[1:], a[:-1], strict=False)) <= cp.PASO_ANCLAJE
+
+
+def test_paraiso_perfiles() -> None:
+    from engine.planos import casas_paraiso as cp
+
+    f = cp.hilera(8)
+    x0, x1, y0, y1 = cp.FRANJA_O
+    assert x0 <= f["xa"] and f["xb"] <= x1 and y0 <= f["y0"] and f["y0"] + f["largo"] <= y1
+    assert len(cp.perfiles(f)) == 8 + 1  # un perfil bajo cada junta y en los extremos
+    dc, ac, desc_dc, desc_ac, L = cp.rutas(f)
+    assert desc_dc[0] != "Tramo 1" and len(desc_dc) == len(dc) - 1
+    for a, b in zip(dc[:-1], dc[1:], strict=False):  # tramos ortogonales (sin diagonales)
+        assert sum(abs(a[i] - b[i]) > 1 for i in range(3)) == 1

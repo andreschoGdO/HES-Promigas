@@ -282,3 +282,17 @@ def test_calibre_8awg_solo_doral_10kw() -> None:
     assert not any("6 AWG" in t for t in fam["alim_principal"] + fam["alim_inversor"])
     assert any("6 AWG" in t for t in uc.FAMILIAS["livoltek10kw"]["alim_principal"])  # sin tocar
     assert ("DORAL", "livoltek10kw") in uc.CALIBRE_8AWG and len(uc.CALIBRE_8AWG) == 1
+
+
+def test_primavera_optimo_cubierta_baja_y_alta() -> None:
+    from engine.planos import casas_primavera as cp
+
+    for casa in ("434", "413"):
+        g = cp.geometria(casa)
+        obst = [g["tanque"], *g["aa"]]
+        mods, _az = cp.colocar_optimo(g, obst, 8)
+        assert len(mods) == 8
+        techo = g["cubierta"].union(g["cubierta_alta"])
+        assert all(techo.contains(m) for m in mods)
+        assert all(not m.intersects(o) for m in mods for o in obst)
+        assert len(cp.cantidades_estructura(mods)) == 5  # la estructura se calcula igual

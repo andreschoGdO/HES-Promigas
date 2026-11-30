@@ -72,7 +72,9 @@ CASAS = {
     "75": {"manzana": "Ñ", "espejo": True, "lote": "pequeno", "mapa": (322, 349)},
     "389": {"manzana": "D", "espejo": True, "lote": "pequeno", "mapa": (310, 178)},
     "413": {"manzana": "B", "espejo": False, "lote": "pequeno", "mapa": (186, 212)},
-    "d381": {"manzana": "D", "espejo": False, "lote": "pequeno", "mapa": (340, 189)},
+    "381": {"manzana": "D", "espejo": False, "lote": "pequeno", "mapa": (340, 189)},
+    "423": {"manzana": "B", "espejo": False, "lote": "pequeno", "mapa": (168, 256)},
+    "31": {"manzana": "LL", "espejo": True, "lote": "pequeno", "mapa": (153, 484)},
     "81": {"manzana": "O", "espejo": True, "lote": "pequeno", "mapa": (321, 440)},
     "405": {"manzana": "C", "espejo": True, "lote": "pequeno", "mapa": (231, 202)},
 }
@@ -251,6 +253,81 @@ def colocar_modulos(cubierta: Polygon, obstaculos, n: int, retiro=400.0, sep=5.0
         if mejor:
             return mejor[1]
     raise ValueError(f"no caben {n} módulos en la cubierta")
+
+
+PASO_VERT, PASO_HORIZ = 2500.0, 1300.0  # filas seguidas (usuario): verticales / horizontales
+RETIRO_OPT = 250.0
+
+
+def _reticula(area: Polygon, obstaculos, w: float, d: float, paso: float, sep=20.0):
+    """Mayor cantidad de módulos (w × d en planta) en filas cada `paso` dentro del área útil."""
+    from shapely.prepared import prep
+
+    util = area.buffer(-RETIRO_OPT, join_style=2)
+    for o in obstaculos:
+        util = util.difference(o.buffer(250))
+    if util.is_empty:
+        return []
+    pu = prep(util)
+    x0, y0, x1, y1 = util.bounds
+    mejor: list = []
+    for ox in range(0, int(w + sep), max(1, int((w + sep) / 20))):
+        for oy in range(0, int(paso), 100):
+            mods, y = [], y0 + oy
+            while y + d <= y1:
+                x = x0 + ox
+                while x + w <= x1:
+                    b = box(x, y, x + w, y + d)
+                    if pu.contains(b):
+                        mods.append(b)
+                    x += w + sep
+                y += paso
+            if len(mods) > len(mejor):
+                mejor = mods
+    return mejor
+
+
+def colocar_optimo(g, obstaculos, n: int):
+    """Módulos en la cubierta baja y la alta optimizando el espacio (usuario): primero una
+    hilera vertical alineada; si no cabe, la mejor combinación de módulos verticales u
+    horizontales en filas seguidas en cada cubierta. Devuelve (módulos, azimut)."""
+    try:
+        return colocar_alineado(g["cubierta"], obstaculos, n)
+    except ValueError:
+        pass
+    d_v, d_h = LARGO_MOD * COS10, ANCHO_MOD * COS10
+    tipos = ((ANCHO_MOD, d_v, PASO_VERT), (LARGO_MOD, d_h, PASO_HORIZ))
+    mejor = None
+    for th in (0.0, ROT_MAPA_DEG):  # retícula al norte o alineada con la vivienda
+
+        def rot(geo, th=th):
+            return affinity.rotate(geo, -th, origin=(0, 0))
+
+        obs = [rot(o) for o in obstaculos]
+        bajas = [_reticula(rot(g["cubierta"]), obs, *t) for t in tipos]
+        altas = [_reticula(rot(g["cubierta_alta"]), obs, *t) for t in tipos]
+        for baja in bajas:
+            for alta in altas:
+                clave = (min(len(baja) + len(alta), n), -len(alta), th == 0.0)
+                if mejor is None or clave > mejor[0]:
+                    mejor = (clave, baja, alta, th)
+    _clave, baja, alta, th = mejor
+    if len(baja) + len(alta) < n:
+        raise ValueError(f"no caben {n} módulos (máximo {len(baja) + len(alta)})")
+    baja = _recortar(baja, n)
+    alta = _recortar(alta, n - len(baja))
+    mods = [affinity.rotate(m_, th, origin=(0, 0)) for m_ in baja + alta]
+    return mods, (180.0 - th) % 360
+
+
+def _recortar(mods, k: int):
+    """Deja k módulos: quita primero los de la última fila (la más al norte) y de los extremos."""
+    if k <= 0:
+        return []
+    cx = sum(m.centroid.x for m in mods) / len(mods)
+    orden = sorted(mods, key=lambda m: (round(m.bounds[1] / 100), abs(m.centroid.x - cx)))
+    elegidos = orden[:k]
+    return sorted(elegidos, key=lambda m: (round(m.bounds[1] / 100), m.bounds[0]))
 
 
 def colocar_alineado(cubierta: Polygon, obstaculos, n: int):
@@ -474,7 +551,9 @@ def _filas(mods):
     datos = []
     for md in mods:
         v_ = list(md.exterior.coords)[:4]
-        lados = sorted(((v_[i], v_[(i + 1) % 4]) for i in range(4)), key=lambda e: math.dist(*e))
+        lados = [(v_[i], v_[(i + 1) % 4]) for i in range(4)]
+        # bordes bajo y alto: los dos lados más cercanos a la dirección este-oeste
+        lados.sort(key=lambda e: -abs(e[1][0] - e[0][0]) / (math.dist(*e) or 1))
         sur, norte = sorted(lados[:2], key=lambda e: e[0][1] + e[1][1])
         datos.append((sur, norte))
     (a, b), norte = datos[0]
@@ -487,11 +566,14 @@ def _filas(mods):
     mn = ((norte[0][0] + norte[1][0]) / 2, (norte[0][1] + norte[1][1]) / 2)
     if (mn[0] - ms[0]) * v[0] + (mn[1] - ms[1]) * v[1] < 0:
         v = (-v[0], -v[1])
-    filas: dict[int, dict] = {}
-    for sur, _n in datos:
+    filas: dict[tuple, dict] = {}
+    for sur, norte in datos:
         t = sum((sur[0][i] + sur[1][i]) / 2 * v[i] for i in (0, 1))
+        tn = sum((norte[0][i] + norte[1][i]) / 2 * v[i] for i in (0, 1))
+        largo = round(abs(tn - t) / COS10)  # largo del módulo en la pendiente
         s = sorted(sur[j][0] * u[0] + sur[j][1] * u[1] for j in (0, 1))
-        f = filas.setdefault(round(t / 200), {"u": u, "v": v, "t0": t, "mods": []})
+        f = filas.setdefault((round(t / 200), largo),
+                             {"u": u, "v": v, "t0": t, "mods": [], "L": float(largo)})  # fmt: skip
         f["mods"].append(tuple(s))
     out = sorted(filas.values(), key=lambda f: f["t0"])
     for f in out:
@@ -530,13 +612,16 @@ def cantidades_estructura(mods) -> dict[str, float]:
 def _estructura3d(lam, P, prof, filas, z_techo, color_mod="#2f4f7f", fantasma=()) -> None:
     """Fila(s) de módulos sobre la estructura lastrada: bloques, soportes, rieles y módulos."""
     zb = z_techo + Z_BLOQUE
-    zm0 = _z_modulo(z_techo)
-    ts = [s * COS10 for s in RIEL_S]
-    zr = [zm0 + s * SEN10 for s in RIEL_S]
     prims = []  # (profundidad, tipo, puntos, capa, relleno)
 
     for f in filas:
         u, v, t0 = f["u"], f["v"], f["t0"]
+        largo = f.get("L", LARGO_MOD)
+        riel = (largo * RIEL_S[0] / LARGO_MOD, largo * RIEL_S[1] / LARGO_MOD)
+        proy, desn = largo * COS10, largo * SEN10
+        zm0 = z_techo + Z_BLOQUE + H_SOPORTE - riel[1] * SEN10
+        ts = [s * COS10 for s in riel]
+        zr = [zm0 + s * SEN10 for s in riel]
 
         def X(s, t, z, u=u, v=v, t0=t0):
             return (u[0] * s + v[0] * (t0 + t), u[1] * s + v[1] * (t0 + t), z)
@@ -567,8 +652,8 @@ def _estructura3d(lam, P, prof, filas, z_techo, color_mod="#2f4f7f", fantasma=()
             for t, z in zip(ts, zr, strict=True):
                 add("l", [X(s_ini, t, z - 20), X(s_fin, t, z - 20)], "ESTRUCTURA")
         for im, (sa, sb) in enumerate(f["mods"]):
-            cara = [X(sa, 0, zm0 + 35), X(sb, 0, zm0 + 35), X(sb, PROY_MOD, zm0 + DESNIVEL + 35),
-                    X(sa, PROY_MOD, zm0 + DESNIVEL + 35)]  # fmt: skip
+            cara = [X(sa, 0, zm0 + 35), X(sb, 0, zm0 + 35), X(sb, proy, zm0 + desn + 35),
+                    X(sa, proy, zm0 + desn + 35)]  # fmt: skip
             if (
                 filas.index(f),
                 im,
@@ -576,10 +661,10 @@ def _estructura3d(lam, P, prof, filas, z_techo, color_mod="#2f4f7f", fantasma=()
                 add("f", cara, "MODULO")
                 continue
             add("p", cara, "MODULO", color_mod)
-            zc = zm0 + DESNIVEL / 2 + 36
-            add("l", [X(sa + 5, PROY_MOD / 2, zc), X(sb - 5, PROY_MOD / 2, zc)], "SOMBRA")
+            zc = zm0 + desn / 2 + 36
+            add("l", [X(sa + 5, proy / 2, zc), X(sb - 5, proy / 2, zc)], "SOMBRA")
             for s in (sa, sb):
-                add("l", [X(s, 0, zm0 + 36), X(s, PROY_MOD, zm0 + DESNIVEL + 36)], "BRILLO")
+                add("l", [X(s, 0, zm0 + 36), X(s, proy, zm0 + desn + 36)], "BRILLO")
 
     for _p, tipo, pts, capa, rel in sorted(prims, key=lambda q: -q[0]):
         if tipo == "p":
@@ -1621,8 +1706,12 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
     plantilla = validar.cargar_json(validar.RAIZ / "templates" / "cajetin.json")
     g = geometria(str(d["casa"]))
     obst = [g["tanque"], *g["aa"]]
-    mods, az = colocar_alineado(g["cubierta"], obst, d["modulos"])
+    mods, az = colocar_optimo(g, obst, d["modulos"])
+    horiz = any(md.bounds[2] - md.bounds[0] > 1800 for md in mods)
+    en_alta = sum(1 for md in mods if g["cubierta_alta"].contains(md.centroid))
     orient = f"{az:.0f}° (paralelos a la cubierta), 10°"
+    reparto = (f"{len(mods) - en_alta} en la cubierta baja y {en_alta} en la alta" if en_alta
+               else "en la cubierta baja")  # fmt: skip
     g["_modulos"] = mods
     info = CASAS[str(d["casa"])]
     conj = json.loads((INSUMOS / CONJUNTO["json"]).read_text(encoding="utf-8"))
@@ -1631,8 +1720,14 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
     notas_base = [
         f"Sistema de {d['modulos']} módulos JA Solar JAM72D40 de 595 Wp ({_f(d['kwp'])} kWp) y un "
         f"inversor {d['inversor_modelo']}.",
-        f"Estructura lastrada con bloques de concreto, módulos en una hilera paralela a la "
-        f"cubierta, mirando a {az:.0f}° a 10°.",
+        (
+            f"Estructura lastrada con bloques de concreto, módulos "
+            f"{'horizontales' if horiz else 'verticales'} en filas seguidas ({reparto}), mirando a "
+            f"{az:.0f}° a 10°; espacio optimizado (usuario)."
+            if (horiz or en_alta or len({round(md.bounds[1] / 200) for md in mods}) > 1)
+            else "Estructura lastrada con bloques de concreto, módulos en una hilera paralela a "
+            f"la cubierta, mirando a {az:.0f}° a 10°."
+        ),
         "Medidas en metros salvo indicación. Geometría según plano tipo: verificar en obra.",
         *CONJUNTO["supuestos"],
     ]
@@ -2040,6 +2135,13 @@ def _detalle_dc(lam, x, y, d, bajante="Bajante hacia balcón 2° piso") -> None:
         lam.texto((x + 40, yy), v, 1.3, "TEXTO", "izq_medio")
 
 
+def _alias(c) -> str:
+    from engine.planos.unifilar_casas import ALIAS_CASA
+
+    proy, casa = _slug(c["proyecto"]), str(c["casa"])
+    return next((v for (p_, k), v in ALIAS_CASA.items() if p_ in proy and casa == k), casa)
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="python -m engine.planos.casas_primavera")
     p.add_argument("excel", type=Path)
@@ -2052,14 +2154,15 @@ def main(argv: list[str] | None = None) -> int:
     filas, _ = pvsyst.plan(casas, modulo)
     sel = [
         (c, f) for c, f in zip(casas, filas, strict=True)
-        if "PRIMAVERA" in _slug(c["proyecto"]) and _slug(str(c["casa"])) == _slug(args.casa)
+        if "PRIMAVERA" in _slug(c["proyecto"])
+        and _slug(args.casa) in (_slug(str(c["casa"])), _slug(_alias(c)))
     ]  # fmt: skip
     if not sel:
         print("Casa no encontrada en Primavera.")
         return 1
     d = datos_casa(*sel[0], bib)
     lams = laminas(d, args.fecha, _disenador())
-    ruta = a_pdf(lams, SALIDA / f"PRO-ELE-PRIMAVERA-C{_slug(args.casa)}-PLANOS.pdf")
+    ruta = a_pdf(lams, SALIDA / f"PRO-ELE-PRIMAVERA-C{_slug(str(d['casa']))}-PLANOS.pdf")
     print(ruta)
     return 0
 

@@ -25,11 +25,16 @@ CONJUNTO = {
     "mapa": "pradoverde_viviendas.webp",
     "mapa_px": (934, 509),
     "json": "pradoverde.json",
+    "equipos": "patio",
+    "fotos": [
+        ("pradoverde110_patio.png", "Pared de equipos en el patio (usuario)", (580, 416)),
+        ("pradoverde110_ruta.png", "Ruta de referencia (plano de ejemplo)", (395, 578)),
+    ],
     "supuestos": [
         "Geometría de la vivienda tomada del plano tipo de Prado Verde Primavera (casa 60); "
         "medición en Maps de la casa 110: 51,01 m² y 29,96 m de perímetro.",
-        "Ubicación de equipos según el plano de ejemplo de la casa 110; frente hacia la carrera "
-        "del lado de la casa en la manzana (plano de viviendas del usuario).",
+        "Equipos en la pared del fondo del patio (nivel 1, foto del usuario); punto de conexión "
+        "en el tablero de la cocina, en el centro de la casa (supuesto, según plano de ejemplo).",
     ],
 }
 # Casas de Prado Verde: manzana, lado (espejo si el frente da a la izquierda del mapa) y posición

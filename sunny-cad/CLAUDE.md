@@ -129,3 +129,5 @@ Tomadas de un layout de referencia (Revit, Cali, HP3-15KL2 + BHF 3 módulos) y f
 - Prado Verde (`engine/planos/casas_pradoverde.py`): misma tipología de Primavera (reutiliza
   `casas_primavera` con su configuración de conjunto); Huawei bifásico: conexión en el SmartGuard-63A-S0
   y, a su salida, autotransformador Victron 120/240 V 50 A (460×214×110 mm, IP21: bajo techo o en gabinete).
+  Casa 110 (manzana I): equipos en la pared del fondo del patio (nivel 1); DC por la cubierta y baja
+  por la fachada; AC por la fachada y entra al tablero de la cocina (modo `equipos: patio`).

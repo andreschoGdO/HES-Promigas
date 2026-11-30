@@ -1,0 +1,78 @@
+"""Plano tipo de Prado Verde (Turbaco): Huawei bifásico con SmartGuard y autotransformador.
+
+La tipología de vivienda es la misma de Prado Verde Primavera (usuario; la medición en Maps de la
+casa 110 da 51,01 m² y 29,96 m de perímetro), así que se reutiliza `casas_primavera` con:
+conexión en el SmartGuard-63A-S0 (tablero común) y, a su salida, el autotransformador Victron
+120/240 V 50 A (ficha del usuario: 460 × 214 × 110 mm, 11,5 kg, IP21).
+
+Uso: python -m engine.planos.casas_pradoverde <excel> [--casa 110] [--fecha AAAA-MM-DD]
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+from pathlib import Path
+
+from engine import validar
+from engine.planos import casas_primavera as cp
+from engine.planos.lamina import a_pdf
+from engine.planos.unifilar_casas import SALIDA, _disenador, _slug, datos_casa
+from engine.simulacion import pvsyst
+
+CONJUNTO = {
+    "titulo": "PRADO VERDE",
+    "mapa": "pradoverde_conjunto.png",
+    "mapa_px": (546, 360),
+    "json": "pradoverde.json",
+    "supuestos": [
+        "Geometría de la vivienda tomada del plano tipo de Prado Verde Primavera (casa 60); "
+        "medición en Maps de la casa 110: 51,01 m² y 29,96 m de perímetro.",
+        "Manzana y lado de la casa en el conjunto por confirmar; ubicación de equipos según el "
+        "plano de ejemplo de la casa 110.",
+    ],
+}
+# Casas de Prado Verde (manzana por confirmar; lado según el plano de ejemplo)
+CASAS = {"110": {"manzana": "por confirmar", "espejo": True, "lote": "pequeno", "mapa": None}}
+
+
+def laminas(d, fecha: str, disenador: str = ""):
+    """Láminas con la configuración del conjunto Prado Verde (se restaura la de Primavera)."""
+    previo = dict(cp.CONJUNTO)
+    cp.CONJUNTO.update(CONJUNTO)
+    for k, v in CASAS.items():
+        cp.CASAS.setdefault(k, v)
+    try:
+        return cp.laminas(d, fecha, disenador)
+    finally:
+        cp.CONJUNTO.clear()
+        cp.CONJUNTO.update(previo)
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(prog="python -m engine.planos.casas_pradoverde")
+    p.add_argument("excel", type=Path)
+    p.add_argument("--casa", default="110")
+    p.add_argument("--fecha", default=dt.date.today().isoformat())
+    args = p.parse_args(argv)
+    bib = validar.cargar_biblioteca()
+    casas = pvsyst.leer_casas(args.excel)
+    modulo = pvsyst.Modulo.desde_pan(pvsyst.DIR_PVSYST / "JAM72D40-595_LB.PAN")
+    filas, _ = pvsyst.plan(casas, modulo)
+    sel = [(c, f) for c, f in zip(casas, filas, strict=True)
+           if _slug(c["proyecto"]) == _slug("Prado verde")
+           and _slug(str(c["casa"])) == _slug(args.casa)]  # fmt: skip
+    if not sel:
+        print("Casa no encontrada en Prado Verde.")
+        return 1
+    if args.casa not in CASAS:
+        CASAS[args.casa] = dict(CASAS["110"])
+    d = datos_casa(*sel[0], bib)
+    ruta = a_pdf(laminas(d, args.fecha, _disenador()),
+                 SALIDA / f"PRO-ELE-PRADOVERDE-C{_slug(args.casa)}-PLANOS.pdf")  # fmt: skip
+    print(ruta)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

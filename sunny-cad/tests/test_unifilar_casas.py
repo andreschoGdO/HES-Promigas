@@ -238,3 +238,17 @@ def test_paraiso_casa20_equipos_muro_central() -> None:
         assert any(abs(q[2] - cp.Z_ENTRA) < 1 for q in ac)  # entra por la cubierta
     finally:
         cp.configurar("19")
+
+
+def test_pradoverde_smartguard_autotransformador() -> None:
+    from engine.planos import casas_primavera as cp
+
+    d = {"familia": "huawei10kw", "modulos": 6, "modulo": {"modelo": "JAM72D40-595/MB"},
+         "inversor_modelo": "SUN2000-10K-LC0",
+         "bat": {"texto": "HUAWEI LUNA2000-7-E1", "modulo": "LUNA2000-7-E1", "n": 2,
+                 "torres": [2]}}  # fmt: skip
+    L = {"dc_total": 5.0, "ac_total": 9.0}
+    desc = [f[1] for f in cp.materiales_obra(d, L)]
+    assert any("SmartGuard" in t for t in desc) and cp.AUTOTRANSF in desc
+    assert not any("Tablero FV 15 kVA" in t for t in desc)
+    assert "2 x [2N° 6 AWG (F) Cu" in cp.texto_alim_ac(d)

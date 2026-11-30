@@ -70,6 +70,26 @@ CASAS = {
     "434": {"manzana": "A", "espejo": True, "lote": "pequeno", "mapa": (78, 238)},
 }
 ROT_MAPA_DEG = -10.0  # el "arriba" del mapa apunta al azimut 10° (supuesto)
+# Conjunto al que pertenece la casa (Prado Verde reutiliza la tipología de Primavera)
+CONJUNTO = {
+    "titulo": "PRADO VERDE PRIMAVERA", "mapa": "primavera_mapa.png", "mapa_px": (414, 550),
+    "json": "primavera.json", "supuestos": SUPUESTOS,
+}  # fmt: skip
+# Autotransformador Victron 120/240 V 50 A (ficha del usuario): 460 × 214 × 110 mm, IP21
+AUTOTRANSF = "Autotransformador Victron 120/240 V 50 A"
+
+
+def es_huawei(d) -> bool:
+    return d.get("familia") == "huawei10kw"
+
+
+def texto_alim_ac(d) -> list[str]:
+    """Conductores del alimentador AC según la tipología."""
+    if es_huawei(d):
+        return ["2 x [2N° 6 AWG (F) Cu", "1N° 6 AWG (N) Cu", "1N° 8 AWG (T) Cu - verde",
+                'Tubería 1½" ]']  # fmt: skip
+    return ["2 x [3N° 6 AWG (F) Cu", "1N° 6 AWG (N) Cu", "1N° 6 AWG (T) Cu - verde",
+            'Tubería 1½" ]']  # fmt: skip
 
 
 # ------------------------------------------------------------------------------- geometría
@@ -667,7 +687,11 @@ def isometrico(lam, area, g, mods, d) -> None:
         (P(*dc[0]), "Arreglo FV · caja de paso, salida string S1.1.1", -1),
         (P(*dc[2]), 'DC: coraza 1" por cubierta y muro del balcón', -1),
         (P(9535, -680, zp + 1650), "Inversor (balcón 2° piso)", -1),
-        (P(9075, -1950, zp + 1200), "Tablero FV", -1),
+        (
+            P(9075, -1950, zp + 1200),
+            "SmartGuard + autotransformador" if es_huawei(d) else "Tablero FV",
+            -1,
+        ),
         (P(10300, -650, zp + 600), "Baterías", 1),
         (P(*ac[2]), 'AC: IMC 2" adosada al piso del balcón', 1),
         (P(10930, -2440, Z_PATIO), "Pase en cubierta del patio", 1),
@@ -1122,8 +1146,18 @@ def detalle_equipos(lam, x, y, d, fam_txt) -> None:
     lam.texto((x + 24, y + 44), "INVERSOR", 1.5, "TEXTO", "centro", negrita=True)
     lam.texto((x + 24, y + 36), d["inversor_modelo"], 1.1, "TEXTO", "centro")
     lam.rect(x + 60, y + 24, 12, 20, "EQUIPO", relleno="#e6e6e6")
-    lam.texto((x + 66, y + 46), "T.A", 1.5, "TEXTO", "centro", negrita=True)
-    lam.texto((x + 66, y + 34), "TABLERO FV", 1.0, "TEXTO", "centro")
+    if es_huawei(d):
+        lam.texto((x + 66, y + 46), "SG", 1.5, "TEXTO", "centro", negrita=True)
+        lam.texto((x + 66, y + 34), "SMARTGUARD", 0.9, "TEXTO", "centro")
+        # Autotransformador (460 × 214 mm, ficha Victron) junto al SmartGuard, a su salida
+        lam.rect(x + 76, y + 24, 9, 19, "EQUIPO", relleno="#fff2cc")
+        lam.texto((x + 80.5, y + 36.5), "AT", 1.4, "TEXTO", "centro", negrita=True)
+        lam.texto((x + 80.5, y + 22.2), "Autotransf.", 0.85, "TEXTO", "centro")
+        lam.texto((x + 80.5, y + 20.6), "120/240 V 50 A", 0.85, "TEXTO", "centro")
+        tubo(lam, [(x + 72, y + 30), (x + 76, y + 30)], 1.2, "AC", "#cfe0f5")
+    else:
+        lam.texto((x + 66, y + 46), "T.A", 1.5, "TEXTO", "centro", negrita=True)
+        lam.texto((x + 66, y + 34), "TABLERO FV", 1.0, "TEXTO", "centro")
     lam.rect(x + 4, y, 26, 16, "EQUIPO", relleno="#f6e0f6")
     lam.texto((x + 17, y + 11), "BATERÍAS", 1.8, "TEXTO", "centro", negrita=True)
     lam.texto((x + 17, y + 6), f"{b['n']} MÓDULOS · {_f(b['kwh'])} kWh", 1.2, "TEXTO", "centro")
@@ -1142,8 +1176,7 @@ def detalle_equipos(lam, x, y, d, fam_txt) -> None:
                                        "Cable FV 2x4 mm² +", "1N° 8 AWG Cu"],
                 alinear="der")  # fmt: skip
     _guia(lam, (x + 18, y + 55), (x - 2, y + 58))
-    _caja_texto(lam, (x + 36, y + 30), ["2 x [3N° 6 AWG (F) Cu", "1N° 6 AWG (N) Cu",
-                                        "1N° 6 AWG (T) Cu - verde", 'Tubería 1½" ]'])  # fmt: skip
+    _caja_texto(lam, (x + 36, y + 30), texto_alim_ac(d))
     _guia(lam, (x + 47, y + 36), (x + 47, y + 30))
     _caja_texto(lam, (x + 33, y + 14), ['Coraza 1" cable de baterías',
                                         'Coraza ¾" comunicaciones'], h=1.15)  # fmt: skip
@@ -1205,7 +1238,7 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
     orient = f"{az:.0f}° (paralelos a la cubierta), 10°"
     g["_modulos"] = mods
     info = CASAS[str(d["casa"])]
-    conj = json.loads((INSUMOS / "primavera.json").read_text(encoding="utf-8"))
+    conj = json.loads((INSUMOS / CONJUNTO["json"]).read_text(encoding="utf-8"))
     b = d["bat"]
     fam_txt = f"Inversor {d['inversor_modelo']} · baterías {b['texto']} ({_f(b['kwh'])} kWh)"
     notas_base = [
@@ -1214,8 +1247,11 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
         f"Estructura lastrada con bloques de concreto, módulos en una hilera paralela a la "
         f"cubierta, mirando a {az:.0f}° a 10°.",
         "Medidas en metros salvo indicación. Geometría según plano tipo: verificar en obra.",
-        *SUPUESTOS,
+        *CONJUNTO["supuestos"],
     ]
+    if es_huawei(d):
+        notas_base.append(f"Conexión en el SmartGuard-63A-S0; a su salida, {AUTOTRANSF} (IP21: "
+                          "bajo techo o en gabinete) que crea el neutro de 120 V.")  # fmt: skip
     out: list[Lamina] = []
     total = 4
 
@@ -1228,7 +1264,7 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
         )  # fmt: skip
         out.append(lam)
 
-    titulo_casa = f"CASA {d['casa']} - PRADO VERDE PRIMAVERA (MANZANA {info['manzana']})"
+    titulo_casa = f"CASA {d['casa']} - {CONJUNTO['titulo']} (MANZANA {info['manzana']})"
     L, ruta_dc, ruta_ac = rutas(g, mods)
     todo = g["lote"]
 
@@ -1236,15 +1272,18 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
     lam = _nueva(d, 1, "DIS", "Localización, distribución de módulos y materiales", fecha,
                  disenador, total, plantilla)  # fmt: skip
     lam.texto((14, 258), f"DISTRIBUCIÓN DE MÓDULOS · {titulo_casa}", 3.0, "TEXTO", negrita=True)
-    mapa = INSUMOS / "primavera_mapa.png"
-    mx, my, mw, mh = 14, 136, 84, 112
+    mapa = INSUMOS / CONJUNTO["mapa"]
+    iw, ih = CONJUNTO["mapa_px"]
+    mx, my, mw = 14, 136, 84
+    mh = min(112.0, mw * ih / iw)
     lam.imagen(mapa, mx, my, mw, mh)
     lam.rect(mx, my, mw, mh, "CAJETIN")
-    px, py = info["mapa"]
-    cx, cy = mx + px / 414 * mw, my + mh - py / 550 * mh
-    lam.circulo((cx, cy), 3.2, "ROJO")
-    lam.circulo((cx, cy), 0.8, "ROJO", relleno="#c00000")
-    lam.texto((cx + 4, cy + 2), f"CASA {d['casa']}", 1.6, "ROJO", negrita=True)
+    if info.get("mapa"):
+        px, py = info["mapa"]
+        cx, cy = mx + px / iw * mw, my + mh - py / ih * mh
+        lam.circulo((cx, cy), 3.2, "ROJO")
+        lam.circulo((cx, cy), 0.8, "ROJO", relleno="#c00000")
+        lam.texto((cx + 4, cy + 2), f"CASA {d['casa']}", 1.6, "ROJO", negrita=True)
     _titulo_vista(lam, mx, my - 5, 1, "Localización en el conjunto")
     lam.texto((mx + 8, my - 9.5), f"Conjunto: {conj['lat']:.5f}, {conj['lon']:.5f}", 1.4, "NOTA")
     _resumen(lam, 14, 118, d, mods, ancho=84, orientacion=orient)
@@ -1294,7 +1333,8 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
     _caja_texto(lam, (278, 82), [
         "RUTA AC (azul)",
         'Tubería IMC 2", abrazaderas c/ 1,5 m',
-        "2 x [3N° 6 AWG (F) + 1N° 6 (N) + 1N° 6 (T)] Cu",
+        ("2 x [2N° 6 AWG (F) + 1N° 6 (N) + 1N° 8 (T)] Cu" if es_huawei(d)
+         else "2 x [3N° 6 AWG (F) + 1N° 6 (N) + 1N° 6 (T)] Cu"),
         f"Baja {L['ac_bajante']:.1f} m por fachada al 1° piso (↓)",
         f"Longitud total AC: {L['ac_total']:.1f} m",
     ], h=1.25)  # fmt: skip
@@ -1385,6 +1425,7 @@ def materiales_obra(d, L) -> list[tuple]:
         return math.ceil(x * r)
 
     ldc, lac = L["dc_total"], L["ac_total"]
+    nc = 6 if es_huawei(d) else 8  # conductores de fase y neutro de los dos alimentadores
     cal, tub = L.get("cal_ac", "6"), L.get("tubo_ac", '2"')
     lnu = L.get("ac_nuevo", lac)  # tubería nueva (sin la existente)
     est = L.get("estructura") or {
@@ -1396,8 +1437,9 @@ def materiales_obra(d, L) -> list[tuple]:
         ("GENERACIÓN FV", f"Módulo FV {d['modulo']['modelo']} 595 Wp", "und", n, "Ficha JA Solar"),
         ("", f"Inversor híbrido {d['inversor_modelo']}", "und", 1, "Incluye seccionador DC"),
         ("ALMACENAMIENTO", f"Batería {b['texto']} módulo {b['modulo']}", "und", b["n"], ""),
-        ("", "BMS (torre 1) / top cover (torre 2)" if len(b["torres"]) > 1 else "BMS de la torre",
-         "und", 1, ""),
+        ("", "Módulo de potencia LUNA2000-10KW-C1" if es_huawei(d) else (
+            "BMS (torre 1) / top cover (torre 2)" if len(b["torres"]) > 1 else "BMS de la torre"),
+         "und", len(b["torres"]) if es_huawei(d) else 1, ""),
         ("", "Estructura soporte para baterías", "und", 1,
          L.get("ubic_bat", "En el balcón, sobre el piso")),
         *(L.get("filas_estructura") or [
@@ -1418,7 +1460,8 @@ def materiales_obra(d, L) -> list[tuple]:
         ("", 'Coraza americana 1" (DC)', "m", m_(ldc), "Adosada a cubierta y fachada"),
         ("", "Caja de paso 10x10 cm IP66 (DC)", "und", 1, "Salida del arreglo"),
         ("CABLEADO AC", f"Cable Cu {cal} AWG THHN/THWN-2 (fases y neutro)", "m",
-         m_(8 * lac + 8 * 1.5), "2 alimentadores x (3F + N)"),
+         m_(nc * lac + nc * 1.5), "2 alimentadores x (2F + N)" if es_huawei(d)
+         else "2 alimentadores x (3F + N)"),
         ("", f"Cable Cu {cal} AWG THHN/THWN-2 verde (tierra)", "m", m_(2 * lac + 2 * 1.5), ""),
         ("", f'Tubería IMC {tub} (tramos de 3 m)', "und", math.ceil(lnu * r / 3),
          L.get("obs_ac", f"{lac:.1f} m: balcón, bajante y 1° piso")),
@@ -1427,7 +1470,12 @@ def materiales_obra(d, L) -> list[tuple]:
         ("", f'Abrazadera IMC {tub} (c/ 1,5 m)', "und", math.ceil(lnu / 1.5) + 2, ""),
         ("", "Caja de paso 10x10 cm IP66 (AC)", "und", 2, ""),
         ("", 'Tubería 1½" inversor - tablero FV', "m", 2, ""),
-        ("", "Tablero FV 15 kVA 220 V IP65 con componentes", "und", 1, "Según diagrama unifilar"),
+        *([("", "Huawei SmartGuard-63A-S0 (tablero común)", "und", 1, "Según unifilar"),
+            ("", AUTOTRANSF, "und", 1, "460×214×110 mm, IP21"),
+            ("", "Gabinete IP para el autotransformador", "und", 1, "Si queda a la intemperie")]
+          if es_huawei(d) else
+          [("", "Tablero FV 15 kVA 220 V IP65 con componentes", "und", 1,
+            "Según diagrama unifilar")]),
         ("COMUNICACIONES", 'Coraza ¾" comunicaciones', "m", 3, ""),
         ("", 'Coraza 1" cable de baterías', "m", 2, ""),
         ("", "Cable UTP Cat 6", "m", 3, "Inversor - medidor"),

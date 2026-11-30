@@ -126,3 +126,6 @@ Tomadas de un layout de referencia (Revit, Cali, HP3-15KL2 + BHF 3 módulos) y f
   el muro central por su corona, baja por su cara este a la losa, sigue el borde y baja por la esquina.
   Casa 20: misma cubierta (6 módulos); equipos en la cara este del muro central, sobre la teja de
   la franja este; DC baja de la corona al inversor; AC por la teja y entra por la cubierta al tablero.
+- Prado Verde (`engine/planos/casas_pradoverde.py`): misma tipología de Primavera (reutiliza
+  `casas_primavera` con su configuración de conjunto); Huawei bifásico: conexión en el SmartGuard-63A-S0
+  y, a su salida, autotransformador Victron 120/240 V 50 A (460×214×110 mm, IP21: bajo techo o en gabinete).

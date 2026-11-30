@@ -135,4 +135,5 @@ Tomadas de un layout de referencia (Revit, Cali, HP3-15KL2 + BHF 3 módulos) y f
   y baja al tablero de la cocina (modo `equipos: losa1`).
 - Primavera: todas las casas con la tipología casa 60; módulos optimizados en la cubierta baja y la alta
   (verticales u horizontales, filas seguidas cada 2,5 / 1,3 m, retiro 0,25 m): máximo 8 sin mover el
-  tanque ni los aires. "d381" del Excel es la casa 381.
+  tanque ni los aires. "d381" del Excel es la casa 381. Casas 405, 75, 81 y 31: se reubican los aires
+  (usuario) y caben 10 como máximo; 81 y 31 quedan con 10 (previstos 16 y 13), anotado en el plano.

@@ -69,14 +69,38 @@ _C60 = {
 CASAS = {
     "434": {"manzana": "A", "espejo": True, "lote": "pequeno", "mapa": (78, 238)},
     "54": {"manzana": "N", "espejo": True, "lote": "pequeno", "mapa": (236, 464)},
-    "75": {"manzana": "Ñ", "espejo": True, "lote": "pequeno", "mapa": (322, 349)},
+    "75": {
+        "manzana": "Ñ",
+        "espejo": True,
+        "lote": "pequeno",
+        "mapa": (322, 349),
+        "reubicar_aa": True,
+    },
     "389": {"manzana": "D", "espejo": True, "lote": "pequeno", "mapa": (310, 178)},
     "413": {"manzana": "B", "espejo": False, "lote": "pequeno", "mapa": (186, 212)},
     "381": {"manzana": "D", "espejo": False, "lote": "pequeno", "mapa": (340, 189)},
     "423": {"manzana": "B", "espejo": False, "lote": "pequeno", "mapa": (168, 256)},
-    "31": {"manzana": "LL", "espejo": True, "lote": "pequeno", "mapa": (153, 484)},
-    "81": {"manzana": "O", "espejo": True, "lote": "pequeno", "mapa": (321, 440)},
-    "405": {"manzana": "C", "espejo": True, "lote": "pequeno", "mapa": (231, 202)},
+    "31": {
+        "manzana": "LL",
+        "espejo": True,
+        "lote": "pequeno",
+        "mapa": (153, 484),
+        "reubicar_aa": True,
+    },
+    "81": {
+        "manzana": "O",
+        "espejo": True,
+        "lote": "pequeno",
+        "mapa": (321, 440),
+        "reubicar_aa": True,
+    },
+    "405": {
+        "manzana": "C",
+        "espejo": True,
+        "lote": "pequeno",
+        "mapa": (231, 202),
+        "reubicar_aa": True,
+    },
 }
 ROT_MAPA_DEG = -10.0  # el "arriba" del mapa apunta al azimut 10° (supuesto)
 # Conjunto al que pertenece la casa (Prado Verde reutiliza la tipología de Primavera)
@@ -287,7 +311,7 @@ def _reticula(area: Polygon, obstaculos, w: float, d: float, paso: float, sep=20
     return mejor
 
 
-def colocar_optimo(g, obstaculos, n: int):
+def colocar_optimo(g, obstaculos, n: int, maximo: bool = False):
     """Módulos en la cubierta baja y la alta optimizando el espacio (usuario): primero una
     hilera vertical alineada; si no cabe, la mejor combinación de módulos verticales u
     horizontales en filas seguidas en cada cubierta. Devuelve (módulos, azimut)."""
@@ -313,7 +337,9 @@ def colocar_optimo(g, obstaculos, n: int):
                     mejor = (clave, baja, alta, th)
     _clave, baja, alta, th = mejor
     if len(baja) + len(alta) < n:
-        raise ValueError(f"no caben {n} módulos (máximo {len(baja) + len(alta)})")
+        if not maximo:
+            raise ValueError(f"no caben {n} módulos (máximo {len(baja) + len(alta)})")
+        n = len(baja) + len(alta)
     baja = _recortar(baja, n)
     alta = _recortar(alta, n - len(baja))
     mods = [affinity.rotate(m_, th, origin=(0, 0)) for m_ in baja + alta]
@@ -328,6 +354,21 @@ def _recortar(mods, k: int):
     orden = sorted(mods, key=lambda m: (round(m.bounds[1] / 100), abs(m.centroid.x - cx)))
     elegidos = orden[:k]
     return sorted(elegidos, key=lambda m: (round(m.bounds[1] / 100), m.bounds[0]))
+
+
+def ajustar_modulos(d: dict[str, Any], n: int) -> dict[str, Any]:
+    """Datos de la casa con n módulos instalados en un solo string (cuando no caben todos)."""
+    d = dict(d)
+    n0 = d["strings"][0]
+    d["modulos"] = n
+    d["kwp"] = round(n * 0.595, 2)
+    if d.get("ratio"):
+        d["ratio"] = round(d["ratio"] * n / sum(d["strings"]), 2)
+    d["strings"] = [n]
+    for c in ("voc_tmin", "vmp_60", "vmp_20"):
+        if d.get(c):
+            d[c] = [round(d[c][0] / n0 * n, 1)]  # tensión por módulo × módulos del string
+    return d
 
 
 def colocar_alineado(cubierta: Polygon, obstaculos, n: int):
@@ -385,7 +426,10 @@ def _casa_base(lam, m: Marco, g, rotulos=True) -> None:
     m.pol(lam, g["balcon"], "CUBIERTA", "#f7efe2")
     m.pol(lam, g["tanque"], "NOTA")
     for a in g["aa"]:
-        m.pol(lam, a, "NOTA", "#ffffff")
+        if g.get("_reubicar_aa"):
+            m.pol(lam, a, "ROJO", None, "discontinuo")
+        else:
+            m.pol(lam, a, "NOTA", "#ffffff")
     if rotulos:
         for k, t in (
             ("patio", "PATIO"),
@@ -402,7 +446,11 @@ def _casa_base(lam, m: Marco, g, rotulos=True) -> None:
         c = g["tanque"].centroid
         lam.texto(m((c.x, c.y)), "TANQUE AGUA", 1.1, "NOTA", "centro")
         for a in g["aa"]:
-            lam.texto(m((a.centroid.x, a.centroid.y)), "AA", 1.0, "NOTA", "centro")
+            if g.get("_reubicar_aa"):
+                lam.texto(m((a.centroid.x, a.centroid.y)), "REUBICAR AA", 0.9, "ROJO", "centro",
+                          negrita=True)  # fmt: skip
+            else:
+                lam.texto(m((a.centroid.x, a.centroid.y)), "AA", 1.0, "NOTA", "centro")
 
 
 def _norte(lam, x, y) -> None:
@@ -1705,8 +1753,14 @@ def _nueva(d, numero, tipo, titulo, fecha, disenador, total, plantilla) -> Lamin
 def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
     plantilla = validar.cargar_json(validar.RAIZ / "templates" / "cajetin.json")
     g = geometria(str(d["casa"]))
-    obst = [g["tanque"], *g["aa"]]
-    mods, az = colocar_optimo(g, obst, d["modulos"])
+    info0 = CASAS[str(d["casa"])]
+    reubicar = info0.get("reubicar_aa", False)
+    g["_reubicar_aa"] = reubicar
+    obst = [g["tanque"], *([] if reubicar else g["aa"])]
+    n_previsto = d["modulos"]
+    mods, az = colocar_optimo(g, obst, n_previsto, maximo=True)
+    if len(mods) < n_previsto:
+        d = ajustar_modulos(d, len(mods))
     horiz = any(md.bounds[2] - md.bounds[0] > 1800 for md in mods)
     en_alta = sum(1 for md in mods if g["cubierta_alta"].contains(md.centroid))
     orient = f"{az:.0f}° (paralelos a la cubierta), 10°"
@@ -1717,17 +1771,26 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
     conj = json.loads((INSUMOS / CONJUNTO["json"]).read_text(encoding="utf-8"))
     b = d["bat"]
     fam_txt = f"Inversor {d['inversor_modelo']} · baterías {b['texto']} ({_f(b['kwh'])} kWh)"
+    patron = horiz or en_alta or len({round(md.bounds[1] / 200) for md in mods}) > 1
+    if patron:
+        nota_estr = (f"Estructura lastrada con bloques de concreto, módulos "
+                     f"{'horizontales' if horiz else 'verticales'} en filas seguidas ({reparto}), "
+                     f"mirando a {az:.0f}° a 10°; espacio optimizado (usuario).")  # fmt: skip
+    else:
+        nota_estr = ("Estructura lastrada con bloques de concreto, módulos en una hilera paralela "
+                     f"a la cubierta, mirando a {az:.0f}° a 10°.")  # fmt: skip
     notas_base = [
         f"Sistema de {d['modulos']} módulos JA Solar JAM72D40 de 595 Wp ({_f(d['kwp'])} kWp) y un "
         f"inversor {d['inversor_modelo']}.",
-        (
-            f"Estructura lastrada con bloques de concreto, módulos "
-            f"{'horizontales' if horiz else 'verticales'} en filas seguidas ({reparto}), mirando a "
-            f"{az:.0f}° a 10°; espacio optimizado (usuario)."
-            if (horiz or en_alta or len({round(md.bounds[1] / 200) for md in mods}) > 1)
-            else "Estructura lastrada con bloques de concreto, módulos en una hilera paralela a "
-            f"la cubierta, mirando a {az:.0f}° a 10°."
-        ),
+    ]
+    if len(mods) < n_previsto:
+        notas_base.append(f"Previstos {n_previsto} módulos; en la cubierta de la casa tipo caben "
+                          f"{len(mods)} (reubicando los aires): ajustar el sistema.")  # fmt: skip
+    if reubicar:
+        notas_base.append("Reubicar las condensadoras de aire acondicionado de la cubierta "
+                          "(ubicación en obra).")  # fmt: skip
+    notas_base += [
+        nota_estr,
         "Medidas en metros salvo indicación. Geometría según plano tipo: verificar en obra.",
         *CONJUNTO["supuestos"],
     ]

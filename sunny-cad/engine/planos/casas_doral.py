@@ -659,6 +659,10 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
     return out
 
 
+# Nombres de casa corregidos por el usuario (el Excel trae "11" para la casa I11)
+ALIAS = {"11": "I11"}
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="python -m engine.planos.casas_doral")
     p.add_argument("excel", type=Path)
@@ -671,11 +675,12 @@ def main(argv: list[str] | None = None) -> int:
     filas, _ = pvsyst.plan(casas, modulo)
     sel = [(c, f) for c, f in zip(casas, filas, strict=True)
            if "DORAL" in _slug(c["proyecto"])
-           and _slug(str(c["casa"])) == _slug(args.casa)]  # fmt: skip
+           and _slug(ALIAS.get(str(c["casa"]), str(c["casa"]))) == _slug(args.casa)]  # fmt: skip
     if not sel:
         print("Casa no encontrada en Doral.")
         return 1
     d = datos_casa(*sel[0], bib)
+    d["casa"] = ALIAS.get(str(d["casa"]), d["casa"])
     lams = laminas(d, args.fecha, _disenador())
     ruta = a_pdf(lams, SALIDA / f"PRO-ELE-DORAL-C{_slug(args.casa)}-PLANOS.pdf")
     print(ruta)

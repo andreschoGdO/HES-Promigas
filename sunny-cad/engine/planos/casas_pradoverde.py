@@ -22,18 +22,19 @@ from engine.simulacion import pvsyst
 
 CONJUNTO = {
     "titulo": "PRADO VERDE",
-    "mapa": "pradoverde_conjunto.png",
-    "mapa_px": (546, 360),
+    "mapa": "pradoverde_viviendas.webp",
+    "mapa_px": (934, 509),
     "json": "pradoverde.json",
     "supuestos": [
         "Geometría de la vivienda tomada del plano tipo de Prado Verde Primavera (casa 60); "
         "medición en Maps de la casa 110: 51,01 m² y 29,96 m de perímetro.",
-        "Manzana y lado de la casa en el conjunto por confirmar; ubicación de equipos según el "
-        "plano de ejemplo de la casa 110.",
+        "Ubicación de equipos según el plano de ejemplo de la casa 110; frente hacia la carrera "
+        "del lado de la casa en la manzana (plano de viviendas del usuario).",
     ],
 }
-# Casas de Prado Verde (manzana por confirmar; lado según el plano de ejemplo)
-CASAS = {"110": {"manzana": "por confirmar", "espejo": True, "lote": "pequeno", "mapa": None}}
+# Casas de Prado Verde: manzana, lado (espejo si el frente da a la izquierda del mapa) y posición
+# en el plano de viviendas del usuario (píxeles de pradoverde_viviendas.webp)
+CASAS = {"110": {"manzana": "I", "espejo": False, "lote": "pequeno", "mapa": (347, 309)}}
 
 
 def laminas(d, fecha: str, disenador: str = ""):

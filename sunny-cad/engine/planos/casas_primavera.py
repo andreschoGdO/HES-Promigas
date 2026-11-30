@@ -68,6 +68,13 @@ _C60 = {
 # y posición en la foto del mapa del conjunto (píxeles de primavera_mapa.png).
 CASAS = {
     "434": {"manzana": "A", "espejo": True, "lote": "pequeno", "mapa": (78, 238)},
+    "54": {"manzana": "N", "espejo": True, "lote": "pequeno", "mapa": (236, 464)},
+    "75": {"manzana": "Ñ", "espejo": True, "lote": "pequeno", "mapa": (322, 349)},
+    "389": {"manzana": "D", "espejo": True, "lote": "pequeno", "mapa": (310, 178)},
+    "413": {"manzana": "B", "espejo": False, "lote": "pequeno", "mapa": (186, 212)},
+    "d381": {"manzana": "D", "espejo": False, "lote": "pequeno", "mapa": (340, 189)},
+    "81": {"manzana": "O", "espejo": True, "lote": "pequeno", "mapa": (321, 440)},
+    "405": {"manzana": "C", "espejo": True, "lote": "pequeno", "mapa": (231, 202)},
 }
 ROT_MAPA_DEG = -10.0  # el "arriba" del mapa apunta al azimut 10° (supuesto)
 # Conjunto al que pertenece la casa (Prado Verde reutiliza la tipología de Primavera)

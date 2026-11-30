@@ -223,7 +223,7 @@ def test_paraiso_perfiles() -> None:
         assert sum(abs(a[i] - b[i]) > 1 for i in range(3)) == 1
 
 
-def test_paraiso_casa20_equipos_en_losa() -> None:
+def test_paraiso_casa20_equipos_muro_central() -> None:
     from engine.planos import casas_paraiso as cp
 
     cp.configurar("20")
@@ -233,7 +233,8 @@ def test_paraiso_casa20_equipos_en_losa() -> None:
         assert len(desc_dc) == len(dc) - 1 and len(desc_ac) == len(ac) - 1
         assert desc_ac[0] != "Tramo 1"
         inv = cp.EQ["inversor"]
-        assert inv[2] < cp.LOSA_SUR <= inv[3] and inv[4] >= cp.ZL  # sobre la losa del borde
-        assert dc[-1][1] == cp.Y_EQ and ac[-1][:2] == cp.TABLERO_PC[:2]
+        assert inv[0] == cp.MURO[1] and inv[4] >= cp.Z_CUB  # cara este del muro central
+        assert dc[-1][0] == cp.X_EQ20 and ac[-1][:2] == cp.TABLERO_PC[:2]
+        assert any(abs(q[2] - cp.Z_ENTRA) < 1 for q in ac)  # entra por la cubierta
     finally:
         cp.configurar("19")

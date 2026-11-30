@@ -273,3 +273,12 @@ def test_pradoverde110_losa1() -> None:
     finally:
         cp.CONJUNTO.clear()
         cp.CONJUNTO.update(previo)
+
+
+def test_calibre_8awg_solo_doral_10kw() -> None:
+    from engine.planos import unifilar_casas as uc
+
+    fam = uc._en_8awg(uc.FAMILIAS["livoltek10kw"])
+    assert not any("6 AWG" in t for t in fam["alim_principal"] + fam["alim_inversor"])
+    assert any("6 AWG" in t for t in uc.FAMILIAS["livoltek10kw"]["alim_principal"])  # sin tocar
+    assert ("DORAL", "livoltek10kw") in uc.CALIBRE_8AWG and len(uc.CALIBRE_8AWG) == 1

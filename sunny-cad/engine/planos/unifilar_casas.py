@@ -164,12 +164,37 @@ def _codigo_proyecto(nombre: str) -> str:
     return "".join(palabras)[:14]
 
 
+# Casas con alimentadores AC en 8 AWG Cu en lugar de 6 AWG (usuario): Doral con inversor de 10 kW
+CALIBRE_8AWG = {("DORAL", "livoltek10kw")}
+# Nombres de casa corregidos por el usuario (proyecto, casa en el Excel) → nombre real
+ALIAS_CASA = {("DORAL", "11"): "I11"}
+
+
+def _en_8awg(fam: dict[str, Any]) -> dict[str, Any]:
+    """Copia de la familia con los alimentadores AC (fases y neutro) en 8 AWG Cu."""
+
+    def cambia(lineas):
+        return [t.replace("N° 6 AWG", "N° 8 AWG").replace("x6 AWG", "x8 AWG") for t in lineas]
+
+    out = dict(fam)
+    for k in ("alim_inversor", "alim_principal"):
+        out[k] = cambia(fam[k])
+    out["alim_vivienda"] = "3N° 8 AWG (F) + 1N° 8 AWG (N) + 1N° 8 AWG (T) Cu"
+    return out
+
+
 def datos_casa(casa: dict[str, Any], fila_plan: dict[str, Any], biblioteca) -> dict[str, Any]:
     """Junta Excel + plan de strings + biblioteca en los datos que dibuja la lámina."""
     familia = pvsyst._clave_inversor(casa["inversor"])
     if familia not in FAMILIAS:
         raise ValueError(f"sin guía de unifilar para el inversor {casa['inversor']!r} (aún)")
     fam = FAMILIAS[familia]
+    proy = _slug(casa["proyecto"])
+    if any(p_ in proy and familia == f_ for p_, f_ in CALIBRE_8AWG):
+        fam = _en_8awg(fam)
+    for (p_, c_), nombre in ALIAS_CASA.items():
+        if p_ in proy and str(casa["casa"]) == c_:
+            casa = {**casa, "casa": nombre}
     inv = biblioteca[fam["inversor"]]
     mod = biblioteca[MODULO_REF]
     n_bat, bms = int(casa["baterias"]), int(casa["bms"] or 1)
@@ -764,7 +789,8 @@ def dibujar(lam: Lamina, d: dict[str, Any]) -> None:
     lam.linea((kx + 3.5, k_bot), (kx + 3.5, ey + eh - 6.8), "UNIFILAR")
     lam.texto((kx + 5, ty - 2.6), "Alimentador de la vivienda (cargas)", 1.1, "TEXTO",
               negrita=True)  # fmt: skip
-    lam.texto((kx + 5, ty - 4.3), "3N° 6 AWG (F) + 1N° 6 AWG (N) + 1N° 8 AWG (T) Cu", 1.0, "TEXTO")
+    viv = fam.get("alim_vivienda", "3N° 6 AWG (F) + 1N° 6 AWG (N) + 1N° 8 AWG (T) Cu")
+    lam.texto((kx + 5, ty - 4.3), viv, 1.0, "TEXTO")
     lam.texto((kx + 5, ty - 5.9), "THHN/THWN-2 @90°C - 0.6 kV - SR", 1.0, "TEXTO")
     for i in range(3):  # marcas de fases sobre el alimentador
         lam.linea((kx + 2.5, ty - 6.5 + i * 1.2), (kx + 4.5, ty - 5.5 + i * 1.2), "PROTECCION")

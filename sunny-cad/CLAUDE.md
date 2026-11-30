@@ -100,7 +100,8 @@ Tomadas de un layout de referencia (Revit, Cali, HP3-15KL2 + BHF 3 módulos) y f
 - Bifásicos Huawei: hoja 2 con el plano de comunicaciones (SmartGuard ↔ inversor ↔ torre 1 ↔ torre 2,
   según la guía SSFV_..._COMUNICACIÓN); solo cambia con una o dos torres. Autotransformador con toma
   central (N) hacia el tablero existente; sin línea separada de bypass del neutro.
-- Trifásicos: alimentador hasta el punto final del tablero de conexión en 6 AWG Cu.
+- Trifásicos: alimentador hasta el punto final del tablero de conexión en 6 AWG Cu. Excepción: Doral con
+  inversor de 10 kW, todos los alimentadores AC en 8 AWG Cu (solo Doral). La casa "11" del Excel es la I11.
 
 - Planos de conjuntos (Primavera, Doral): módulos en filas rectas y continuas, alineadas entre filas
   cuando cabe; hoja 4 de detalles con la estructura lastrada en 3D, corte 1:20 y rutas DC/AC con

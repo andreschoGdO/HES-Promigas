@@ -252,3 +252,24 @@ def test_pradoverde_smartguard_autotransformador() -> None:
     assert any("SmartGuard" in t for t in desc) and cp.AUTOTRANSF in desc
     assert not any("Tablero FV 15 kVA" in t for t in desc)
     assert "2 x [2N° 6 AWG (F) Cu" in cp.texto_alim_ac(d)
+
+
+def test_pradoverde110_losa1() -> None:
+    from engine.planos import casas_pradoverde as pv
+    from engine.planos import casas_primavera as cp
+
+    previo = dict(cp.CONJUNTO)
+    cp.CONJUNTO.update(pv.CONJUNTO)
+    cp.CASAS.update(pv.CASAS)
+    try:
+        g = cp.geometria("110")
+        mods, _az = cp.colocar_alineado(g["cubierta"], [g["tanque"], *g["aa"]], 6)
+        R = cp.rutas3d(g, mods)
+        assert R["desc_ac"][0] != "Tramo 1" and R["desc_dc"][0] != "Tramo 1"
+        eq = cp.equipos_losa1(g)
+        assert eq["inversor"][4] >= cp.Z_PISO  # sobre la losa del 1° piso
+        assert eq["pc"][5] < cp.Z_PISO  # tablero de la cocina en el nivel inferior
+        assert R["ac"][-1][2] == eq["pc"][5]
+    finally:
+        cp.CONJUNTO.clear()
+        cp.CONJUNTO.update(previo)

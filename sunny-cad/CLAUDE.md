@@ -118,6 +118,7 @@ Tomadas de un layout de referencia (Revit, Cali, HP3-15KL2 + BHF 3 módulos) y f
   blancos entre aguas. Módulos verticales solo sobre la teja, una hilera por agua (4 en el bloque
   sur, 3 en el medio) con puente DC sobre el muro blanco; riel completo con anclajes en L; equipos en
   la losa contra el muro de ladrillo; AC por el muro blanco y el cielo falso (≈ 5 m) a la cocina.
+  Casa 25: misma tipología (usuario no la distinguió), 6 módulos (4 + 2), equipos Livoltek 10 kW.
 - Paraíso de Ciudad Jardín 2, casa 19 (`engine/planos/casas_paraiso.py`): cubierta de un piso (≈ 3,2 m;
   solo el patio tiene 2 pisos), losa al borde y teja casi horizontal con
   perfiles metálicos altos de muro a muro (≈ 1 m sobre la teja, casi a la corona) y riel encima; losa

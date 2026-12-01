@@ -99,6 +99,20 @@ EQ = {
     "baterias": (X_LADRILLO, X_LADRILLO + 385, 1800, 2340, Z_LOSA, Z_LOSA + 870),  # GB-L 3 mód.
     "inversor": (X_LADRILLO, X_LADRILLO + 247, 2800, 3208, Z_LOSA + 1000, Z_LOSA + 1678),
 }
+EQ_DEYE = dict(EQ)
+# Livoltek HP3-10KL2 (595 × 485 × 235) y BHF-S10, 2 módulos (870 × 878,5 × 208,7), fichas
+EQ_LIVOLTEK = {
+    "tablero": (X_LADRILLO, X_LADRILLO + 200, 900, 1300, Z_LOSA + 800, Z_LOSA + 1600),
+    "baterias": (X_LADRILLO, X_LADRILLO + 209, 1500, 2370, Z_LOSA, Z_LOSA + 878.5),
+    "inversor": (X_LADRILLO, X_LADRILLO + 235, 2550, 3145, Z_LOSA + 1000, Z_LOSA + 1485),
+}
+
+
+def configurar_equipos(familia: str) -> None:
+    EQ.clear()
+    EQ.update(EQ_LIVOLTEK if familia.startswith("livoltek") else EQ_DEYE)
+
+
 X_BAJADA, Y_BAJADA = X_BLANCO - 90, 150.0  # baja por el muro blanco (usuario)
 TABLERO_PC = (X_LADRILLO, 2800.0)  # tablero existente: centro de la casa, cocina (supuesto)
 Z_TAB_PC = (1100.0, 1900.0)
@@ -631,7 +645,8 @@ def detalle_equipos(lam, x, y, d) -> None:
     _caja_texto(lam, (x - 2, y + 9), ['AC: IMC 2" hacia el muro blanco', "Caja de paso 10x10 IP66",
                 "2 x [3N° 6 + 1N° 6 (N) + 1N° 8 (T)] Cu"], h=1.1, alinear="der")  # fmt: skip
     _guia(lam, px(ya + 200, Z_LOSA + 400), (x - 2, y + 6))
-    _caja_texto(lam, (x + W + 3, y + 22), ["Batería DEYE GB-L en el piso", 'Coraza 1" a inversor',
+    bat_txt = f"Batería {d['bat']['texto']} en el piso"
+    _caja_texto(lam, (x + W + 3, y + 22), [bat_txt, 'Coraza 1" a inversor',
                 f"Inversor {d['inversor_modelo']}"], h=1.1)  # fmt: skip
 
 
@@ -668,6 +683,7 @@ def detalle_punto_conexion(lam, x, y) -> None:
 # ------------------------------------------------------------------------------- láminas
 def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
     plantilla = validar.cargar_json(validar.RAIZ / "templates" / "cajetin.json")
+    configurar_equipos(d["familia"])
     filas = hileras(d["modulos"])
     dc, ac, puente, desc_dc, desc_ac, L = rutas(filas)
     conj = json.loads((INSUMOS / "porton.json").read_text(encoding="utf-8"))

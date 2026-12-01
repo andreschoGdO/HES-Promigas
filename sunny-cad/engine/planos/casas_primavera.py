@@ -267,11 +267,14 @@ def _techo_fotos(g) -> None:
     g["tanque"] = _a_mapa(tanque)
     g["aa"] = [_a_mapa(a) for a in aa]
     g["_libre_alta"] = (bx0 - 150, ux1 - 150) if not balcon_este else (ux0 + 150, bx0 - 150)
+    g["_balcon_este"] = balcon_este
 
 
 def colocar_dos_cubiertas(g, n: int):
     """Una fila de módulos verticales en la cubierta baja (hasta llenarla) y el resto en una fila
-    en la cubierta alta (fotos de obra). Devuelve (módulos, azimut, faltantes)."""
+    en la cubierta alta (fotos de obra), ambas pegadas al lado del balcón, donde están los equipos
+    (usuario: lo más cerca del inversor). Devuelve (módulos, azimut, faltantes)."""
+    este = g.get("_balcon_este", True)
     w, d, sep = ANCHO_MOD, LARGO_MOD * COS10, 20.0
     baja, alta = _local(g["cubierta"]), _local(g["cubierta_alta"])
     tanque = _local(g["tanque"])
@@ -279,22 +282,25 @@ def colocar_dos_cubiertas(g, n: int):
     cap_b = int((x1 - x0 - 2 * RETIRO_OPT + sep) // (w + sep))
     nb = min(n, cap_b)
     largo = nb * w + (nb - 1) * sep
-    xs = x0 + (x1 - x0 - largo) / 2
+    xs = x1 - RETIRO_OPT - largo if este else x0 + RETIRO_OPT
     mods = [box(xs + i * (w + sep), y0 + RETIRO_OPT, xs + i * (w + sep) + w, y0 + RETIRO_OPT + d)
             for i in range(nb)]  # fmt: skip
+    if not este:
+        mods.reverse()  # el string recorre la baja hacia el balcón y vuelve por la alta
     resto = n - nb
     if resto:
         ax0, ay0, ax1, _ay1 = alta.bounds
         la, lb = g.get("_libre_alta", (ax0 + RETIRO_OPT, ax1 - RETIRO_OPT))
         la, lb = max(la, ax0 + RETIRO_OPT), min(lb, ax1 - RETIRO_OPT)
         ya = ay0 + RETIRO_OPT
-        x, fila = la, []
-        while x + w <= lb and len(fila) < resto:
+        paso = -(w + sep) if este else w + sep
+        x, fila = (lb - w if este else la), []
+        while la <= x and x + w <= lb and len(fila) < resto:
             b = box(x, ya, x + w, ya + d)
             if alta.contains(b) and not b.intersects(tanque.buffer(50)):
                 fila.append(b)
-            x += w + sep
-        mods += fila[::-1]  # en serpentina: el string sigue de la baja (este) a la alta
+            x += paso
+        mods += fila  # en serpentina: desde el lado del balcón alejándose
     faltan = n - len(mods)
     return [_a_mapa(m_) for m_ in mods], (180.0 - ROT_MAPA_DEG) % 360, faltan
 

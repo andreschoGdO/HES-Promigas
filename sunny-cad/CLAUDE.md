@@ -138,4 +138,5 @@ Tomadas de un layout de referencia (Revit, Cali, HP3-15KL2 + BHF 3 módulos) y f
 - Primavera: todas las casas con la tipología casa 60, techo en dos cubiertas (usuario): una fila de hasta
   9 módulos verticales/portrait en la cubierta baja (fondo 2,9 m) y una fila de hasta 7 en la alta; el
   tanque en una esquina de la alta y los aires en su borde norte (posiciones supuestas), sin reubicar
-  nada. Todas quedan con los módulos previstos (81 = 16, 31 = 13). "d381" del Excel es la casa 381.
+  nada; ambas filas pegadas al lado del balcón (equipos), lo más cerca del inversor. Todas quedan
+  con los módulos previstos (81 = 16, 31 = 13). "d381" del Excel es la casa 381.

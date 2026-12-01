@@ -1944,8 +1944,10 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
     _modulos(lam, m, mods, strings=d["strings"])
     _equipos(lam, m, g)
     cs = [md.centroid for md in mods]
-    for a_, b_ in zip(cs[:-1], cs[1:], strict=True):
-        lam.linea(m((a_.x + 300, a_.y - 500)), m((b_.x - 300, b_.y - 500)), "CONTROL")
+    rot_s = [r.split(".")[1] for r in rotulos_string(d["strings"], len(mods))]
+    for i_, (a_, b_) in enumerate(zip(cs[:-1], cs[1:], strict=True)):
+        if rot_s[i_] == rot_s[i_ + 1]:  # salto de rana solo dentro de cada string
+            lam.linea(m((a_.x + 300, a_.y - 500)), m((b_.x - 300, b_.y - 500)), "CONTROL")
     lam.polilinea([m(ruta_dc[0]), m((ruta_dc[0][0], cs[0].y))], "CONTROL", trazo="discontinuo")
     ruta_planta(lam, m, ruta_dc, "DC", "#f6c9c4", "DC-")
     caja_paso(lam, m(ruta_dc[0]), 2.4)
@@ -2233,28 +2235,41 @@ def _detalle_dc(lam, x, y, d, bajante="Bajante hacia balcón 2° piso") -> None:
     """Detalle DC: cadena de módulos en serie, coraza, bajante y llegada al inversor."""
     n = d["modulos"]
     lam.texto((x, y + 130), "DETALLE CABLEADO DC", 2.2, "TEXTO", negrita=True)
-    w = min(16.0, 110 / n - 2)
-    rot = rotulos_string(d["strings"], n)
-    for i in range(n):
-        xi = x + i * (w + 2)
-        lam.rect(xi, y + 105, w, 16, "MODULO", relleno="#b4e8b0")
-        lam.texto((xi + w / 2, y + 113), rot[i], 1.1, "TEXTO", "centro")
-        if i and rot[i].split(".")[1] == rot[i - 1].split(".")[1]:
-            lam.linea((xi - 2, y + 107), (xi, y + 107), "CONTROL")
-    lam.linea((x, y + 107), (x - 4, y + 107), "DC")
-    lam.linea((x - 4, y + 107), (x - 4, y + 70), "DC")
-    xe = x + n * (w + 2) - 2
-    lam.linea((xe, y + 107), (xe + 4, y + 107), "DC")
-    lam.linea((xe + 4, y + 107), (xe + 4, y + 96), "DC")
-    lam.linea((xe + 4, y + 96), (x - 2, y + 96), "DC")
-    lam.linea((x - 2, y + 96), (x - 2, y + 70), "DC")
-    txt = " + ".join(f"S1.{k + 1}.1: {ns} mód." for k, ns in enumerate(d["strings"]))
-    lam.texto((x, y + 100), f"{txt} en serie (salto de rana)", 1.3, "TEXTO")
+    strings = d.get("strings") or [n]
+    ks = len(strings)
+    gap = 6.0  # separación entre strings
+    w = min(16.0, (110 - gap * (ks - 1)) / n - 2)
+    rot = rotulos_string(strings, n)
+    xg = x
+    for k, ns in enumerate(strings):
+        gx0 = xg
+        for j_ in range(ns):
+            xi = xg + j_ * (w + 2)
+            idx = sum(strings[:k]) + j_
+            lam.rect(xi, y + 105, w, 16, "MODULO", relleno="#b4e8b0")
+            lam.texto((xi + w / 2, y + 113), rot[idx], 1.1, "TEXTO", "centro")
+            if j_:
+                lam.linea((xi - 2, y + 107), (xi, y + 107), "CONTROL")
+        gx1 = xg + ns * (w + 2) - 2
+        lam.linea((gx0, y + 123), (gx1, y + 123), "TEXTO")
+        lam.texto(((gx0 + gx1) / 2, y + 124.2), f"S1.{k + 1}.1 · {ns} mód. en serie → MPPT {k + 1}",
+                  1.1, "TEXTO", "centro", negrita=True)  # fmt: skip
+        # (+) desde el primer módulo y (−) desde el último, cada par a su MPPT
+        xin = x - 6 + k * 10
+        zp, zn = y + 101 - k * 6, y + 98 - k * 6
+        lam.polilinea([(gx0, y + 107), (gx0 - 2, y + 107), (gx0 - 2, zp), (xin, zp), (xin, y + 70)],
+                      "DC")  # fmt: skip
+        lam.polilinea([(gx1, y + 107), (gx1 + 2, y + 107), (gx1 + 2, zn), (xin + 3, zn),
+                       (xin + 3, y + 70)], "DC")  # fmt: skip
+        lam.texto((xin - 0.5, y + 71), "+", 1.2, "ROJO", "der")
+        lam.texto((xin + 3.5, y + 71), "−", 1.2, "ROJO")
+        xg = gx1 + 2 + gap
+    lam.texto((x, y + 103), "Salto de rana dentro de cada string", 1.1, "NOTA")
     lam.rect(x - 8, y + 50, 22, 20, "AC", relleno="#e9eef3")
     lam.texto((x + 3, y + 62), "INVERSOR", 1.5, "TEXTO", "centro", negrita=True)
     lam.texto((x + 3, y + 58), d["inversor_modelo"], 1.0, "TEXTO", "centro")
-    lam.texto((x + 3, y + 54), " / ".join(f"MPPT {k + 1}" for k in range(len(d["strings"]))),
-              1.1, "TEXTO", "centro")  # fmt: skip
+    for k in range(ks):
+        lam.texto((x - 4.5 + k * 10, y + 67.5), f"MPPT {k + 1}", 0.9, "TEXTO", "centro")
     _caja_texto(
         lam,
         (x + 20, y + 90),

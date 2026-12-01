@@ -51,7 +51,7 @@ from engine.planos.casas_primavera import (
     tubo,
     tubo3d,
 )
-from engine.planos.lamina import Lamina, a_pdf
+from engine.planos.lamina import Lamina, a_pdf, reservar
 from engine.planos.unifilar_casas import (
     SALIDA,
     _disenador,
@@ -262,7 +262,8 @@ def _planta(lam, m: Marco, g, mods, rotulos=True) -> None:
         lam.texto(m((6500, 12300)), "CUBIERTA TIPO SÁNDWICH", 1.5, "NOTA", "centro")
         lam.texto(m((6500, 11700)), f"pendiente {PEND * 100:.0f} % → sur", 1.2, "NOTA", "centro")
         lam.texto(m((6000, 14300)), "VÍA · NORTE", 1.5, "NOTA", "centro")
-        lam.texto(m(CLARABOYA.centroid), "CLARABOYA", 1.0, "NOTA", "centro")
+        cb = CLARABOYA.bounds
+        lam.texto(m(((cb[0] + cb[2]) / 2, cb[3] + 300)), "CLARABOYA", 1.0, "NOTA", "centro")
         p = m(BUITRON)
         _caja_texto(lam, (p[0] - 6, p[1] - 4), ["Buitrón por la claraboya", "al tablero (1° piso)"],
                     capa="ROJO", h=1.1, alinear="der")  # fmt: skip
@@ -290,9 +291,9 @@ def planta_fijacion(lam, x, y, n_mod: int) -> None:
     _cota(lam, (xr, y + S_FIJ[0] * k), (xr, y + S_FIJ[1] * k), f"{S_FIJ[1] - S_FIJ[0]:.0f}",
           off=-3, h=1.2)  # fmt: skip
     _cota(lam, (xr, y + S_FIJ[1] * k), (xr, y + LARGO_MOD * k), "542", off=-3, h=1.2)
-    lam.texto((x, y - 5.5), "Mini riel (marrón) bajo cada junta y en los extremos; mid clamp en "
+    lam.texto((x, y - 8.5), "Mini riel (marrón) bajo cada junta y en los extremos; mid clamp en "
               "las juntas, end clamp en los extremos.", 1.1, "NOTA")  # fmt: skip
-    lam.texto((x, y - 8), "Cada mini riel va sobre una cresta del panel: ajustar la separación "
+    lam.texto((x, y - 11), "Cada mini riel va sobre una cresta del panel: ajustar la separación "
               "entre módulos al paso de crestas.", 1.1, "NOTA")  # fmt: skip
     lam.texto((x - 3, y + LARGO_MOD * k / 2), "↓ pendiente", 1.2, "NOTA", "centro", rotacion=90)
 
@@ -712,6 +713,7 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
     dc_f = [q for i, q in enumerate(dc_f) if i == 0 or math.dist(q, dc_f[i - 1]) > 1]
     ac_p = [(q[0] - 450 if abs(q[0] - X_EQ) < 1 else q[0], q[1]) for q in ac]
     ac_p = [q for i, q in enumerate(ac_p) if i == 0 or math.dist(q, ac_p[i - 1]) > 1]
+    reservar(lam, [m(q) for q in (dc_p[0], dc_p[-1], BUITRON, ac_p[0], ac_p[-1])])
     ruta_planta(lam, m, dc_p, "DC", "#f6c9c4", "DC-", pos=0.2)  # rótulos escalonados
     if len(dc_f) > 1:
         ruta_planta(lam, m, [(q[0] - 200, q[1]) for q in dc_f], "DC", "#f6c9c4", "DC-F")

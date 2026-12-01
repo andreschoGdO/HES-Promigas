@@ -52,7 +52,7 @@ from engine.planos.casas_primavera import (
     tubo,
     tubo3d,
 )
-from engine.planos.lamina import Lamina, a_pdf
+from engine.planos.lamina import Lamina, a_pdf, reservar
 from engine.planos.unifilar_casas import (
     SALIDA,
     _disenador,
@@ -331,7 +331,7 @@ def planta_perfiles(lam, x, y, f) -> None:
     _cota(lam, (x + (p[1] - f["y0"]) * k, y - 5), (x + (p[2] - f["y0"]) * k, y - 5),
           f"{p[2] - p[1]:.0f}", off=-2, h=1.1)  # fmt: skip
     _cota(lam, (x - 3, y), (x - 3, y + w), f"{FRANJA_O[1] - FRANJA_O[0]:.0f}", off=2, h=1.1)
-    lam.texto((x, y - 10), "Perfiles (oscuro) de muro a muro bajo cada junta; 2 rieles (marrón) "
+    lam.texto((x, y - 12.5), "Perfiles (oscuro) de muro a muro bajo cada junta; 2 rieles (marrón) "
               "sobre los perfiles; muros a los lados (gris claro).", 1.05, "NOTA")  # fmt: skip
 
 
@@ -723,6 +723,9 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
         pts = [q[:2] for q in r]
         return [q for i, q in enumerate(pts) if i == 0 or math.dist(q, pts[i - 1]) > 1]
 
+    pb = (X_EQ20, (EQ["inversor"][2] + EQ["inversor"][3]) / 2) if en_losa() else (
+        FRANJA_E[1] - 120, Y_FACH)  # fmt: skip
+    reservar(lam, [m(dc[0][:2]), m(pb)])
     ruta_planta(lam, m, en_planta(dc), "DC", "#f6c9c4", "DC-", pos=0.3)
     i_in = _i_interior(ac)
     ruta_planta(lam, m, [(q[0], q[1] - 250) for q in en_planta(ac[:i_in])], "AC", "#cfe0f5",

@@ -28,6 +28,11 @@ def area_dibujo(lamina: Lamina, plantilla: dict[str, Any]) -> tuple[float, float
     return (MARGEN + 2, y0 + 2, w - 2 * MARGEN - 4, top - y0 - 4)
 
 
+def _lineas(texto: str, ancho_mm: float, altura: float) -> list[str]:
+    chars = max(10, int(ancho_mm / (altura * 0.86)))
+    return [ln for par in str(texto).split("\n") for ln in (textwrap.wrap(par, chars) or [""])]
+
+
 def _envolver(
     lam, x, y_top, texto, ancho_mm, altura=1.9, interlinea=2.9, max_lineas=20, capa="TEXTO"
 ):
@@ -108,6 +113,15 @@ def _revisiones(lam: Lamina, plantilla, revisiones: list[dict[str, str]]) -> Non
 
 
 def dibujar(lam: Lamina, plantilla: dict[str, Any], datos: dict[str, Any], raiz: Path) -> None:
+    n0 = len(lam.primitivas)
+    try:
+        _dibujar(lam, plantilla, datos, raiz)
+    finally:
+        for p in lam.primitivas[n0:]:
+            p["cajetin"] = True  # para la revisión de forma (engine/planos/revision_forma.py)
+
+
+def _dibujar(lam: Lamina, plantilla: dict[str, Any], datos: dict[str, Any], raiz: Path) -> None:
     w, _ = lam.tamano
     _zonas(lam, plantilla)
     _revisiones(lam, plantilla, datos["revisiones"])
@@ -171,11 +185,24 @@ def dibujar(lam: Lamina, plantilla: dict[str, Any], datos: dict[str, Any], raiz:
     # 3. Notas
     lam.rect(x, y0, f["notas"], alto, "CAJETIN")
     lam.texto((x + 1.5, y0 + alto - 3), "NOTAS:", 1.8, "NOTA")
-    yy = y0 + alto - 6.5
-    for i, nota in enumerate(datos["notas"], 1):
-        if yy < y0 + 3:
+    notas = [f"{i}. {n}" for i, n in enumerate(datos["notas"], 1)]
+    disp = alto - 6.5 - 1.5  # alto útil para las notas
+    for h_n in (1.55, 1.45, 1.35, 1.25, 1.15, 1.05):  # la mayor letra con la que caben todas
+        inter = h_n * 1.48
+        lineas = sum(len(_lineas(n, f["notas"] - 4, h_n)) for n in notas)
+        if lineas * inter + 0.5 * len(notas) <= disp:
             break
-        yy = _envolver(lam, x + 2, yy, f"{i}. {nota}", f["notas"] - 4, 1.55, 2.3, 4) - 0.6
+    yy = y0 + alto - 6.5
+    omitidas = 0
+    for nota in notas:
+        n_l = len(_lineas(nota, f["notas"] - 4, h_n))
+        if yy - (n_l - 1) * inter < y0 + 1.2:
+            omitidas += 1
+            continue
+        yy = _envolver(lam, x + 2, yy, nota, f["notas"] - 4, h_n, inter) - 0.5
+    if omitidas:
+        lam.avisos_forma = [*getattr(lam, "avisos_forma", []),
+                            f"{omitidas} nota(s) no caben en el cajetín"]  # fmt: skip
     x += f["notas"]
 
     # 4. Datos de dibujo
@@ -227,7 +254,13 @@ def dibujar(lam: Lamina, plantilla: dict[str, Any], datos: dict[str, Any], raiz:
         yy = y0 + alto - h_logo - (k + 1) * h_pc / 2
         lam.rect(x, yy, lw, h_pc / 2, "CAJETIN")
         lam.texto((x + 1, yy + h_pc / 4), et, 1.35, "NOTA", "izq_medio")
-        _envolver(lam, x + 14, yy + h_pc / 2 - 2.4, v, lw - 15, 1.55, 2.2, 2)
+        h_v = 1.55
+        while len(_lineas(v, lw - 15, h_v)) > 2 and h_v > 1.1:
+            h_v -= 0.1
+        n_l = min(2, len(_lineas(v, lw - 15, h_v)))
+        # centrado vertical en la celda (base de la primera línea)
+        y_1 = yy + h_pc / 4 + (n_l - 1) * 2.2 / 2 - h_v * 0.45
+        _envolver(lam, x + 14, y_1, v, lw - 15, h_v, 2.2, 2)
     h_rest = alto - h_logo - h_pc
     yy = y0 + h_rest / 2
     xx = x
@@ -238,8 +271,10 @@ def dibujar(lam: Lamina, plantilla: dict[str, Any], datos: dict[str, Any], raiz:
     ):
         cw = lw * frac
         lam.rect(xx, yy, cw, h_rest / 2, "CAJETIN")
-        lam.texto((xx + 1, yy + h_rest / 2 - 2.0), et, 1.3, "NOTA")
-        lam.texto((xx + 1.2, yy + 0.9), v, 1.75, "TEXTO", negrita=et == "CÓDIGO PLANO:")
+        lam.texto((xx + 1, yy + h_rest / 2 - 2.3), et, 1.3, "NOTA")
+        neg = et == "CÓDIGO PLANO:"
+        h_v = min(1.75, (cw - 2.4) / (len(str(v)) * (1.04 if neg else 0.9)))  # que quepa
+        lam.texto((xx + 1.2, yy + 0.9), v, h_v, "TEXTO", negrita=neg)
         xx += cw
     xx = x
     for et, v, frac in (

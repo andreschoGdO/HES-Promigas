@@ -86,7 +86,7 @@ def _equipo(lam: Lamina, x, y, w, h, titulo: list[str], color="TEXTO") -> None:
     lam.rect(x + 1.5, y + 1.5, w - 3, h - 3, "NOTA")
     for k, t in enumerate(titulo):
         lam.texto(
-            (x + w / 2, y + h + 6 - k * 2.6),
+            (x + w / 2, y + h + 6.6 - k * 3.4),
             t,
             2.0 if k else 2.2,
             color if k == 0 else "TEXTO",

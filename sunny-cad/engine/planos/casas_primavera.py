@@ -25,7 +25,7 @@ from shapely.geometry import Point, Polygon, box
 
 from engine import validar
 from engine.planos import cajetin
-from engine.planos.lamina import CAPAS, Lamina, a_pdf
+from engine.planos.lamina import CAPAS, Lamina, a_pdf, reservar
 from engine.planos.unifilar_casas import (
     SALIDA,
     _disenador,
@@ -137,20 +137,19 @@ def equipos_losa1(g) -> dict[str, tuple]:
         a, b = sorted((xw, xw + lado * prof))
         return (a, b, y0, y1, z0, z1)
 
-    out, y = {}, by0 + 350
-    piezas = (
-        ("baterias", 851, 200, 0, 900),
-        ("inversor", 392, 240, 1100, 1650),
-        ("tablero", 290, 200, 800, 1600),
-    )
-    for k, ancho, prof, z0, z1 in piezas:
-        out[k] = caja(prof, y, y + ancho, zp + z0, zp + z1)
-        y += ancho + 150
+    # baterías en el piso y, encima, inversor y SmartGuard lado a lado: el tramo de muro libre
+    # antes de la ventana de la esquina es corto (≈ 1,1 m)
+    y = by0 + 150
+    out = {
+        "baterias": caja(200, y, y + 851, zp, zp + 900),
+        "inversor": caja(240, y, y + 392, zp + 1100, zp + 1650),
+        "tablero": caja(200, y + 392 + 150, y + 392 + 150 + 290, zp + 1000, zp + 1800),
+    }
     out["ventana"] = caja(150, by1 - 650, by1 - 150, zp + 900, zp + 2300)
     # al otro lado del muro (interior), junto a la ventana: autotransformador sobre el medidor
     yv0 = by1 - 650
-    out["auto"] = caja(110, yv0 - 600, yv0 - 386, zp + 1100, zp + 1560, -sg)
-    out["medidor"] = caja(110, yv0 - 600, yv0 - 386, zp + 650, zp + 950, -sg)
+    out["auto"] = caja(110, yv0 - 282, yv0 - 68, zp + 1100, zp + 1560, -sg)
+    out["medidor"] = caja(110, yv0 - 282, yv0 - 68, zp + 650, zp + 950, -sg)
     out["pc"] = caja(120, yv0 - 600, yv0 - 100, 1100, 1900, -sg)  # tablero en la cocina (nivel 1)
     out["_xw"] = (xw, sg, 0, 0, 0, 0)
     return out
@@ -518,10 +517,21 @@ def _casa_base(lam, m: Marco, g, rotulos=True) -> None:
         ):
             c = g[k].centroid
             if k == "cubierta" and g.get("_modulos"):
-                libre = g[k].buffer(-600)
+                libre = g[k].buffer(-300)
                 for md in g["_modulos"]:
-                    libre = libre.difference(md.buffer(500))
-                c = libre.representative_point() if not libre.is_empty else c
+                    libre = libre.difference(md.buffer(300))
+                partes = getattr(libre, "geoms", [libre])
+                mayor = max(partes, key=lambda q: q.area) if not libre.is_empty else None
+                if (
+                    mayor is None
+                    or mayor.area < 2.5e6
+                    or min(mayor.bounds[2] - mayor.bounds[0], mayor.bounds[3] - mayor.bounds[1])
+                    < 700
+                ):
+                    continue  # la cubierta está llena de módulos: sin rótulo
+                from shapely.ops import polylabel
+
+                c = polylabel(mayor, 10)
             lam.texto(m((c.x, c.y)), t, 2.0 if k != "balcon" else 1.4, "NOTA", "centro")
         c = g["tanque"].centroid
         lam.texto(m((c.x, c.y)), "TANQUE AGUA", 1.1, "NOTA", "centro")
@@ -585,13 +595,43 @@ def _equipos(lam, m: Marco, g) -> None:
     m.pol(lam, g["tablero"], "EQUIPO", "#4a4a4a")
 
 
+ANCHO_CAR = 0.84  # ancho medio de un carácter en DejaVu Sans, en alturas de letra
+
+
+def ajustar(texto: str, ancho: float, h: float, h_min: float = 0.75, negrita=False):
+    """(texto, altura) para que el texto quepa en `ancho` mm: reduce la letra hasta h_min y,
+    solo si aun así no cabe, lo recorta con '…'."""
+    texto = str(texto)
+    f = ANCHO_CAR * (1.1 if negrita else 1.0)
+    if not texto or len(texto) * h * f <= ancho:
+        return texto, h
+    h2 = max(h_min, ancho / (len(texto) * f))
+    n = int(ancho / (h2 * f))
+    return (texto if n >= len(texto) else texto[: max(1, n - 1)] + "…"), h2
+
+
+def rotulo_libre(lam, cands, s, h, capa="NOTA", alinear="centro", negrita=False) -> None:
+    """Escribe el rótulo en el primer punto candidato donde no choca con nada (o el que menos)."""
+    from engine.planos.lamina import caja_texto
+
+    def n_(q):
+        return lam.conflictos(caja_texto({"p": q, "s": s, "h": h, "alinear": alinear,
+                                          "negrita": negrita}))  # fmt: skip
+
+    q = min(cands, key=lambda q_: (n_(q_), cands.index(q_)))
+    lam.texto(q, s, h, capa, alinear, negrita=negrita)
+
+
 def _caja_texto(lam, p, lineas, capa="TEXTO", h=1.3, anchura=None, alinear="izq") -> None:
-    ancho = anchura or max(len(t) for t in lineas) * h * 0.74 + 2.5
+    ancho = anchura or max(len(t) for t in lineas) * h * ANCHO_CAR + 2.5
     alto = len(lineas) * (h + 0.7) + 1.2
+    # dentro del marco de la lámina A3 (10 mm de margen + 2 de holgura)
+    ancho = min(ancho, p[0] - 12) if alinear == "der" else min(ancho, 408 - p[0])
     x = p[0] - (ancho if alinear == "der" else 0)
     lam.rect(x, p[1] - alto, ancho, alto, "CAJETIN", relleno="#ffffff")
     for i, t in enumerate(lineas):
-        lam.texto((x + 1, p[1] - 1.2 - (i + 0.5) * (h + 0.7)), t, h, capa, "izq_medio")
+        t, h_t = ajustar(t, ancho - 2, h)
+        lam.texto((x + 1, p[1] - 1.2 - (i + 0.5) * (h + 0.7)), t, h_t, capa, "izq_medio")
 
 
 def _guia(lam, a, b) -> None:
@@ -641,14 +681,48 @@ def caja_paso(lam, c, lado=2.6, rotulo="") -> None:
 
 def etiqueta_tramo(lam, a, b, texto, capa="TEXTO", pos=0.5) -> None:
     """Rótulo de un tramo (número y longitud) sobre el tramo, a la fracción `pos` de a hacia b."""
-    c = (a[0] + (b[0] - a[0]) * pos, a[1] + (b[1] - a[1]) * pos)
-    lam.rect(c[0] - 4.6, c[1] + 1.4, 9.2, 3, "CAJETIN", relleno="#ffffff")
-    lam.texto((c[0], c[1] + 2.9), texto, 1.2, capa, "centro", negrita=True)
+    from engine.planos.lamina import caja_texto
+
+    ancho = caja_texto({"p": (0, 0), "s": texto, "h": 1.2, "alinear": "centro",
+                        "negrita": True})[2] * 2 + 1.4  # fmt: skip
+    cands = []
+    for d_ in (0.0, 3.0, 6.0):  # cada vez más lejos del tramo
+        for f_ in (pos, 0.5, 0.3, 0.7, 0.15, 0.85):
+            c = (a[0] + (b[0] - a[0]) * f_, a[1] + (b[1] - a[1]) * f_)
+            cands += [
+                (c[0], c[1] + 2.9 + d_),
+                (c[0], c[1] - 2.9 - d_),
+                (c[0] + ancho / 2 + 1.5 + d_, c[1]),
+                (c[0] - ancho / 2 - 1.5 - d_, c[1]),
+            ]
+
+    def choques(q):
+        return lam.conflictos((q[0] - ancho / 2, q[1] - 1.5, q[0] + ancho / 2, q[1] + 1.5))
+
+    cx, cy = cands[0]
+    mejor = None
+    for q in cands:
+        n_ = choques(q)
+        if n_ == 0:
+            cx, cy = q
+            break
+        if mejor is None or n_ < mejor[0]:
+            mejor = (n_, q)
+    else:
+        cx, cy = mejor[1]
+    if math.dist((cx, cy), cands[0]) > 4.5:  # guía hasta el tramo si el rótulo quedó lejos
+        c0 = (a[0] + (b[0] - a[0]) * pos, a[1] + (b[1] - a[1]) * pos)
+        lam.linea(c0, (cx, cy), "NOTA")
+    lam.rect(cx - ancho / 2, cy - 1.5, ancho, 3, "CAJETIN", relleno="#ffffff")
+    lam.texto((cx, cy), texto, 1.2, capa, "centro", negrita=True)
 
 
 def ruta_planta(lam, m, pts_mm, capa, relleno, prefijo, diam=1.4, pos=0.5) -> list[float]:
     """Ruta en planta como tubería, con cada tramo rotulado (prefijo-n: longitud en m)."""
+    from engine.planos.lamina import reservar
+
     pts = [m(p) for p in pts_mm]
+    reservar(lam, [pts[0], pts[-1]])  # extremos: cajas de paso y bajantes
     tubo(lam, pts, diam, capa, relleno)
     largos = []
     for i, (a, b) in enumerate(zip(pts_mm[:-1], pts_mm[1:], strict=True), 1):
@@ -1279,7 +1353,7 @@ def detalle_lastrada_3d(lam, area, n_mod: int = 0, mods=None, sep: float = 5.0) 
     xe = largo + 350
     _cota(lam, P(xe, 0, 0), P(xe, PROY_MOD, 0), f"{PROY_MOD:.0f} (planta)", off=-2.5, h=1.2)
     for fa, fb in zip(filas, filas[1:], strict=False):
-        _cota(lam, P(xe + 1000, fa["t0"], 0), P(xe + 1000, fb["t0"], 0),
+        _cota(lam, P(xe + 2400, fa["t0"], 0), P(xe + 2400, fb["t0"], 0),
               f"{fb['t0'] - fa['t0']:.0f} entre filas", off=-2.5, h=1.2)  # fmt: skip
     # Rótulos
     xr = x0 + w - 54
@@ -1642,7 +1716,8 @@ def detalle_equipos(lam, x, y, d, fam_txt) -> None:
     # Equipos
     lam.rect(x + 14, y + 30, 20, 12, "AC", relleno="#e9eef3")
     lam.texto((x + 24, y + 44), "INVERSOR", 1.5, "TEXTO", "centro", negrita=True)
-    lam.texto((x + 24, y + 36), d["inversor_modelo"], 1.1, "TEXTO", "centro")
+    lam.texto((x + 24, y + 36), d["inversor_modelo"],
+              min(1.1, 20 / (0.84 * len(d["inversor_modelo"]))), "TEXTO", "centro")  # fmt: skip
     lam.rect(x + 60, y + 24, 12, 20, "EQUIPO", relleno="#e6e6e6")
     if es_huawei(d):
         lam.texto((x + 66, y + 46), "SG", 1.5, "TEXTO", "centro", negrita=True)
@@ -1757,7 +1832,8 @@ def detalle_equipos_losa1(lam, x, y, d, g) -> None:
     lam.rect(*px(ya, zp - 150), w, 150 * k, "CUBIERTA", relleno="#bdbdbd")  # losa del 1° piso
     lam.rect(*px(ya, 0), w, (zp - 150) * k, "CUBIERTA", relleno="#fbf6ee")
     lam.rect(x - 2, y - 1.2, w + 4, 1.2, "CUBIERTA", relleno="#bdbdbd")
-    lam.texto(px(ya + 80, zp + 2450), "MURO DE EQUIPOS · LOSA DEL 1° PISO", 1.2, "NOTA")
+    t_, h_ = ajustar("MURO DE EQUIPOS · LOSA DEL 1° PISO", w - 1.5, 1.2, 0.8)
+    lam.texto(px(ya + 80, zp + 2450), t_, h_, "NOTA")
     lam.texto(px(ya + 80, zp - 450), "NIVEL INFERIOR · COCINA", 1.2, "NOTA")
     nombres = {"baterias": ("BAT.", f"{d['bat']['n']} mód."), "inversor": ("INV.", ""),
                "tablero": ("SG", "SmartGuard"), "ventana": ("", "ventana"),
@@ -1780,10 +1856,13 @@ def detalle_equipos_losa1(lam, x, y, d, g) -> None:
         lam.rect(q0[0], q0[1], q1[0] - q0[0], q1[1] - q0[1], capa, relleno=colores[kk],
                  trazo=trazo)  # fmt: skip
         cx, cy = (q0[0] + q1[0]) / 2, (q0[1] + q1[1]) / 2
+        wq = abs(q1[0] - q0[0]) - 0.6
         if t1:
-            lam.texto((cx, cy + 0.8), t1, 1.0, "TEXTO", "centro", negrita=True)
+            t_, h_ = ajustar(t1, wq, 1.0, 0.5, True)
+            lam.texto((cx, cy + 0.8), t_, h_, "TEXTO", "centro", negrita=True)
         if t2:
-            lam.texto((cx, cy - 1.3), t2, 0.8, "TEXTO", "centro")
+            t_, h_ = ajustar(t2, wq, 0.8, 0.5)
+            lam.texto((cx, cy - 1.3), t_, h_, "TEXTO", "centro")
     R = rutas3d(g, g["_modulos"])
     xw, sg = eq["_xw"][0], eq["_xw"][1]
     dc = [px(q[1], q[2]) for q in R["dc"] if abs(q[0] - (xw + sg * 90)) < 1]
@@ -1858,6 +1937,7 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
         d = ajustar_modulos(d, len(mods))
     horiz = any(md.bounds[2] - md.bounds[0] > 1800 for md in mods)
     en_alta = sum(1 for md in mods if g["cubierta_alta"].contains(md.centroid))
+    n_fila = max(len(mods) - en_alta, en_alta)  # la fila más larga (detalle de estructura)
     orient = f"{az:.0f}° (paralelos a la cubierta), 10°"
     reparto = (f"{len(mods) - en_alta} en la cubierta baja y {en_alta} en la alta" if en_alta
                else "en la cubierta baja")  # fmt: skip
@@ -1924,7 +2004,11 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
         cx, cy = mx + px / iw * mw, my + mh - py / ih * mh
         lam.circulo((cx, cy), 3.2, "ROJO")
         lam.circulo((cx, cy), 0.8, "ROJO", relleno="#c00000")
-        lam.texto((cx + 4, cy + 2), f"CASA {d['casa']}", 1.6, "ROJO", negrita=True)
+        rot_c = f"CASA {d['casa']}"
+        if cx + 4 + len(rot_c) * 1.6 * 0.92 < mx + mw - 1:
+            lam.texto((cx + 4, cy + 2), rot_c, 1.6, "ROJO", negrita=True)
+        else:  # junto al borde derecho del mapa: el rótulo a la izquierda del punto
+            lam.texto((cx - 4, cy + 2), rot_c, 1.6, "ROJO", "der", negrita=True)
     _titulo_vista(lam, mx, my - 5, 1, "Localización en el conjunto")
     lam.texto((mx + 8, my - 9.5), f"Conjunto: {conj['lat']:.5f}, {conj['lon']:.5f}", 1.4, "NOTA")
     _resumen(lam, 14, 118, d, mods, ancho=84, orientacion=orient)
@@ -1935,7 +2019,7 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
     _norte(lam, 244, 248)
     _escala(lam, 104, 124, m.n)
     _titulo_vista(lam, 104, 118, 2, "Distribución de módulos", f"ESC 1:{m.n}")
-    detalle_estructura(lam, 96, 62, d["modulos"])
+    detalle_estructura(lam, 96, 62, n_fila)
     _titulo_vista(lam, 104, 100, 3, "Detalle estructura lastrada", "ESC 1:40 (cotas en mm)")
     tabla_materiales_compacta(lam, 256, 250, materiales_obra(d, L))
     cerrar(lam, notas_base + [
@@ -1955,14 +2039,16 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
         if rot_s[i_] == rot_s[i_ + 1]:  # salto de rana solo dentro de cada string
             lam.linea(m((a_.x + 300, a_.y - 500)), m((b_.x - 300, b_.y - 500)), "CONTROL")
     lam.polilinea([m(ruta_dc[0]), m((ruta_dc[0][0], cs[0].y))], "CONTROL", trazo="discontinuo")
+    # bajantes primero, para que los rótulos de los tramos los esquiven
+    pc = g["bajante_ac"]
+    lam.circulo(m(g["bajante_dc"]), 1.6, "DC")
+    lam.texto(m(g["bajante_dc"]), "↓", 1.3, "DC", "centro", negrita=True)
+    lam.circulo(m(pc), 1.6, "ROJO")
+    lam.texto(m(pc), "↓", 1.3, "ROJO", "centro", negrita=True)
+    reservar(lam, [m(ruta_dc[0]), m(ruta_ac[0]), m(ruta_ac[-1])])
     ruta_planta(lam, m, ruta_dc, "DC", "#f6c9c4", "DC-")
     caja_paso(lam, m(ruta_dc[0]), 2.4)
-    lam.circulo(m(g["bajante_dc"]), 1.6, "DC")
-    lam.texto(m(g["bajante_dc"]), "↓", 1.6, "DC", "centro", negrita=True)
-    pc = g["bajante_ac"]
     ruta_planta(lam, m, ruta_ac, "AC", "#cfe0f5", "AC-")
-    lam.circulo(m(pc), 1.6, "ROJO")
-    lam.texto(m(pc), "↓", 1.6, "ROJO", "centro", negrita=True)
     _norte(lam, 258, 248)
     _escala(lam, 16, 70, m.n)
     _titulo_vista(lam, 16, 64, 1, "Rutas de cableado DC y AC", f"ESC 1:{m.n}")
@@ -2039,9 +2125,10 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
     lam = _nueva(d, 4, "DET", "Detalles de estructura lastrada y rutas DC / AC", fecha, disenador,
                  total, plantilla)  # fmt: skip
     lam.texto((14, 258), f"DETALLES CONSTRUCTIVOS · {titulo_casa}", 3.0, "TEXTO", negrita=True)
-    _titulo_vista(lam, 16, 248, 1, f"Estructura lastrada: fila de {d['modulos']} módulos",
-                  "SIN ESCALA (cotas en mm)")  # fmt: skip
-    detalle_lastrada_3d(lam, (14, 150, 214, 92), d["modulos"])
+    titulo_fila = (f"Estructura lastrada: fila de {n_fila} módulos" if not en_alta else
+                   f"Estructura lastrada: fila tipo de {n_fila} módulos ({reparto})")  # fmt: skip
+    _titulo_vista(lam, 16, 248, 1, titulo_fila, "SIN ESCALA (cotas en mm)")
+    detalle_lastrada_3d(lam, (14, 150, 214, 92), n_fila)
     _titulo_vista(lam, 234, 248, 2, "Corte lateral de la estructura", "ESC 1:20 (cotas en mm)")
     corte_lastrada(lam, 236, 186)
     _titulo_vista(lam, 16, 146, 3, "Ruta DC ampliada (tramos y curvas)", "SIN ESCALA")
@@ -2179,9 +2266,11 @@ def tabla_materiales(lam, x, y, filas) -> None:
         for (_, w), v in zip(cols, (grupo, i, desc, und, cant, obs), strict=True):
             lam.rect(xx, yy - h, w, h, "CAJETIN", relleno="#f4f4f4" if grupo else None)
             centro = w < 20
+            neg = bool(grupo) and v == grupo
+            t_, h_ = ajustar(v, w - 2, 1.45, negrita=neg)
             lam.texto(
-                (xx + (w / 2 if centro else 1.2), yy - h / 2), str(v), 1.45, "TEXTO",
-                "centro" if centro else "izq_medio", negrita=bool(grupo) and v == grupo,
+                (xx + (w / 2 if centro else 1.2), yy - h / 2), t_, h_, "TEXTO",
+                "centro" if centro else "izq_medio", negrita=neg,
             )  # fmt: skip
             xx += w
         yy -= h
@@ -2209,9 +2298,10 @@ def tabla_materiales_compacta(lam, x, y, filas) -> None:
             lam.rect(xx, yy - h, w, h, "CAJETIN")
             centro = w < 12
             tam = 1.2 if w > 30 else (0.95 if w == 28 else 1.2)
+            t_, h_ = ajustar(v, w - 1.4, tam, 0.7)
             lam.texto(
-                (xx + (w / 2 if centro else 0.8), yy - h / 2), str(v)[: int(w / (tam * 0.6))],
-                tam, "TEXTO", "centro" if centro else "izq_medio",
+                (xx + (w / 2 if centro else 0.8), yy - h / 2), t_, h_, "TEXTO",
+                "centro" if centro else "izq_medio",
             )  # fmt: skip
             xx += w
         yy -= h
@@ -2253,7 +2343,8 @@ def _detalle_dc(lam, x, y, d, bajante="Bajante hacia balcón 2° piso") -> None:
             xi = xg + j_ * (w + 2)
             idx = sum(strings[:k]) + j_
             lam.rect(xi, y + 105, w, 16, "MODULO", relleno="#b4e8b0")
-            lam.texto((xi + w / 2, y + 113), rot[idx], 1.1, "TEXTO", "centro")
+            lam.texto((xi + w / 2, y + 113), rot[idx], min(1.1, (w - 0.6) / (0.84 * len(rot[idx]))),
+                      "TEXTO", "centro")  # fmt: skip
             if j_:
                 lam.linea((xi - 2, y + 107), (xi, y + 107), "CONTROL")
         gx1 = xg + ns * (w + 2) - 2

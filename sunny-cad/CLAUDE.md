@@ -104,6 +104,10 @@ Tomadas de un layout de referencia (Revit, Cali, HP3-15KL2 + BHF 3 módulos) y f
 - Trifásicos: alimentador hasta el punto final del tablero de conexión en 6 AWG Cu. Excepción: Doral con
   inversor de 10 kW, todos los alimentadores AC en 8 AWG Cu (solo Doral). La casa "11" del Excel es la I11.
 
+- Revisión de forma antes de entregar: `python -m engine.planos.revision_forma` regenera los planos y
+  unifilares de las casas y reporta textos sobrepuestos, textos que no caben en su recuadro y objetos
+  fuera del marco o sobre el cajetín (debe dar 0). Los textos largos reducen la letra antes de
+  recortarse; los rótulos de tramos buscan un lugar libre; las notas del cajetín se ajustan para caber.
 - Planos de conjuntos (Primavera, Doral): módulos en filas rectas y continuas, alineadas entre filas
   cuando cabe; hoja 4 de detalles con la estructura lastrada en 3D, corte 1:20 y rutas DC/AC con
   tramos numerados, curvas y tabla. Longitudes y curvas de materiales salen de la ruta 3D.

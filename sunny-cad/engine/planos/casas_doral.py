@@ -52,6 +52,7 @@ from engine.planos.casas_primavera import (
     _suavizar,
     _titulo_vista,
     _z_modulo,
+    ajustar,
     caja_paso,
     cantidades_estructura,
     corte_lastrada,
@@ -64,7 +65,7 @@ from engine.planos.casas_primavera import (
     tubo,
     tubo3d,
 )
-from engine.planos.lamina import Lamina, a_pdf
+from engine.planos.lamina import Lamina, a_pdf, reservar
 from engine.planos.unifilar_casas import (
     SALIDA,
     _disenador,
@@ -276,9 +277,11 @@ def _planta(lam, m: Marco, g, mods, rotulos=True) -> None:
         lam.texto(m(g["lamina"].centroid), "LÁMINA TRASLÚCIDA", 1.2, "NOTA", "centro")
         lam.texto(m((X_T / 2, -700)), "FACHADA PRINCIPAL (VÍA) · SUR", 1.6, "NOTA", "centro")
         for de in g["reubicar_de"]:
-            lam.texto(m(de.centroid), "REUBICAR", 0.9, "ROJO", "centro", negrita=True)
+            t_, h_ = ajustar("REUBICAR", (de.bounds[2] - de.bounds[0]) * m.k - 0.6, 0.9, 0.5, True)
+            lam.texto(m(de.centroid), t_, h_, "ROJO", "centro", negrita=True)
         for a in g["reubicar_a"]:
-            lam.texto(m(a.centroid), "nuevo", 0.8, "NOTA", "centro")
+            t_, h_ = ajustar("nuevo", (a.bounds[2] - a.bounds[0]) * m.k - 0.6, 0.8, 0.5)
+            lam.texto(m(a.centroid), t_, h_, "NOTA", "centro")
         p = m(TUBO_EXISTENTE)
         _caja_texto(lam, (p[0] - 3, p[1] - 3), ['Tubería existente 1¼"', "(reserva) al tablero"],
                     capa="ROJO", h=1.1, alinear="der")  # fmt: skip
@@ -520,7 +523,7 @@ def detalle_punto_conexion(lam, x, y) -> None:
                 'junto al pretil (IMC 1¼")'], h=1.15)  # fmt: skip
     _caja_texto(lam, (x + 2, y + ZR * k + 14), ["Caja de paso 10x10 IP66 y empalme",
                 'a la tubería existente de 1¼"'], h=1.15)  # fmt: skip
-    _caja_texto(lam, (x + 12, y + H * 0.55), ['Tubería existente 1¼" (reserva, vacía)',
+    _caja_texto(lam, (x + 12, y + H * 0.55 + 5), ['Tubería existente 1¼" (reserva, vacía)',
                 "baja embebida al tablero", "Acometida → equipos y retorno",
                 "de cargas críticas: 2 x (3F+N+T) 8 AWG"], h=1.15)  # fmt: skip
     _guia(lam, (xt + 0.6, y + H * 0.5), (x + 12, y + H * 0.55 - 2))
@@ -594,6 +597,7 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
     ac_p = [q[:2] for q in ac[1:]]
     ac_p = [q for i, q in enumerate(ac_p) if i == 0 or math.dist(q, ac_p[i - 1]) > 1]
     dc_p = [q for i, q in enumerate(dc_p) if i == 0 or math.dist(q, dc_p[i - 1]) > 1]
+    reservar(lam, [m(q) for q in (dc_p[0], dc_p[-1], ac_p[0], ac_p[-1])])
     ruta_planta(lam, m, dc_p, "DC", "#f6c9c4", "DC-")
     ruta_planta(lam, m, ac_p, "AC", "#cfe0f5", "AC-")
     caja_paso(lam, m(dc_p[0]), 2.4)

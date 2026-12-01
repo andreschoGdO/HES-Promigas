@@ -45,12 +45,13 @@ from engine.planos.casas_primavera import (
     caja_paso,
     detalle_ruta,
     materiales_obra,
+    rotulo_libre,
     ruta_planta,
     tabla_materiales_compacta,
     tubo,
     tubo3d,
 )
-from engine.planos.lamina import Lamina, a_pdf
+from engine.planos.lamina import Lamina, a_pdf, reservar
 from engine.planos.unifilar_casas import (
     SALIDA,
     _disenador,
@@ -749,6 +750,7 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
         pts = [q[:2] for q in r]
         return [q for i, q in enumerate(pts) if i == 0 or math.dist(q, pts[i - 1]) > 1]
 
+    reservar(lam, [m(dc[0][:2]), m((X_BAJADA, Y_BAJADA)), m(TABLERO_PC)])
     ruta_planta(lam, m, en_planta(dc), "DC", "#f6c9c4", "DC-", pos=0.3)
     if puente:
         ruta_planta(lam, m, en_planta(puente), "DC", "#f6c9c4", "P-", pos=0.7)
@@ -758,12 +760,13 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
                 "#cfe0f5", "AC-", pos=0.7)  # fmt: skip
     interior = [m(q[:2]) for q in ac[i_in:]]  # dentro de la casa, por el cielo falso del 1° piso
     lam.polilinea(interior, "AC", trazo="discontinuo")
-    lam.texto(((interior[1][0] + interior[2][0]) / 2, interior[1][1] - 2.2),
-              "cielo falso 1° piso ≈ 5 m (punteado)", 1.0, "AC", "centro")  # fmt: skip
+    xm_ = (interior[1][0] + interior[2][0]) / 2
+    rotulo_libre(lam, [(xm_, interior[1][1] + dy) for dy in (-2.2, 2.2, -5, 5, -8, 8)],
+                 "cielo falso 1° piso ≈ 5 m (punteado)", 1.0, "AC")  # fmt: skip
     caja_paso(lam, m(dc[0][:2]), 2.4)
     for p, t, capa in (((X_BAJADA, Y_BAJADA), "↓", "ROJO"), (TABLERO_PC, "T", "ROJO")):
         lam.circulo(m(p), 1.6, capa)
-        lam.texto(m(p), t, 1.4, capa, "centro", negrita=True)
+        lam.texto(m(p), t, 1.1, capa, "centro", negrita=True)
     _norte(lam, 258, 248)
     _escala(lam, 16, 66, m.n)
     _titulo_vista(lam, 16, 60, 1, "Rutas de cableado DC y AC", f"ESC 1:{m.n}")

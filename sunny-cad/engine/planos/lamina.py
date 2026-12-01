@@ -43,6 +43,8 @@ class Lamina:
     unidad: str = "m"
     notas: list[str] = field(default_factory=list)
     primitivas: list[dict[str, Any]] = field(default_factory=list)
+    # zonas (x0, y0, x1, y1) reservadas para símbolos que se dibujan después (cajas, bajantes)
+    reservas: list[tuple[float, float, float, float]] = field(default_factory=list)
 
     @property
     def tamano(self) -> tuple[float, float]:
@@ -100,6 +102,64 @@ class Lamina:
 
     def imagen(self, ruta: Path, x, y, w, h) -> None:
         self.primitivas.append({"t": "imagen", "ruta": str(ruta), "x": x, "y": y, "w": w, "h": h})
+
+    # --- ayuda para ubicar rótulos sin sobreponerlos ----------------------------------------
+    def libre(self, caja, margen: float = 0.3) -> bool:
+        """True si la caja (x0, y0, x1, y1) no toca ningún texto ya dibujado (medida estimada)."""
+        return self.conflictos(caja, margen, 1) == 0
+
+    def conflictos(self, caja, margen: float = 0.3, tope: int = 99) -> int:
+        """Cuántos textos, símbolos reservados u objetos (equipos, tubos, rótulos) toca."""
+        x0, y0, x1, y1 = caja
+        n = 0
+        for a0, b0, a1, b1 in self.reservas:
+            if a0 < x1 + margen and x0 < a1 + margen and b0 < y1 + margen and y0 < b1 + margen:
+                n += 1
+        if n >= tope:
+            return n
+        cuadro = None
+        for p in self.primitivas:
+            if p["t"] == "texto":
+                if p.get("rot") or not str(p["s"]).strip():
+                    continue
+                a0, b0, a1, b1 = caja_texto(p)
+                if a0 < x1 + margen and x0 < a1 + margen and b0 < y1 + margen and y0 < b1 + margen:
+                    n += 1
+            elif (p["t"] == "polilinea" and p.get("relleno") and p.get("capa") in _CAPAS_OBJETO
+                  and len(p["pts"]) >= 3):  # fmt: skip
+                xs = [q[0] for q in p["pts"]]
+                ys = [q[1] for q in p["pts"]]
+                if min(xs) > x1 or max(xs) < x0 or min(ys) > y1 or max(ys) < y0:
+                    continue
+                from shapely.geometry import Polygon, box
+
+                cuadro = cuadro or box(x0, y0, x1, y1)
+                pol = Polygon(p["pts"])
+                if pol.is_valid and pol.area < 900 and pol.intersects(cuadro):
+                    n += 1  # equipos, tuberías y otros rótulos
+            if n >= tope:
+                return n
+        return n
+
+
+_CAPAS_OBJETO = {"EQUIPO", "DC", "AC", "CAJETIN", "ROJO", "COMUNIC"}
+
+
+def reservar(lam: Lamina, pts, r: float = 2.2) -> None:
+    """Reserva un cuadro de lado 2r alrededor de cada punto de papel (para símbolos)."""
+    lam.reservas += [(x - r, y - r, x + r, y + r) for x, y in pts]
+
+
+def caja_texto(p: dict[str, Any]) -> tuple[float, float, float, float]:
+    """Caja estimada de un texto sin rotar (DejaVu Sans, como en el PDF)."""
+    h = p["h"]
+    ancho = len(str(p["s"])) * h * (0.92 if p.get("negrita") else 0.84)
+    alto = h * 1.45
+    x, y = p["p"]
+    ha, va = _ALINEAR_MPL[p["alinear"]]
+    x0 = x - (ancho / 2 if ha == "center" else ancho if ha == "right" else 0)
+    y0 = y - (alto / 2 if va == "center" else 0) - (h * 0.3 if va == "bottom" else 0)
+    return (x0, y0, x0 + ancho, y0 + alto)
 
 
 class Vista:
@@ -176,6 +236,10 @@ _ALINEAR_MPL = {
 }
 
 
+# Problemas de forma de la última exportación a PDF (si REVISAR_FORMA está activo)
+REVISAR_FORMA = {"activo": False, "problemas": []}
+
+
 def a_pdf(laminas: list[Lamina], ruta: Path) -> Path:
     import matplotlib
 
@@ -195,6 +259,8 @@ def a_pdf(laminas: list[Lamina], ruta: Path) -> Path:
             ax.set_ylim(0, h)
             ax.set_aspect("equal")
             ax.axis("off")
+            textos: list[dict] = []
+            artistas: list = []
             for p in lam.primitivas:
                 _, color, grosor = CAPAS.get(p.get("capa", "TEXTO"), CAPAS["TEXTO"])
                 if p["t"] == "polilinea":
@@ -215,17 +281,20 @@ def a_pdf(laminas: list[Lamina], ruta: Path) -> Path:
                         ax.plot(xs, ys, color=color, linewidth=grosor * PT_POR_MM, linestyle=estilo)
                 elif p["t"] == "texto":
                     ha, va = _ALINEAR_MPL[p["alinear"]]
-                    ax.text(
-                        *p["p"],
-                        p["s"],
-                        fontsize=p["h"] * PT_POR_MM / 0.72,
-                        color=color,
-                        ha=ha,
-                        va=va,
-                        rotation=p["rot"],
-                        rotation_mode="anchor",
-                        family="DejaVu Sans",
-                        fontweight="bold" if p["negrita"] else "normal",
+                    textos.append(p)
+                    artistas.append(
+                        ax.text(
+                            *p["p"],
+                            p["s"],
+                            fontsize=p["h"] * PT_POR_MM / 0.72,
+                            color=color,
+                            ha=ha,
+                            va=va,
+                            rotation=p["rot"],
+                            rotation_mode="anchor",
+                            family="DejaVu Sans",
+                            fontweight="bold" if p["negrita"] else "normal",
+                        )
                     )
                 elif p["t"] == "circulo":
                     ax.add_patch(
@@ -245,6 +314,21 @@ def a_pdf(laminas: list[Lamina], ruta: Path) -> Path:
                         zorder=0,
                         aspect="auto",
                     )
+            if REVISAR_FORMA["activo"]:
+                from engine.planos.revision_forma import revisar_lamina
+
+                fig.canvas.draw()
+                inv = ax.transData.inverted()
+                ren = fig.canvas.get_renderer()
+                cajas = []
+                for art in artistas:
+                    bb = art.get_window_extent(ren)
+                    (x0, y0), (x1, y1) = inv.transform([(bb.x0, bb.y0), (bb.x1, bb.y1)])
+                    cajas.append((x0, y0, x1, y1))
+                REVISAR_FORMA["problemas"] += [
+                    f"{ruta.name} hoja {lam.numero}: {t}"
+                    for t in revisar_lamina(lam, list(zip(textos, cajas, strict=True)))
+                ]
             pdf.savefig(fig)
             plt.close(fig)
     return ruta

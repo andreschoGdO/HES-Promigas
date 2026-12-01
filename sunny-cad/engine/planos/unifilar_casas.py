@@ -301,7 +301,7 @@ def _breaker(
 def _kwh(lam: Lamina, x: float, y: float, w=9.0, h=6.0, capa="PROTECCION") -> None:
     lam.rect(x, y, w, h, capa)
     lam.linea((x, y + h - 1.3), (x + w, y + h - 1.3), capa)
-    lam.texto((x + w / 2, y + (h - 1.3) / 2), "kWh", 2.2, "TEXTO", "centro")
+    lam.texto((x + w / 2, y + (h - 1.3) / 2), "kWh", min(2.2, (w - 1.4) / 2.6), "TEXTO", "centro")
 
 
 def _alimentador(lam: Lamina, x: float, y: float, lineas: list[str], h=1.25, capa="TEXTO") -> None:
@@ -504,7 +504,11 @@ def dibujar(lam: Lamina, d: dict[str, Any]) -> None:
         lam.rect(xx, iy, cw, 10, "AC")
         for k, linea in enumerate(t.split("\n")):
             lam.texto(
-                (xx + cw / 2, iy + 7.8 - k * 2.4), linea, 1.5 if cw > 7 else 1.2, "TEXTO", "centro"
+                (xx + cw / 2, iy + 7.8 - k * 2.4),
+                linea,
+                min(1.5 if cw > 7 else 1.2, (cw - 1.2) / (0.84 * max(1, len(linea)))),
+                "TEXTO",
+                "centro",
             )
         centros[clave] = xx + cw / 2
         if not t:
@@ -548,7 +552,7 @@ def dibujar(lam: Lamina, d: dict[str, Any]) -> None:
     y_red = cy + 9
     lam.linea((cx + 13, y_red), (ix + iw, y_red), "UNIFILAR")
     lam.texto((ix + iw - 1, iy + 13), f"RATIO: {_f(d['ratio'])}", 1.8, "ROJO", "der")
-    lam.texto((cx + 14, cy - 3), "SPD de CA", 1.3, "TEXTO")
+    lam.texto((cx + 6.5, cy - 2.5), "SPD de CA", 1.3, "TEXTO", "centro")
 
     # ---------------------------------------------------------------- cadenas (strings)
     for m, n in enumerate(d["strings"]):
@@ -1010,7 +1014,7 @@ def _lado_ac_huawei(lam: Lamina, d, ix, iy, iw, ih, centros, y_red) -> None:
     for yy, rot in ((y_g, "63 A RED"), (y_c, "63 A CARGA RESPALDO")):
         lam.linea((xbus, yy), (266, yy), "UNIFILAR")
         _breaker(lam, 266, yy, "", ics="")
-        lam.texto((272, yy + 3.2), rot, 1.3, "TEXTO", "centro")
+        lam.texto((sx + sw - 0.8, yy + 3.2), rot, 1.2, "TEXTO", "der")
     lam.rect(sx + 4, 208, 22, 6, "COMUNIC")
     lam.texto((sx + 15, 211), "EMA CONTROL", 1.3, "COMUNIC", "centro")
     # COM RS485 del inversor al EMA del SmartGuard
@@ -1050,8 +1054,8 @@ def _lado_ac_huawei(lam: Lamina, d, ix, iy, iw, ih, centros, y_red) -> None:
     y_tap = (y_top + y_bot) / 2
     lam.linea((xa + paso / 2, y_tap), (xa + 7, y_tap), "UNIFILAR")
     lam.circulo((xa + 7, y_tap), 0.7, "UNIFILAR")
-    lam.texto((xa - 1.5, y_top - 1), "L1", 1.2, "TEXTO", "der")
-    lam.texto((xa - 1.5, y_bot), "L2", 1.2, "TEXTO", "der")
+    lam.texto((xa - 3.6, y_top - 1), "L1", 1.2, "TEXTO", "der")
+    lam.texto((xa - 3.6, y_bot), "L2", 1.2, "TEXTO", "der")
     lam.texto((xa + 8.2, y_tap + 1.2), "N", 1.2, "TEXTO")
     lam.texto((xa - 4, y_tap + 1), "AUTOTRANSFORMADOR", 1.3, "TEXTO", "der", negrita=True)
     lam.texto((xa - 4, y_tap - 1.4), "240 V / 120-120 V (toma central)", 1.05, "TEXTO", "der")
@@ -1177,6 +1181,14 @@ def codigo_plano(d: dict[str, Any], tipo: str, numero: int) -> str:
     return f"PRO-ELE-{_codigo_proyecto(d['proyecto'])}-C{_slug(str(d['casa']))}-{tipo}-{numero:03d}"
 
 
+def archivo_pdf(codigo: str) -> str:
+    """Nombre del PDF que contiene la lámina: el unifilar va solo (su código); las demás hojas
+    van juntas en <proyecto>-C<casa>-PLANOS.pdf."""
+    if "-UNI-" in codigo:
+        return f"{codigo}.pdf"
+    return re.sub(r"-[A-Z]{3}-\d{3}$", "-PLANOS", codigo) + ".pdf"
+
+
 def datos_cajetin(
     d: dict[str, Any], lam: Lamina, fecha: str, disenador: str, hoja: str, plantilla
 ) -> dict[str, Any]:
@@ -1197,7 +1209,7 @@ def datos_cajetin(
         "disenado_por": disenador,
         "localizacion": f"{d['ciudad'].title()}, {DEPARTAMENTO.get(d['ciudad'], '')} "
         f"({d['lat']:.2f}, {d['lon']:.2f})",
-        "archivo": f"{codigo_plano(d, 'UNI', 1)}.pdf",
+        "archivo": archivo_pdf(lam.codigo),
         "tolerancia": "N/A",
         "proyecto": (
             f"Solar FV + BESS {d['proyecto'].title()} – Casa {d['casa']} – {_f(d['kwp'])} kWp"

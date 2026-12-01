@@ -214,7 +214,7 @@ export default function OrdenesDeCompraPage() {
             ]}
             pageSize={15}
             rows={sorted.map(({ oc: o, item: it }) => [
-              <Link key="n" href={`/ordenes-compra/${o.id}`} style={{ fontWeight: 700, color: 'var(--accent)' }}>{o.numero_oc}</Link>,
+              <Link key="n" href={`/ordenes-compra/${o.id}`} style={{ fontWeight: 700, color: 'var(--accent-text)' }}>{o.numero_oc}</Link>,
               o.proveedor,
               o.fecha_documento ?? '—',
               it.posicion,
@@ -230,8 +230,8 @@ export default function OrdenesDeCompraPage() {
               `${it.pct_pendiente.toFixed(1)}%`,
               <span key="add" style={{
                 display: 'inline-block', padding: '2px 8px', borderRadius: 10, fontSize: '0.7rem', fontWeight: 700,
-                background: it.tiene_adicionales ? 'rgba(234, 179, 8, 0.15)' : 'rgba(148, 163, 184, 0.15)',
-                color: it.tiene_adicionales ? '#eab308' : 'var(--text-muted)',
+                background: it.tiene_adicionales ? 'rgba(236, 155, 9, 0.15)' : 'rgba(134, 133, 126, 0.15)',
+                color: it.tiene_adicionales ? '#EC9B09' : 'var(--text-muted)',
               }}>{it.tiene_adicionales ? `Sí (${it.adicionales_count})` : 'No'}</span>,
               <div key="acts" style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
                 <Link href={`/ordenes-compra/${o.id}`} className="icon-btn" aria-label="Ver detalle de la OC" title="Ver detalle de la OC">
@@ -373,7 +373,7 @@ function ImportOcModal({ onClose, onSuccess }: { onClose: () => void; onSuccess:
   };
 
   return (
-    <ModalShell title={tipoOc === 'construccion' ? 'Importar orden de compra' : 'Importar adicional (otrosí)'} onClose={onClose} accent="#07c5a8" Icon={Upload} width={920}>
+    <ModalShell title={tipoOc === 'construccion' ? 'Importar orden de compra' : 'Importar adicional (otrosí)'} onClose={onClose} accent="#0F94A0" Icon={Upload} width={920}>
       <div style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 14 }}>
         {error && <div className="alert-error">{error}</div>}
 

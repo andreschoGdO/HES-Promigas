@@ -85,7 +85,7 @@ function NotificationBell({ email }: { email: string }) {
         {unreadCount > 0 && (
           <span style={{
             position: 'absolute', top: 2, right: 2, minWidth: 15, height: 15, borderRadius: 8,
-            background: '#ef4444', color: 'white', fontSize: '0.6rem', fontWeight: 700,
+            background: '#B3261E', color: 'white', fontSize: '0.6rem', fontWeight: 700,
             display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 3px',
           }}>{unreadCount > 9 ? '9+' : unreadCount}</span>
         )}
@@ -110,7 +110,7 @@ function NotificationBell({ email }: { email: string }) {
                 style={{
                   display: 'block', padding: '10px 12px', borderBottom: '1px solid var(--border)',
                   fontSize: '0.78rem', color: 'var(--text-primary)', textDecoration: 'none',
-                  background: n.read ? 'transparent' : 'rgba(59, 130, 246, 0.06)',
+                  background: n.read ? 'transparent' : 'rgba(116, 143, 250, 0.06)',
                 }}
               >
                 <div style={{ fontWeight: 600 }}>{n.title}</div>

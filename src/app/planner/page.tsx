@@ -33,15 +33,15 @@ const TEAMS = ['Ingeniería', 'Operaciones', 'Construcción', 'Ventas', 'Innovac
 type Team = (typeof TEAMS)[number] | string;
 
 const TEAM_COLORS: Record<string, string> = {
-  'Ingeniería':     '#8b5cf6',
-  'Operaciones':    '#f59e0b',
-  'Construcción':   '#0ea5e9',
-  'Ventas':         '#10b981',
-  'Innovación':     '#ec4899',
-  'Administración': '#64748b',
-  'Mantenimiento':  '#ef4444',
+  'Ingeniería':     '#3507DC',
+  'Operaciones':    '#EC9B09',
+  'Construcción':   '#2E5B66',
+  'Ventas':         '#004526',
+  'Innovación':     '#AE672B',
+  'Administración': '#5F5E58',
+  'Mantenimiento':  '#B3261E',
 };
-const teamColor = (t: string | null | undefined): string => (t && TEAM_COLORS[t]) || '#94a3b8';
+const teamColor = (t: string | null | undefined): string => (t && TEAM_COLORS[t]) || '#86857E';
 
 interface AppUser {
   id: string;
@@ -52,17 +52,17 @@ interface AppUser {
 type ViewMode = 'kanban' | 'lista' | 'gantt' | 'calendario' | 'mapa';
 
 const URGENCY_META: Record<Urgency, { label: string; color: string; icon: typeof AlertCircle }> = {
-  critical: { label: 'Crítica', color: '#dc2626', icon: Zap },
-  high:     { label: 'Alta',    color: '#ef4444', icon: AlertCircle },
-  medium:   { label: 'Media',   color: '#f59e0b', icon: AlertTriangle },
-  low:      { label: 'Baja',    color: '#3b82f6', icon: Info },
+  critical: { label: 'Crítica', color: '#B3261E', icon: Zap },
+  high:     { label: 'Alta',    color: '#B3261E', icon: AlertCircle },
+  medium:   { label: 'Media',   color: '#EC9B09', icon: AlertTriangle },
+  low:      { label: 'Baja',    color: '#748FFA', icon: Info },
 };
 
 const STATUS_META: Record<Status, { label: string; color: string; icon: typeof Circle }> = {
-  todo:        { label: 'Por hacer',   color: '#94a3b8', icon: Circle },
-  in_progress: { label: 'En progreso', color: '#3b82f6', icon: Clock },
-  done:        { label: 'Completada',  color: '#10b981', icon: CheckCircle2 },
-  blocked:     { label: 'Bloqueada',   color: '#ef4444', icon: MinusCircle },
+  todo:        { label: 'Por hacer',   color: '#86857E', icon: Circle },
+  in_progress: { label: 'En progreso', color: '#748FFA', icon: Clock },
+  done:        { label: 'Completada',  color: '#004526', icon: CheckCircle2 },
+  blocked:     { label: 'Bloqueada',   color: '#B3261E', icon: MinusCircle },
 };
 
 const URGENCY_ORDER: Urgency[] = ['critical', 'high', 'medium', 'low'];
@@ -253,7 +253,7 @@ export default function PlannerPage() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12 }}>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <CalendarRange size={22} style={{ color: 'var(--accent)' }} />
+            <CalendarRange size={22} style={{ color: 'var(--accent-text)' }} />
             <h1 style={{ margin: 0 }}>Planner</h1>
           </div>
           <p style={{ color: 'var(--text-secondary)', marginTop: 4, fontSize: '0.88rem' }}>
@@ -267,7 +267,7 @@ export default function PlannerPage() {
           <button className="secondary-btn" onClick={() => setImporting(true)}>
             <Upload size={14} /> Importar CSV
           </button>
-          <button className="secondary-btn" onClick={() => setCreatingInstall(true)} style={{ borderColor: '#8b5cf6', color: '#8b5cf6' }}>
+          <button className="secondary-btn" onClick={() => setCreatingInstall(true)} style={{ borderColor: '#3507DC', color: '#3507DC' }}>
             <Plus size={14} /> Nueva tarea instalación
           </button>
           <button className="primary-btn" onClick={() => setCreating(true)}>
@@ -280,11 +280,11 @@ export default function PlannerPage() {
 
       {/* STATS compactas (una sola fila) */}
       <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
-        <StatCard color="#94a3b8" label="Pendientes" value={stats.pending} />
-        <StatCard color="#3b82f6" label="En progreso" value={stats.inProgress} />
-        <StatCard color="#ef4444" label="Vencidas"   value={stats.overdue}    highlight={stats.overdue > 0} />
-        <StatCard color="#10b981" label="Hechas hoy" value={stats.doneToday}  />
-        <StatCard color="#64748b" label="Total"      value={stats.total} />
+        <StatCard color="#86857E" label="Pendientes" value={stats.pending} />
+        <StatCard color="#748FFA" label="En progreso" value={stats.inProgress} />
+        <StatCard color="#B3261E" label="Vencidas"   value={stats.overdue}    highlight={stats.overdue > 0} />
+        <StatCard color="#004526" label="Hechas hoy" value={stats.doneToday}  />
+        <StatCard color="#5F5E58" label="Total"      value={stats.total} />
       </div>
 
       {/* TOOLBAR — vistas + filtros en una sola fila */}
@@ -292,11 +292,11 @@ export default function PlannerPage() {
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
           {/* View tabs */}
           {([
-            { key: 'kanban' as const, label: 'Kanban', icon: LayoutGrid, color: '#ef4444' },
-            { key: 'lista' as const, label: 'Lista', icon: ListTodo, color: '#07c5a8' },
-            { key: 'gantt' as const, label: 'Gantt', icon: BarChartHorizontal, color: '#8b5cf6' },
-            { key: 'calendario' as const, label: 'Calendario', icon: CalendarIcon, color: '#f59e0b' },
-            { key: 'mapa' as const, label: 'Mapa', icon: MapPin, color: '#10b981' },
+            { key: 'kanban' as const, label: 'Kanban', icon: LayoutGrid, color: '#B3261E' },
+            { key: 'lista' as const, label: 'Lista', icon: ListTodo, color: '#0F94A0' },
+            { key: 'gantt' as const, label: 'Gantt', icon: BarChartHorizontal, color: '#3507DC' },
+            { key: 'calendario' as const, label: 'Calendario', icon: CalendarIcon, color: '#EC9B09' },
+            { key: 'mapa' as const, label: 'Mapa', icon: MapPin, color: '#004526' },
           ]).map((v) => (
             <button key={v.key} onClick={() => setView(v.key)} className={`chip ${view === v.key ? 'active' : ''}`}
               style={{ fontSize: '0.8rem', padding: '6px 10px', borderLeft: `3px solid ${v.color}`, display: 'inline-flex', alignItems: 'center', gap: 5, flexShrink: 0 }}>
@@ -606,7 +606,7 @@ function KanbanView({ tasks, onEdit, onStatusChange, displayAssignee }: {
                         {t.assigned_to ? displayAssignee(t.assigned_to) : <em style={{ opacity: 0.6 }}>sin asignar</em>}
                       </span>
                       {t.due_date && (
-                        <span style={{ fontFamily: 'ui-monospace, monospace', fontSize: '0.7rem', color: overdue ? '#ef4444' : 'var(--text-secondary)', fontWeight: overdue ? 700 : 400 }}>
+                        <span style={{ fontFamily: 'var(--fuente-mono)', fontSize: '0.7rem', color: overdue ? '#B3261E' : 'var(--text-secondary)', fontWeight: overdue ? 700 : 400 }}>
                           {t.due_date.slice(5)}
                         </span>
                       )}
@@ -736,9 +736,9 @@ function TaskListView({ tasks, onEdit, onDelete, onCycleStatus, displayAssignee 
                     ) : <span style={{ color: 'var(--text-muted)' }}>—</span>}
                   </td>
                   <td style={{ fontSize: '0.82rem' }}>{t.assigned_to ? displayAssignee(t.assigned_to) : <span style={{ color: 'var(--text-muted)' }}>—</span>}</td>
-                  <td style={{ fontFamily: 'ui-monospace, monospace', fontSize: '0.8rem', color: overdue ? '#ef4444' : undefined, fontWeight: overdue ? 700 : 400 }}>
+                  <td style={{ fontFamily: 'var(--fuente-mono)', fontSize: '0.8rem', color: overdue ? '#B3261E' : undefined, fontWeight: overdue ? 700 : 400 }}>
                     {t.due_date ?? <span style={{ color: 'var(--text-muted)' }}>—</span>}
-                    {overdue && <div style={{ fontSize: '0.66rem', color: '#ef4444' }}>vencida</div>}
+                    {overdue && <div style={{ fontSize: '0.66rem', color: '#B3261E' }}>vencida</div>}
                   </td>
                   <td>
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '2px 8px', borderRadius: 10, background: sm.color + '20', color: sm.color, fontSize: '0.72rem', fontWeight: 600 }}>
@@ -896,14 +896,14 @@ function GanttView({ tasks, onEdit, displayAssignee }: {
               d.setUTCDate(d.getUTCDate() + i);
               const isWeekend = d.getUTCDay() === 0 || d.getUTCDay() === 6;
               return (
-                <div key={i} style={{ position: 'absolute', left: i * dayWidth, top: headerHeight, bottom: 0, width: dayWidth, background: isWeekend ? 'rgba(148, 163, 184, 0.04)' : undefined, borderLeft: '1px solid rgba(148, 163, 184, 0.08)' }} />
+                <div key={i} style={{ position: 'absolute', left: i * dayWidth, top: headerHeight, bottom: 0, width: dayWidth, background: isWeekend ? 'rgba(134, 133, 126, 0.04)' : undefined, borderLeft: '1px solid rgba(134, 133, 126, 0.08)' }} />
               );
             })}
 
             {/* Línea de "hoy" */}
             {todayX >= 0 && todayX <= totalWidth && (
-              <div style={{ position: 'absolute', left: todayX, top: headerHeight, bottom: 0, width: 2, background: '#ef4444', zIndex: 2 }}>
-                <div style={{ position: 'absolute', top: -18, left: -20, fontSize: '0.7rem', color: '#ef4444', fontWeight: 700, background: 'var(--bg-surface)', padding: '0 5px' }}>HOY</div>
+              <div style={{ position: 'absolute', left: todayX, top: headerHeight, bottom: 0, width: 2, background: '#B3261E', zIndex: 2 }}>
+                <div style={{ position: 'absolute', top: -18, left: -20, fontSize: '0.7rem', color: '#B3261E', fontWeight: 700, background: 'var(--bg-surface)', padding: '0 5px' }}>HOY</div>
               </div>
             )}
 
@@ -1050,7 +1050,7 @@ function CalendarView({ tasks, onEdit, displayAssignee }: {
               padding: 6,
               borderRight: (i % 7 !== 6) ? '1px solid var(--border)' : undefined,
               borderTop: i >= 7 ? '1px solid var(--border)' : undefined,
-              background: !inMonth ? 'var(--bg-elevated)' : isToday ? 'rgba(7, 197, 168, 0.06)' : undefined,
+              background: !inMonth ? 'var(--bg-elevated)' : isToday ? 'rgba(15, 148, 160, 0.06)' : undefined,
               opacity: !inMonth ? 0.55 : 1,
               display: 'flex', flexDirection: 'column', gap: 4,
             }}>
@@ -1161,7 +1161,7 @@ function TaskPreviewModal({ task, displayAssignee, onClose, onEdit, onDelete, on
             <SIcon size={12} /> {sm.label}
           </span>
           {overdue && (
-            <span style={{ padding: '3px 10px', borderRadius: 12, background: '#ef444420', color: '#ef4444', fontSize: '0.74rem', fontWeight: 700 }}>
+            <span style={{ padding: '3px 10px', borderRadius: 12, background: '#B3261E20', color: '#B3261E', fontSize: '0.74rem', fontWeight: 700 }}>
               Vencida
             </span>
           )}
@@ -1190,10 +1190,10 @@ function TaskPreviewModal({ task, displayAssignee, onClose, onEdit, onDelete, on
           </span>
 
           <span style={{ color: 'var(--text-muted)' }}>Inicio</span>
-          <span style={{ fontFamily: 'ui-monospace, monospace' }}>{task.start_date ?? '—'}</span>
+          <span style={{ fontFamily: 'var(--fuente-mono)' }}>{task.start_date ?? '—'}</span>
 
           <span style={{ color: 'var(--text-muted)' }}>Vencimiento</span>
-          <span style={{ fontFamily: 'ui-monospace, monospace', color: overdue ? '#ef4444' : undefined, fontWeight: overdue ? 700 : 400 }}>
+          <span style={{ fontFamily: 'var(--fuente-mono)', color: overdue ? '#B3261E' : undefined, fontWeight: overdue ? 700 : 400 }}>
             {task.due_date ?? '—'}
           </span>
 
@@ -1241,7 +1241,7 @@ function TaskPreviewModal({ task, displayAssignee, onClose, onEdit, onDelete, on
 
         {/* Acciones */}
         <div style={{ display: 'flex', gap: 8, justifyContent: 'space-between', marginTop: 10 }}>
-          <button onClick={onDelete} className="secondary-btn" style={{ color: '#ef4444' }}>
+          <button onClick={onDelete} className="secondary-btn" style={{ color: '#B3261E' }}>
             <Trash2 size={14} /> Eliminar
           </button>
           <button onClick={onEdit} className="primary-btn" style={{ flex: 1, maxWidth: 200 }}>
@@ -1335,7 +1335,7 @@ function TaskFormModal({ mode, initial, users, onClose, onSaved, onDeleted }: {
         {err && <div className="alert-error" style={{ marginBottom: 10, fontSize: '0.82rem' }}>{err}</div>}
 
         <div className="input-group" style={{ marginBottom: 12 }}>
-          <label className="input-label">Título <span style={{ color: '#ef4444' }}>*</span></label>
+          <label className="input-label">Título <span style={{ color: '#B3261E' }}>*</span></label>
           <input value={form.title} onChange={(e) => set('title', e.target.value)} placeholder="Ej: Llamar al cliente Casa 12 para coordinar visita" autoFocus />
         </div>
 
@@ -1414,7 +1414,7 @@ function TaskFormModal({ mode, initial, users, onClose, onSaved, onDeleted }: {
 
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
           {mode === 'edit' && onDeleted ? (
-            <button onClick={doDelete} className="secondary-btn" style={{ color: '#ef4444' }} disabled={saving}>
+            <button onClick={doDelete} className="secondary-btn" style={{ color: '#B3261E' }} disabled={saving}>
               <Trash2 size={13} /> Eliminar
             </button>
           ) : <span />}
@@ -1522,7 +1522,7 @@ function InstallTaskModal({ users, onClose, onSaved }: {
 
   return (
     <div style={{ position: 'fixed', inset: 0, zIndex: 600, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }} onClick={onClose}>
-      <div className="glass-panel" style={{ width: '100%', maxWidth: 620, maxHeight: '92vh', overflowY: 'auto', padding: 24, borderTop: '3px solid #8b5cf6' }} onClick={(e) => e.stopPropagation()}>
+      <div className="glass-panel" style={{ width: '100%', maxWidth: 620, maxHeight: '92vh', overflowY: 'auto', padding: 24, borderTop: '3px solid #3507DC' }} onClick={(e) => e.stopPropagation()}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 14 }}>
           <div>
             <h2 style={{ margin: 0, fontSize: '1.05rem' }}>Nueva tarea de instalación</h2>
@@ -1545,9 +1545,9 @@ function InstallTaskModal({ users, onClose, onSaved }: {
               return (
                 <button key={k} onClick={() => setType(k)}
                   style={{ padding: '8px 10px', borderRadius: 8, cursor: 'pointer',
-                    border: `1px solid ${active ? '#8b5cf6' : 'var(--border)'}`,
-                    background: active ? 'rgba(139, 92, 246, 0.08)' : 'var(--bg-surface)',
-                    color: active ? '#8b5cf6' : 'var(--text)',
+                    border: `1px solid ${active ? '#3507DC' : 'var(--border)'}`,
+                    background: active ? 'rgba(53, 7, 220, 0.08)' : 'var(--bg-surface)',
+                    color: active ? '#3507DC' : 'var(--text)',
                     fontSize: '0.78rem', textAlign: 'left', display: 'flex', alignItems: 'center', gap: 6 }}>
                   <span style={{ fontSize: '1rem' }}>{m.icon}</span>
                   <span style={{ fontWeight: active ? 700 : 500 }}>{m.label}</span>
@@ -1609,7 +1609,7 @@ function InstallTaskModal({ users, onClose, onSaved }: {
         </div>
 
         {/* Preview del título */}
-        <div style={{ padding: 10, background: 'rgba(139, 92, 246, 0.06)', border: '1px solid rgba(139, 92, 246, 0.25)', borderRadius: 8, marginBottom: 14, fontSize: '0.82rem' }}>
+        <div style={{ padding: 10, background: 'rgba(53, 7, 220, 0.06)', border: '1px solid rgba(53, 7, 220, 0.25)', borderRadius: 8, marginBottom: 14, fontSize: '0.82rem' }}>
           <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>Título que se creará</div>
           <div style={{ fontWeight: 600 }}>{autoTitle}</div>
           <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', marginTop: 4 }}>
@@ -1619,7 +1619,7 @@ function InstallTaskModal({ users, onClose, onSaved }: {
 
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
           <button onClick={onClose} className="secondary-btn" disabled={saving}>Cancelar</button>
-          <button onClick={() => void submit()} className="primary-btn" disabled={saving} style={{ background: '#8b5cf6' }}>
+          <button onClick={() => void submit()} className="primary-btn" disabled={saving} style={{ background: '#3507DC' }}>
             {saving ? 'Creando…' : 'Crear tarea'}
           </button>
         </div>
@@ -1677,7 +1677,7 @@ function CsvImportModal({ onClose, onDone }: { onClose: () => void; onDone: (ins
         </p>
 
         <details style={{ marginBottom: 10 }}>
-          <summary style={{ cursor: 'pointer', fontSize: '0.82rem', color: 'var(--accent)', fontWeight: 600 }}>Ver formato esperado y ejemplo</summary>
+          <summary style={{ cursor: 'pointer', fontSize: '0.82rem', color: 'var(--accent-text)', fontWeight: 600 }}>Ver formato esperado y ejemplo</summary>
           <div style={{ marginTop: 8, fontSize: '0.76rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
             <p style={{ margin: '0 0 6px' }}>Columnas reconocidas (case-insensitive, español o inglés):</p>
             <ul style={{ margin: '0 0 8px', paddingLeft: 18 }}>
@@ -1690,7 +1690,7 @@ function CsvImportModal({ onClose, onDone }: { onClose: () => void; onDone: (ins
               <li><code>due_date</code> / <code>vencimiento</code> — YYYY-MM-DD o DD/MM/YYYY</li>
               <li><code>tags</code> / <code>etiquetas</code> — separadas por <code>;</code></li>
             </ul>
-            <pre style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', borderRadius: 6, padding: 10, fontSize: '0.7rem', fontFamily: 'ui-monospace, monospace', overflow: 'auto', margin: 0 }}>{sample}</pre>
+            <pre style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', borderRadius: 6, padding: 10, fontSize: '0.7rem', fontFamily: 'var(--fuente-mono)', overflow: 'auto', margin: 0 }}>{sample}</pre>
             <button onClick={() => setCsv(sample)} className="secondary-btn" style={{ fontSize: '0.74rem', marginTop: 6 }}>Usar este ejemplo</button>
           </div>
         </details>
@@ -1705,7 +1705,7 @@ function CsvImportModal({ onClose, onDone }: { onClose: () => void; onDone: (ins
           onChange={(e) => setCsv(e.target.value)}
           placeholder="Pega aquí el contenido del CSV…"
           rows={12}
-          style={{ width: '100%', fontFamily: 'ui-monospace, monospace', fontSize: '0.78rem', resize: 'vertical', minHeight: 200 }}
+          style={{ width: '100%', fontFamily: 'var(--fuente-mono)', fontSize: '0.78rem', resize: 'vertical', minHeight: 200 }}
         />
 
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 14 }}>
@@ -1739,14 +1739,14 @@ type MapProject = {
 };
 
 const STAGE_PIN_COLOR: Record<string, string> = {
-  dimensionado:      '#94a3b8',
-  alistamiento:      '#3b82f6',
-  instalacion:       '#8b5cf6',
-  operativo:         '#10b981',
-  logistica_inversa: '#ec4899',
-  desistido:         '#f97316',
-  sin_renovacion:    '#64748b',
-  completado:        '#64748b',
+  dimensionado:      '#86857E',
+  alistamiento:      '#748FFA',
+  instalacion:       '#3507DC',
+  operativo:         '#004526',
+  logistica_inversa: '#AE672B',
+  desistido:         '#FF6B0B',
+  sin_renovacion:    '#5F5E58',
+  completado:        '#5F5E58',
 };
 
 function MapView({ tasks }: { tasks: PlannerTask[]; onEdit: (t: PlannerTask) => void }) {
@@ -1801,7 +1801,7 @@ function MapView({ tasks }: { tasks: PlannerTask[]; onEdit: (t: PlannerTask) => 
     })();
   }, [tasks]);
 
-  if (err) return <div className="glass-panel" style={{ padding: 24, color: '#ef4444' }}>Error: {err}</div>;
+  if (err) return <div className="glass-panel" style={{ padding: 24, color: '#B3261E' }}>Error: {err}</div>;
   if (projects === null) return <div className="glass-panel" style={{ textAlign: 'center', padding: 24, color: 'var(--text-muted)' }}>Cargando mapa…</div>;
 
   return <LeafletMap projects={projects} />;
@@ -1840,7 +1840,7 @@ function LeafletMap({ projects }: { projects: MapProject[] }) {
       }).addTo(map);
 
       for (const p of valid) {
-        const color = STAGE_PIN_COLOR[p.operations_stage] ?? '#64748b';
+        const color = STAGE_PIN_COLOR[p.operations_stage] ?? '#5F5E58';
         const icon = L.divIcon({
           html: `<div style="width:20px;height:20px;border-radius:50%;background:${color};border:2px solid #fff;box-shadow:0 0 0 2px ${color}66;"></div>`,
           className: '',
@@ -1849,22 +1849,22 @@ function LeafletMap({ projects }: { projects: MapProject[] }) {
         });
         const popupContent = `
           <div style="font-family: system-ui; font-size: 0.82rem; min-width: 200px;">
-            <div style="font-family: ui-monospace, monospace; font-size: 0.68rem; color: #64748b;">${p.code ?? ''}</div>
+            <div style="font-family: ui-monospace, monospace; font-size: 0.68rem; color: #5F5E58;">${p.code ?? ''}</div>
             <div style="font-weight: 600; margin: 2px 0 4px;">${p.title}</div>
-            <div style="font-size: 0.74rem; color: #475569; margin-bottom: 6px;">
+            <div style="font-size: 0.74rem; color: #383635; margin-bottom: 6px;">
               ${p.conjunto ? p.conjunto + ' · ' : ''}${p.casa_numero ? 'Casa ' + p.casa_numero : ''}
               ${p.client_name ? '<br/>' + p.client_name : ''}
             </div>
             <div style="display:inline-block; padding:2px 8px; border-radius:8px; background:${color}22; color:${color}; font-size:0.66rem; font-weight:700; text-transform:uppercase;">
               ${p.operations_stage.replace(/_/g, ' ')}
             </div>
-            <div style="margin-top:8px; font-size:0.7rem; color:#475569;">
+            <div style="margin-top:8px; font-size:0.7rem; color:#383635;">
               <div>Contratista: <strong>${p.contractor_name ?? '—'}</strong></div>
               ${p.installation_date ? `<div>Fecha instalación: <strong>${p.installation_date}</strong></div>` : ''}
-              <div>Equipos: <strong style="color:#10b981">${p.installedCount} instalados</strong>${p.reservedCount > 0 ? ` · ${p.reservedCount} reservados` : ''}</div>
+              <div>Equipos: <strong style="color:#004526">${p.installedCount} instalados</strong>${p.reservedCount > 0 ? ` · ${p.reservedCount} reservados` : ''}</div>
               <div>Tareas Planner: <strong>${p.tasks.length}</strong></div>
             </div>
-            <a href="/operaciones" style="display:inline-block; margin-top:8px; color:#0ea5e9; font-size:0.72rem; text-decoration:underline;">Abrir en Operaciones →</a>
+            <a href="/operaciones" style="display:inline-block; margin-top:8px; color:#2E5B66; font-size:0.72rem; text-decoration:underline;">Abrir en Operaciones →</a>
           </div>
         `;
         L.marker([p.lat, p.lng], { icon }).addTo(map).bindPopup(popupContent);
@@ -1898,7 +1898,7 @@ function LeafletMap({ projects }: { projects: MapProject[] }) {
         ))}
       </div>
       {projects.length === 0 && (
-        <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', textAlign: 'center', background: 'rgba(255,255,255,0.95)', padding: 16, borderRadius: 8, color: '#475569' }}>
+        <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', textAlign: 'center', background: 'rgba(255,255,255,0.95)', padding: 16, borderRadius: 8, color: '#383635' }}>
           <div style={{ fontWeight: 600 }}>Sin proyectos con coordenadas</div>
           <div style={{ fontSize: '0.78rem', marginTop: 4 }}>Edita los proyectos y agrega lat/lng para verlos en el mapa.</div>
         </div>

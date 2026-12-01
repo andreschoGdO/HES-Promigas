@@ -126,7 +126,7 @@ type Group = {
 // Agrupación lógica de las 25 columnas pedidas, manteniendo el orden exacto.
 const GROUPS: Group[] = [
   {
-    id: 'ubicacion', label: 'Ubicación', Icon: MapPin, color: '#0ea5e9',
+    id: 'ubicacion', label: 'Ubicación', Icon: MapPin, color: '#2E5B66',
     cols: [
       { key: 'ciudad',   label: 'CIUDAD',                type: 'text', editable: false, minWidth: 110 },
       { key: 'conjunto', label: 'CONJUNTO RESIDENCIAL',  type: 'text', editable: false, minWidth: 200 },
@@ -134,7 +134,7 @@ const GROUPS: Group[] = [
     ],
   },
   {
-    id: 'cliente_fechas', label: 'Cliente y fechas', Icon: Tag, color: '#0ea5e9',
+    id: 'cliente_fechas', label: 'Cliente y fechas', Icon: Tag, color: '#2E5B66',
     cols: [
       { key: 'cliente',             label: 'CLIENTE',          type: 'text', editable: false, minWidth: 160 },
       { key: 'estado',              label: 'ESTADO',           type: 'text', editable: false, minWidth: 120 },
@@ -143,14 +143,14 @@ const GROUPS: Group[] = [
     ],
   },
   {
-    id: 'plan', label: 'Plan comercial', Icon: Tag, color: '#10b981',
+    id: 'plan', label: 'Plan comercial', Icon: Tag, color: '#004526',
     cols: [
       { key: 'solucion', label: 'SOLUCIÓN', type: 'text', editable: true, minWidth: 160 },
       { key: 'plan',     label: 'PLAN',     type: 'text', editable: true, minWidth: 120 },
     ],
   },
   {
-    id: 'diseno', label: 'Diseño', Icon: Layers, color: '#8b5cf6',
+    id: 'diseno', label: 'Diseño', Icon: Layers, color: '#3507DC',
     cols: [
       { key: 'tipo_red', label: 'TIPO RED', type: 'text', editable: false, minWidth: 100 },
       { key: 'paneles',  label: 'PANELES', type: 'num', editable: false, minWidth: 80 },
@@ -160,7 +160,7 @@ const GROUPS: Group[] = [
     ],
   },
   {
-    id: 'actores', label: 'Actores y marcas', Icon: HardHat, color: '#f59e0b',
+    id: 'actores', label: 'Actores y marcas', Icon: HardHat, color: '#EC9B09',
     cols: [
       { key: 'constructor',        label: 'Constructor',     type: 'text', editable: false, minWidth: 130 },
       { key: 'marca_bateria',      label: 'Marca Bateria',   type: 'text', editable: false, minWidth: 130 },
@@ -169,7 +169,7 @@ const GROUPS: Group[] = [
     ],
   },
   {
-    id: 'costo_equipos', label: 'Costos equipos (COP)', Icon: Boxes, color: '#3b82f6',
+    id: 'costo_equipos', label: 'Costos equipos (COP)', Icon: Boxes, color: '#748FFA',
     cols: [
       { key: 'costo_inversor',           label: 'Costo Inversor',          type: 'money', editable: true, minWidth: 120 },
       { key: 'costo_bateria',            label: 'Costo Bateria',           type: 'money', editable: true, minWidth: 120 },
@@ -182,14 +182,14 @@ const GROUPS: Group[] = [
     ],
   },
   {
-    id: 'servicios', label: 'Servicios (COP)', Icon: Wrench, color: '#ec4899',
+    id: 'servicios', label: 'Servicios (COP)', Icon: Wrench, color: '#AE672B',
     cols: [
       { key: 'mano_de_obra',         label: 'Mano de Obra',           type: 'money', editable: true, minWidth: 130 },
       { key: 'desmantelamiento_mo',  label: 'Desmantelamiento x MO',  type: 'money', editable: true, minWidth: 160 },
     ],
   },
   {
-    id: 'cierre', label: 'Cierre', Icon: Calculator, color: '#07c5a8',
+    id: 'cierre', label: 'Cierre', Icon: Calculator, color: '#0F94A0',
     cols: [
       { key: 'capex', label: 'Capex', type: 'money', editable: true, minWidth: 130 },
       { key: 'capex_venta', label: 'Capex Venta', type: 'money', editable: true, minWidth: 130 },
@@ -388,7 +388,7 @@ export default function FacturacionPage() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12 }}>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <Receipt size={22} style={{ color: 'var(--accent)' }} />
+            <Receipt size={22} style={{ color: 'var(--accent-text)' }} />
             <h1 style={{ margin: 0 }}>Facturación Cliente</h1>
           </div>
           <p style={{ color: 'var(--text-secondary)', marginTop: 4, fontSize: '0.88rem' }}>
@@ -426,7 +426,7 @@ export default function FacturacionPage() {
           >
             <Download size={15} />
             Descargar CSV
-            <span style={{ fontSize: '0.72rem', opacity: 0.8, padding: '1px 6px', borderRadius: 10, background: 'rgba(7,197,168,0.2)', fontWeight: 700 }}>
+            <span style={{ fontSize: '0.72rem', opacity: 0.8, padding: '1px 6px', borderRadius: 10, background: 'rgba(15,148,160,0.2)', fontWeight: 700 }}>
               {filtered.length}
             </span>
           </button>
@@ -435,14 +435,14 @@ export default function FacturacionPage() {
 
       {/* KPI strip */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 12, marginTop: 14, marginBottom: 14 }}>
-        <KpiCard label="Proyectos" value={String(filtered.length)} sub={`${kpis.withCosts} con costos capturados`} color="#0ea5e9" Icon={Receipt} />
-        <KpiCard label="Paneles totales" value={fmtNum(kpis.totalPaneles)} sub="Unidades en diseño" color="#8b5cf6" Icon={Layers} />
-        <KpiCard label="kWp instalado" value={fmtNum(kpis.totalKwp)} sub="Capacidad agregada" color="#f59e0b" Icon={Boxes} />
-        <KpiCard label="Capex total" value={fmtMoney(kpis.totalCapex)} sub="COP — selección actual" color="#07c5a8" Icon={DollarSign} />
+        <KpiCard label="Proyectos" value={String(filtered.length)} sub={`${kpis.withCosts} con costos capturados`} color="#2E5B66" Icon={Receipt} />
+        <KpiCard label="Paneles totales" value={fmtNum(kpis.totalPaneles)} sub="Unidades en diseño" color="#3507DC" Icon={Layers} />
+        <KpiCard label="kWp instalado" value={fmtNum(kpis.totalKwp)} sub="Capacidad agregada" color="#EC9B09" Icon={Boxes} />
+        <KpiCard label="Capex total" value={fmtMoney(kpis.totalCapex)} sub="COP — selección actual" color="#0F94A0" Icon={DollarSign} />
       </div>
 
       {err && (
-        <div style={{ background: 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.3)', color: '#ef4444', padding: 10, borderRadius: 6, marginBottom: 12, fontSize: '0.85rem' }}>
+        <div style={{ background: 'rgba(179, 38, 30, 0.08)', border: '1px solid rgba(179, 38, 30, 0.3)', color: '#B3261E', padding: 10, borderRadius: 6, marginBottom: 12, fontSize: '0.85rem' }}>
           Error: {err}
         </div>
       )}
@@ -571,14 +571,14 @@ export default function FacturacionPage() {
                               display: 'inline-flex', alignItems: 'center', gap: 3,
                               fontSize: '0.62rem', fontWeight: 700,
                               padding: '2px 6px', borderRadius: 8,
-                              background: 'rgba(14, 165, 233, 0.12)', color: '#0ea5e9',
+                              background: 'rgba(46, 91, 102, 0.12)', color: '#2E5B66',
                               textTransform: 'uppercase', letterSpacing: '0.03em',
                               fontFamily: 'system-ui, sans-serif',
                             }}
                           >
                             ⇄ {row.upgrades_count} {row.upgrades_count === 1 ? 'upgrade' : 'upgrades'}
                             {(row.upgrades_net_delta ?? 0) !== 0 && (
-                              <span style={{ fontFamily: 'ui-monospace, monospace' }}>
+                              <span style={{ fontFamily: 'var(--fuente-mono)' }}>
                                 {' '}{(row.upgrades_net_delta ?? 0) > 0 ? '+' : ''}{fmtMoney(row.upgrades_net_delta ?? 0)}
                               </span>
                             )}
@@ -737,7 +737,7 @@ export default function FacturacionPage() {
           white-space: nowrap;
         }
         .fact-col-th.editable {
-          color: #07c5a8;
+          color: #0F94A0;
         }
         .fact-col-th.sticky-col,
         .fact-cell.sticky-col {
@@ -755,23 +755,23 @@ export default function FacturacionPage() {
         }
         .fact-cell.editable {
           cursor: pointer;
-          background: rgba(7, 197, 168, 0.02);
+          background: rgba(15, 148, 160, 0.02);
         }
         .fact-cell.editable:hover {
-          background: rgba(7, 197, 168, 0.08);
+          background: rgba(15, 148, 160, 0.08);
         }
         .fact-cell.editing {
           padding: 3px 4px;
-          background: rgba(7, 197, 168, 0.10);
+          background: rgba(15, 148, 160, 0.10);
         }
         .fact-row:hover .fact-cell:not(.sticky-col) {
           background: rgba(255, 255, 255, 0.02);
         }
         .fact-row:hover .fact-cell.editable {
-          background: rgba(7, 197, 168, 0.06);
+          background: rgba(15, 148, 160, 0.06);
         }
         .fact-row.has-data .fact-cell.sticky-col {
-          box-shadow: inset 3px 0 0 #07c5a8, inset -1px 0 0 var(--border-subtle, rgba(255,255,255,0.04));
+          box-shadow: inset 3px 0 0 #0F94A0, inset -1px 0 0 var(--border-subtle, rgba(255,255,255,0.04));
         }
         .group-divider {
           border-right: 1px solid var(--border);
@@ -810,7 +810,7 @@ export default function FacturacionPage() {
         /* Derived value (computed from inventory) */
         .fact-cell.derived .fact-value {
           font-style: italic;
-          color: rgba(7, 197, 168, 0.85);
+          color: rgba(15, 148, 160, 0.85);
         }
         .derived-badge {
           margin-left: 6px;
@@ -818,8 +818,8 @@ export default function FacturacionPage() {
           font-style: normal;
           padding: 1px 5px;
           border-radius: 8px;
-          background: rgba(7, 197, 168, 0.15);
-          color: #07c5a8;
+          background: rgba(15, 148, 160, 0.15);
+          color: #0F94A0;
           letter-spacing: 0.05em;
           text-transform: uppercase;
           font-weight: 700;
@@ -827,14 +827,14 @@ export default function FacturacionPage() {
 
         /* Frozen row */
         .fact-row.frozen .fact-cell.sticky-col {
-          box-shadow: inset 3px 0 0 #6366f1, inset -1px 0 0 var(--border-subtle, rgba(255,255,255,0.04));
+          box-shadow: inset 3px 0 0 #748FFA, inset -1px 0 0 var(--border-subtle, rgba(255,255,255,0.04));
         }
         .fact-cell.locked {
           cursor: not-allowed !important;
-          background: rgba(99, 102, 241, 0.04) !important;
+          background: rgba(116, 143, 250, 0.04) !important;
         }
         .fact-cell.locked:hover {
-          background: rgba(99, 102, 241, 0.06) !important;
+          background: rgba(116, 143, 250, 0.06) !important;
         }
         .frozen-badge {
           display: inline-flex;
@@ -844,8 +844,8 @@ export default function FacturacionPage() {
           font-weight: 700;
           padding: 3px 7px;
           border-radius: 10px;
-          background: rgba(99, 102, 241, 0.15);
-          color: #6366f1;
+          background: rgba(116, 143, 250, 0.15);
+          color: #748FFA;
           font-family: ui-monospace, monospace;
         }
 
@@ -862,9 +862,9 @@ export default function FacturacionPage() {
           transition: all 0.12s;
         }
         .row-action-btn:hover:not(:disabled) {
-          border-color: #07c5a8;
-          color: #07c5a8;
-          background: rgba(7, 197, 168, 0.08);
+          border-color: #0F94A0;
+          color: #0F94A0;
+          background: rgba(15, 148, 160, 0.08);
         }
         .row-action-btn.muted:hover {
           border-color: var(--text-secondary);
@@ -882,16 +882,16 @@ export default function FacturacionPage() {
           display: inline-flex; align-items: center; gap: 8px;
           padding: 8px 16px;
           border-radius: 8px;
-          border: 1px solid #07c5a8;
-          background: linear-gradient(180deg, rgba(7,197,168,0.18), rgba(7,197,168,0.10));
-          color: #07c5a8;
+          border: 1px solid #0F94A0;
+          background: linear-gradient(180deg, rgba(15,148,160,0.18), rgba(15,148,160,0.10));
+          color: #0F94A0;
           font-size: 0.85rem;
           font-weight: 600;
           cursor: pointer;
           transition: background 0.15s;
         }
         .fact-btn-primary:hover:not(:disabled) {
-          background: linear-gradient(180deg, rgba(7,197,168,0.28), rgba(7,197,168,0.16));
+          background: linear-gradient(180deg, rgba(15,148,160,0.28), rgba(15,148,160,0.16));
         }
         .fact-btn-secondary {
           display: inline-flex; align-items: center; gap: 6px;
@@ -912,18 +912,18 @@ export default function FacturacionPage() {
 
         /* Subtotal column (rightmost, derived) */
         .fact-subtotal-col {
-          background: rgba(7, 197, 168, 0.06) !important;
-          border-left: 2px solid rgba(7, 197, 168, 0.4);
+          background: rgba(15, 148, 160, 0.06) !important;
+          border-left: 2px solid rgba(15, 148, 160, 0.4);
         }
         .fact-col-th.fact-subtotal-col {
-          color: #07c5a8;
+          color: #0F94A0;
         }
 
         /* Totals footer */
         .fact-totals-cell {
           position: sticky;
           bottom: 0;
-          background: rgba(7, 197, 168, 0.08);
+          background: rgba(15, 148, 160, 0.08);
           border-top: 1px solid var(--border);
           border-bottom: none;
           font-weight: 600;
@@ -959,7 +959,7 @@ function KpiCard(props: {
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.72rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-muted)' }}>
         <Icon size={13} style={{ color }} /> {label}
       </div>
-      <div style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text)', lineHeight: 1.1, fontFamily: 'ui-monospace, monospace' }}>
+      <div style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text)', lineHeight: 1.1, fontFamily: 'var(--fuente-mono)' }}>
         {value}
       </div>
       <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>{sub}</div>
@@ -1002,9 +1002,9 @@ function FreezeModal({ row, userEmail, onClose, onSuccess }: { row: Row; userEma
   };
 
   return (
-    <ModalShell title="Congelar facturación" onClose={onClose} accent="#6366f1" Icon={Snowflake}>
+    <ModalShell title="Congelar facturación" onClose={onClose} accent="#748FFA" Icon={Snowflake}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14, padding: 18 }}>
-        <div style={{ background: 'rgba(99, 102, 241, 0.06)', border: '1px solid rgba(99, 102, 241, 0.25)', borderRadius: 8, padding: 12, fontSize: '0.85rem', color: 'var(--text)' }}>
+        <div style={{ background: 'rgba(116, 143, 250, 0.06)', border: '1px solid rgba(116, 143, 250, 0.25)', borderRadius: 8, padding: 12, fontSize: '0.85rem', color: 'var(--text)' }}>
           <strong>{row.conjunto ?? '—'}</strong> · Casa {row.casa ?? '—'} · {row.ciudad ?? '—'}
           <div style={{ marginTop: 4, color: 'var(--text-secondary)', fontSize: '0.78rem' }}>
             {row.project_code ?? ''} · {row.project_title}
@@ -1021,17 +1021,17 @@ function FreezeModal({ row, userEmail, onClose, onSuccess }: { row: Row; userEma
             style={{ width: '100%', padding: '8px 10px', border: '1px solid var(--border)', borderRadius: 6, background: 'var(--bg)', color: 'var(--text)', fontSize: '0.9rem' }}
           />
         </div>
-        <div style={{ background: 'rgba(245, 158, 11, 0.06)', border: '1px solid rgba(245, 158, 11, 0.25)', borderRadius: 8, padding: 10, fontSize: '0.78rem', color: 'var(--text-secondary)', display: 'flex', gap: 8 }}>
-          <AlertTriangle size={14} style={{ color: '#f59e0b', flexShrink: 0, marginTop: 2 }} />
+        <div style={{ background: 'rgba(236, 155, 9, 0.06)', border: '1px solid rgba(236, 155, 9, 0.25)', borderRadius: 8, padding: 10, fontSize: '0.78rem', color: 'var(--text-secondary)', display: 'flex', gap: 8 }}>
+          <AlertTriangle size={14} style={{ color: '#EC9B09', flexShrink: 0, marginTop: 2 }} />
           <div>
             Al congelar, los costos derivados desde inventario se materializan permanentemente en este proyecto.
             <strong> Cambios futuros en precios de compra no afectarán este registro.</strong> Puedes descongelar después si necesitas corregir.
           </div>
         </div>
-        {err && <div style={{ color: '#ef4444', fontSize: '0.82rem' }}>{err}</div>}
+        {err && <div style={{ color: '#B3261E', fontSize: '0.82rem' }}>{err}</div>}
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
           <button onClick={onClose} className="secondary-btn" disabled={submitting}>Cancelar</button>
-          <button onClick={() => void submit()} disabled={submitting} className="primary-btn" style={{ background: '#6366f1' }}>
+          <button onClick={() => void submit()} disabled={submitting} className="primary-btn" style={{ background: '#748FFA' }}>
             {submitting ? 'Congelando…' : 'Congelar'}
           </button>
         </div>
@@ -1063,13 +1063,13 @@ function HistoryModal({ row, onClose }: { row: Row; onClose: () => void }) {
   }, [row.project_id]);
 
   return (
-    <ModalShell title="Historial de cambios" onClose={onClose} accent="#0ea5e9" Icon={History} width={720}>
+    <ModalShell title="Historial de cambios" onClose={onClose} accent="#2E5B66" Icon={History} width={720}>
       <div style={{ padding: 18 }}>
         <div style={{ fontSize: '0.85rem', color: 'var(--text)', marginBottom: 10 }}>
           <strong>{row.conjunto ?? '—'}</strong> · Casa {row.casa ?? '—'}
           <span style={{ marginLeft: 8, color: 'var(--text-secondary)', fontSize: '0.78rem' }}>{row.project_code}</span>
         </div>
-        {err && <div style={{ color: '#ef4444', fontSize: '0.82rem' }}>{err}</div>}
+        {err && <div style={{ color: '#B3261E', fontSize: '0.82rem' }}>{err}</div>}
         {events === null && <div style={{ color: 'var(--text-secondary)', padding: 20, textAlign: 'center' }}>Cargando…</div>}
         {events && events.length === 0 && <div style={{ color: 'var(--text-secondary)', padding: 20, textAlign: 'center' }}>Sin eventos registrados todavía.</div>}
         {events && events.length > 0 && (
@@ -1087,14 +1087,14 @@ function HistoryModal({ row, onClose }: { row: Row; onClose: () => void }) {
               <tbody>
                 {events.map((e) => (
                   <tr key={e.id} style={{ borderBottom: '1px solid var(--border-subtle, rgba(255,255,255,0.04))' }}>
-                    <td style={{ padding: '6px 10px', whiteSpace: 'nowrap', color: 'var(--text-secondary)', fontFamily: 'ui-monospace, monospace' }}>
+                    <td style={{ padding: '6px 10px', whiteSpace: 'nowrap', color: 'var(--text-secondary)', fontFamily: 'var(--fuente-mono)' }}>
                       {new Date(e.created_at).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' })}
                     </td>
                     <td style={{ padding: '6px 10px' }}>
                       <EventBadge type={e.event_type} source={e.source} />
                     </td>
-                    <td style={{ padding: '6px 10px', fontFamily: 'ui-monospace, monospace', color: 'var(--text-secondary)' }}>{e.field ?? '—'}</td>
-                    <td style={{ padding: '6px 10px', textAlign: 'right', fontFamily: 'ui-monospace, monospace', whiteSpace: 'nowrap' }}>
+                    <td style={{ padding: '6px 10px', fontFamily: 'var(--fuente-mono)', color: 'var(--text-secondary)' }}>{e.field ?? '—'}</td>
+                    <td style={{ padding: '6px 10px', textAlign: 'right', fontFamily: 'var(--fuente-mono)', whiteSpace: 'nowrap' }}>
                       <span style={{ color: 'var(--text-muted)' }}>{e.old_value ?? '—'}</span>
                       <span style={{ color: 'var(--text-secondary)', margin: '0 4px' }}>→</span>
                       <span style={{ color: 'var(--text)' }}>{e.new_value ?? '—'}</span>
@@ -1113,14 +1113,14 @@ function HistoryModal({ row, onClose }: { row: Row; onClose: () => void }) {
 
 function EventBadge({ type, source }: { type: string; source: string | null }) {
   const meta: Record<string, { label: string; color: string }> = {
-    cost_change:             { label: 'Costo',     color: '#0ea5e9' },
-    text_change:             { label: 'Texto',     color: '#94a3b8' },
-    freeze:                  { label: 'Congelado', color: '#6366f1' },
-    unfreeze:                { label: 'Descong.',  color: '#f59e0b' },
-    snapshot_from_inventory: { label: 'Snapshot',  color: '#07c5a8' },
-    import:                  { label: 'Import',    color: '#8b5cf6' },
+    cost_change:             { label: 'Costo',     color: '#2E5B66' },
+    text_change:             { label: 'Texto',     color: '#86857E' },
+    freeze:                  { label: 'Congelado', color: '#748FFA' },
+    unfreeze:                { label: 'Descong.',  color: '#EC9B09' },
+    snapshot_from_inventory: { label: 'Snapshot',  color: '#0F94A0' },
+    import:                  { label: 'Import',    color: '#3507DC' },
   };
-  const m = meta[type] ?? { label: type, color: '#94a3b8' };
+  const m = meta[type] ?? { label: type, color: '#86857E' };
   return (
     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
       <span style={{ padding: '2px 7px', borderRadius: 8, background: `${m.color}25`, color: m.color, fontSize: '0.7rem', fontWeight: 700 }}>{m.label}</span>
@@ -1199,12 +1199,12 @@ function ImportModal({ userEmail, onClose, onSuccess }: { userEmail: string; onC
   };
 
   return (
-    <ModalShell title="Importar facturación desde CSV" onClose={result ? () => { onSuccess(); } : onClose} accent="#8b5cf6" Icon={Upload} width={620}>
+    <ModalShell title="Importar facturación desde CSV" onClose={result ? () => { onSuccess(); } : onClose} accent="#3507DC" Icon={Upload} width={620}>
       <div style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 14 }}>
         {!result && (
           <>
-            <div style={{ background: 'rgba(139, 92, 246, 0.06)', border: '1px solid rgba(139, 92, 246, 0.25)', borderRadius: 8, padding: 12, fontSize: '0.78rem', color: 'var(--text-secondary)', display: 'flex', gap: 8 }}>
-              <FileText size={14} style={{ color: '#8b5cf6', flexShrink: 0, marginTop: 2 }} />
+            <div style={{ background: 'rgba(53, 7, 220, 0.06)', border: '1px solid rgba(53, 7, 220, 0.25)', borderRadius: 8, padding: 12, fontSize: '0.78rem', color: 'var(--text-secondary)', display: 'flex', gap: 8 }}>
+              <FileText size={14} style={{ color: '#3507DC', flexShrink: 0, marginTop: 2 }} />
               <div>
                 El CSV debe traer las columnas <strong>CIUDAD, CONJUNTO RESIDENCIAL, CASA</strong> para hacer match con los proyectos.
                 Cualquier subconjunto de costos y campos editables se aplicará a los proyectos encontrados.
@@ -1226,10 +1226,10 @@ function ImportModal({ userEmail, onClose, onSuccess }: { userEmail: string; onC
                 Congelar después de importar
               </label>
             </div>
-            {err && <div style={{ color: '#ef4444', fontSize: '0.82rem' }}>{err}</div>}
+            {err && <div style={{ color: '#B3261E', fontSize: '0.82rem' }}>{err}</div>}
             <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
               <button onClick={onClose} className="secondary-btn" disabled={submitting}>Cancelar</button>
-              <button onClick={() => void submit()} disabled={submitting || !file} className="primary-btn" style={{ background: '#8b5cf6' }}>
+              <button onClick={() => void submit()} disabled={submitting || !file} className="primary-btn" style={{ background: '#3507DC' }}>
                 {submitting ? 'Importando…' : 'Importar'}
               </button>
             </div>
@@ -1240,11 +1240,11 @@ function ImportModal({ userEmail, onClose, onSuccess }: { userEmail: string; onC
             <div style={{ fontSize: '0.95rem', fontWeight: 600 }}>
               {result.updated.length}/{result.total} proyectos actualizados
             </div>
-            <ResultBlock title="Actualizados"   items={result.updated}   color="#10b981" />
-            {result.frozen && result.frozen.length > 0 && <ResultBlock title="Congelados" items={result.frozen} color="#6366f1" />}
-            <ResultBlock title="No encontrados" items={result.notFound}  color="#f59e0b" />
-            <ResultBlock title="Ambiguos"       items={result.ambiguous} color="#f59e0b" />
-            <ResultBlock title="Errores"        items={result.errors}    color="#ef4444" />
+            <ResultBlock title="Actualizados"   items={result.updated}   color="#004526" />
+            {result.frozen && result.frozen.length > 0 && <ResultBlock title="Congelados" items={result.frozen} color="#748FFA" />}
+            <ResultBlock title="No encontrados" items={result.notFound}  color="#EC9B09" />
+            <ResultBlock title="Ambiguos"       items={result.ambiguous} color="#EC9B09" />
+            <ResultBlock title="Errores"        items={result.errors}    color="#B3261E" />
             <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
               <button onClick={onSuccess} className="primary-btn">Cerrar</button>
             </div>

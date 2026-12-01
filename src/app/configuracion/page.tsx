@@ -63,7 +63,7 @@ const ENDPOINTS_INTERNAL: EndpointDef[] = [
 ];
 
 function methodColor(m: string): string {
-  return m === 'GET' ? '#3b82f6' : m === 'POST' ? '#10b981' : m === 'PATCH' ? '#f59e0b' : '#ef4444';
+  return m === 'GET' ? '#748FFA' : m === 'POST' ? '#004526' : m === 'PATCH' ? '#EC9B09' : '#B3261E';
 }
 
 function ApiDocsCard() {
@@ -161,11 +161,11 @@ function EndpointTable({ endpoints }: { endpoints: EndpointDef[] }) {
           {endpoints.map((e, i) => (
             <tr key={i} style={{ borderTop: '1px solid var(--border)' }}>
               <td style={{ padding: '8px 10px' }}>
-                <span style={{ fontFamily: 'ui-monospace, monospace', fontSize: '0.7rem', fontWeight: 700, color: methodColor(e.method), background: methodColor(e.method) + '20', padding: '2px 8px', borderRadius: 4 }}>{e.method}</span>
+                <span style={{ fontFamily: 'var(--fuente-mono)', fontSize: '0.7rem', fontWeight: 700, color: methodColor(e.method), background: methodColor(e.method) + '20', padding: '2px 8px', borderRadius: 4 }}>{e.method}</span>
               </td>
-              <td style={{ padding: '8px 10px', fontFamily: 'ui-monospace, monospace', fontSize: '0.74rem' }}>{e.path}</td>
+              <td style={{ padding: '8px 10px', fontFamily: 'var(--fuente-mono)', fontSize: '0.74rem' }}>{e.path}</td>
               <td style={{ padding: '8px 10px' }}>
-                <span style={{ fontSize: '0.7rem', padding: '2px 6px', borderRadius: 4, background: e.auth === 'none' ? '#dcfce7' : e.auth === 'key' ? '#fef3c7' : '#dbeafe', color: e.auth === 'none' ? '#166534' : e.auth === 'key' ? '#92400e' : '#1e40af', fontWeight: 600 }}>
+                <span style={{ fontSize: '0.7rem', padding: '2px 6px', borderRadius: 4, background: e.auth === 'none' ? '#C1E9B5' : e.auth === 'key' ? '#FFF8B0' : '#E3E9FE', color: e.auth === 'none' ? '#004526' : e.auth === 'key' ? '#8A5A00' : '#3507DC', fontWeight: 600 }}>
                   {e.auth}
                 </span>
               </td>
@@ -264,7 +264,7 @@ function CodeBlock({ children, style }: { children: React.ReactNode; style?: Rea
   };
   return (
     <div style={{ position: 'relative', ...style }}>
-      <pre style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', borderRadius: 6, padding: '12px 14px', fontSize: '0.74rem', fontFamily: 'ui-monospace, monospace', overflow: 'auto', margin: 0, lineHeight: 1.5, color: 'var(--text-primary)' }}>{children}</pre>
+      <pre style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', borderRadius: 6, padding: '12px 14px', fontSize: '0.74rem', fontFamily: 'var(--fuente-mono)', overflow: 'auto', margin: 0, lineHeight: 1.5, color: 'var(--text-primary)' }}>{children}</pre>
       {typeof children === 'string' && (
         <button onClick={copy} title="Copiar" style={{ position: 'absolute', top: 8, right: 8, padding: 4, background: 'var(--bg-elevated)', border: '1px solid var(--border)', borderRadius: 4, cursor: 'pointer', color: 'var(--text-muted)' }}>
           <Copy size={12} />
@@ -277,8 +277,8 @@ function CodeBlock({ children, style }: { children: React.ReactNode; style?: Rea
 function FieldRow({ name, type, required, children }: { name: string; type: string; required?: boolean; children: React.ReactNode }) {
   return (
     <tr style={{ borderTop: '1px solid var(--border)' }}>
-      <td style={{ padding: '6px 10px', fontFamily: 'ui-monospace, monospace', fontWeight: 600 }}>
-        {name}{required && <span style={{ color: '#ef4444', marginLeft: 3 }}>*</span>}
+      <td style={{ padding: '6px 10px', fontFamily: 'var(--fuente-mono)', fontWeight: 600 }}>
+        {name}{required && <span style={{ color: '#B3261E', marginLeft: 3 }}>*</span>}
       </td>
       <td style={{ padding: '6px 10px', fontSize: '0.72rem', color: 'var(--text-muted)' }}>{type}</td>
       <td style={{ padding: '6px 10px', fontSize: '0.76rem' }}>{children}</td>
@@ -290,7 +290,7 @@ function ModRow({ path, name, children }: { path: string; name: string; children
   return (
     <tr style={{ borderTop: '1px solid var(--border)' }}>
       <td style={{ padding: '6px 10px', fontWeight: 600, fontSize: '0.8rem' }}>{name}</td>
-      <td style={{ padding: '6px 10px', fontFamily: 'ui-monospace, monospace', fontSize: '0.74rem', color: 'var(--accent)' }}>{path}</td>
+      <td style={{ padding: '6px 10px', fontFamily: 'var(--fuente-mono)', fontSize: '0.74rem', color: 'var(--accent-text)' }}>{path}</td>
       <td style={{ padding: '6px 10px', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>{children}</td>
     </tr>
   );
@@ -384,7 +384,7 @@ function VisibilityGroup({ label, items, vis, onToggle }: {
               {locked ? (
                 <span style={{ fontSize: '0.66rem', color: 'var(--text-muted)', fontWeight: 600 }}>Siempre visible</span>
               ) : visible ? (
-                <Eye size={14} style={{ color: 'var(--accent)' }} />
+                <Eye size={14} style={{ color: 'var(--accent-text)' }} />
               ) : (
                 <EyeOff size={14} style={{ color: 'var(--text-muted)' }} />
               )}

@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useRef, type RefObject } from 'react';
 import { toPng } from 'html-to-image';
-import { Download, Sun, RefreshCw } from 'lucide-react';
+import { Download, RefreshCw } from 'lucide-react';
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
   PieChart, Pie, Cell, Legend, LabelList,
@@ -14,8 +14,8 @@ import { DEFAULT_REPORT, type DashReport, type DashExtras } from '@/lib/dash-rep
 import { StatCard } from '@/components/StatCard';
 import { SimpleTable, PaginatedTable } from '@/components/DataTable';
 
-const ACCENT = '#07c5a8';
-const MARCA_COLORS = ['#07c5a8', '#3b82f6', '#f59e0b', '#8b5cf6'];
+const ACCENT = '#0F94A0';
+const MARCA_COLORS = ['#0F94A0', '#748FFA', '#EC9B09', '#3507DC'];
 
 const fmtInt = (n: number) => n.toLocaleString('es-CO', { maximumFractionDigits: 1 });
 const fmt1   = (n: number) => n.toLocaleString('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -87,7 +87,7 @@ interface ProyectoRow {
   ciudad: string; zona: string; estado: string; fechaInstalacion: string | null; epc: string;
 }
 const PROYECTO_ESTADO_COLOR: Record<string, string> = {
-  Instalado: '#10b981', 'En proceso': '#3b82f6', 'Por instalar': '#94a3b8', Cancelado: '#ef4444',
+  Instalado: '#004526', 'En proceso': '#748FFA', 'Por instalar': '#86857E', Cancelado: '#B3261E',
 };
 
 function SectionHeader({ eyebrow, title, size = 'normal' }: { eyebrow: string; title: string; size?: 'normal' | 'large' }) {
@@ -104,18 +104,18 @@ function SectionHeader({ eyebrow, title, size = 'normal' }: { eyebrow: string; t
 }
 
 const NIVEL_COLOR: Record<string, string> = {
-  Bajo: '#ef4444',
-  Medio: '#f59e0b',
-  Adecuado: '#10b981',
-  Alto: '#10b981',
+  Bajo: '#B3261E',
+  Medio: '#EC9B09',
+  Adecuado: '#004526',
+  Alto: '#004526',
 };
 
 const ESTADO_COLOR: Record<string, string> = {
-  Aprobado: '#10b981',
-  'Reemplazo aprobado': '#10b981',
-  'Resuelto en sitio': '#10b981',
-  'En revisión': '#f59e0b',
-  Radicado: '#3b82f6',
+  Aprobado: '#004526',
+  'Reemplazo aprobado': '#004526',
+  'Resuelto en sitio': '#004526',
+  'En revisión': '#EC9B09',
+  Radicado: '#748FFA',
 };
 
 export default function DashPage() {
@@ -370,7 +370,8 @@ export default function DashPage() {
             alignItems: 'center',
             justifyContent: 'center',
           }}>
-            <Sun size={40} strokeWidth={2.5} fill={ACCENT} color={ACCENT} />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/marca/sunny-iso-color.png" alt="Sunny" width={44} height={44} style={{ display: 'block' }} />
           </div>
           <div>
             <div style={{ color: ACCENT, fontSize: '0.78rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
@@ -508,16 +509,16 @@ export default function DashPage() {
                   <YAxis tick={{ fontSize: 11 }} />
                   <Tooltip />
                   <Legend wrapperStyle={{ fontSize: 11 }} />
-                  <Bar dataKey="sol1" stackId="a" fill="#07c5a8" name="Solución 1">
+                  <Bar dataKey="sol1" stackId="a" fill="#0F94A0" name="Solución 1">
                     <LabelList dataKey="sol1" position="center" style={{ fill: '#fff', fontSize: 10, fontWeight: 700 }} formatter={fmtLabel} />
                   </Bar>
-                  <Bar dataKey="sol2" stackId="a" fill="#3b82f6" name="Solución 2">
+                  <Bar dataKey="sol2" stackId="a" fill="#748FFA" name="Solución 2">
                     <LabelList dataKey="sol2" position="center" style={{ fill: '#fff', fontSize: 10, fontWeight: 700 }} formatter={fmtLabel} />
                   </Bar>
-                  <Bar dataKey="sol3" stackId="a" fill="#94a3b8" name="Solución 3">
+                  <Bar dataKey="sol3" stackId="a" fill="#86857E" name="Solución 3">
                     <LabelList dataKey="sol3" position="center" style={{ fill: '#fff', fontSize: 10, fontWeight: 700 }} formatter={fmtLabel} />
                   </Bar>
-                  <Bar dataKey="sol4" stackId="a" fill="#1f2937" name="Solución 4">
+                  <Bar dataKey="sol4" stackId="a" fill="#152C2E" name="Solución 4">
                     <LabelList dataKey="sol4" position="center" style={{ fill: '#fff', fontSize: 10, fontWeight: 700 }} formatter={fmtLabel} />
                     <LabelList dataKey="total" position="top" style={{ fill: 'var(--text-primary)', fontSize: 11, fontWeight: 700 }} formatter={fmtLabel} />
                   </Bar>
@@ -559,7 +560,7 @@ export default function DashPage() {
                   las casas instaladas inflaba el denominador y subestimaba el
                   promedio real). */}
               {report.global.casasConUsdWp > 0 && (
-                <div className="stat-card" style={{ borderLeft: '3px solid #64748b', background: 'var(--bg-elevated)', padding: '10px 12px', gap: 2 }}>
+                <div className="stat-card" style={{ borderLeft: '3px solid #5F5E58', background: 'var(--bg-elevated)', padding: '10px 12px', gap: 2 }}>
                   <div className="stat-label" style={{ fontSize: '0.64rem' }}>Promedio general</div>
                   <div className="stat-value" style={{ fontSize: '1.05rem' }}>${fmt1(report.global.usdWpPromedioGeneral)} USD/Wp</div>
                   <div style={{ fontSize: '0.66rem', color: 'var(--text-muted)', fontWeight: 600 }}>
@@ -865,15 +866,15 @@ export default function DashPage() {
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem' }}>
                       <span>Tipo 2</span>
-                      <span style={{ fontFamily: 'ui-monospace, monospace', fontWeight: 600 }}>{kit.byTipo.T2} ({pct(kit.byTipo.T2)}%)</span>
+                      <span style={{ fontFamily: 'var(--fuente-mono)', fontWeight: 600 }}>{kit.byTipo.T2} ({pct(kit.byTipo.T2)}%)</span>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem' }}>
                       <span>Tipo 3</span>
-                      <span style={{ fontFamily: 'ui-monospace, monospace', fontWeight: 600 }}>{kit.byTipo.T3} ({pct(kit.byTipo.T3)}%)</span>
+                      <span style={{ fontFamily: 'var(--fuente-mono)', fontWeight: 600 }}>{kit.byTipo.T3} ({pct(kit.byTipo.T3)}%)</span>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem' }}>
                       <span>Tipo 4</span>
-                      <span style={{ fontFamily: 'ui-monospace, monospace', fontWeight: 600 }}>{kit.byTipo.T4} ({pct(kit.byTipo.T4)}%)</span>
+                      <span style={{ fontFamily: 'var(--fuente-mono)', fontWeight: 600 }}>{kit.byTipo.T4} ({pct(kit.byTipo.T4)}%)</span>
                     </div>
                   </div>
 
@@ -887,7 +888,7 @@ export default function DashPage() {
                         {kit.porKit.filter((p) => p.count > 0).map((p) => (
                           <div key={p.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
                             <span title={p.label}>{p.label.length > 40 ? p.label.slice(0, 40) + '…' : p.label}</span>
-                            <span style={{ fontFamily: 'ui-monospace, monospace', fontWeight: 600, color: 'var(--text-primary)' }}>{p.count}</span>
+                            <span style={{ fontFamily: 'var(--fuente-mono)', fontWeight: 600, color: 'var(--text-primary)' }}>{p.count}</span>
                           </div>
                         ))}
                       </div>
@@ -930,7 +931,8 @@ export default function DashPage() {
         className="card"
         style={{ padding: 32, textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}
       >
-        <Sun size={40} strokeWidth={2.5} fill={ACCENT} color={ACCENT} />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/marca/sunny-color.png" alt="Sunny, powered by Promigas" style={{ display: 'block', height: 64, width: 'auto' }} />
         <h2 style={{ fontSize: '2rem', fontWeight: 700, margin: 0, letterSpacing: '-0.02em' }}>Gracias</h2>
         <div style={{ color: ACCENT, fontWeight: 600 }}>
           Sunny · Avance Semanal de Construcción
@@ -1111,8 +1113,8 @@ const ETAPA_CONSTRUCCION_LABEL: Record<string, string> = {
   instalacion: 'Instalación (obra en sitio)',
 };
 const ETAPA_CONSTRUCCION_COLOR: Record<string, string> = {
-  alistamiento: '#3b82f6',
-  instalacion: '#8b5cf6',
+  alistamiento: '#748FFA',
+  instalacion: '#3507DC',
 };
 
 /**
@@ -1135,7 +1137,7 @@ function SemanaResumenTable({ rows, loading }: { rows: GanttRow[]; loading: bool
     <div style={{ overflowX: 'auto', border: '1px solid var(--border)', borderRadius: 8 }}>
       <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.85rem' }}>
         <thead>
-          <tr style={{ background: '#1f2937', color: '#fff' }}>
+          <tr style={{ background: '#152C2E', color: '#fff' }}>
             {['Casa', 'Etapa', 'Kit', 'Constructor', 'Zona', 'Fecha inicio cronograma', 'Fecha fin cronograma (plan)', 'Avance instalación'].map((h) => (
               <th key={h} style={{ padding: '10px 12px', textAlign: 'left', fontWeight: 600, fontSize: '0.78rem' }}>{h}</th>
             ))}
@@ -1177,9 +1179,9 @@ const GANTT_MAX_ROWS = 25;
 
 /** Colores del segmento "hecho" / "restante" de cada barra, según etapa. */
 function ganttColors(row: GanttRow): { done: string; remaining: string } {
-  if (row.operativo_at || row.operations_stage === 'operativo') return { done: '#10b981', remaining: '#10b98130' };
-  if (row.operations_stage === 'instalacion') return { done: '#3b82f6', remaining: '#bfdbfe' };
-  return { done: '#94a3b8', remaining: '#e2e8f0' }; // dimensionado/alistamiento — obra sin arrancar
+  if (row.operativo_at || row.operations_stage === 'operativo') return { done: '#004526', remaining: '#00452630' };
+  if (row.operations_stage === 'instalacion') return { done: '#748FFA', remaining: '#E3E9FE' };
+  return { done: '#86857E', remaining: '#E2E2DE' }; // dimensionado/alistamiento — obra sin arrancar
 }
 
 function GanttChart({ rows, loading, zona, constructor, conjunto, chartRef }: {
@@ -1242,9 +1244,9 @@ function GanttChart({ rows, loading, zona, constructor, conjunto, chartRef }: {
         </ResponsiveContainer>
       </div>
       <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', marginTop: 10, fontSize: '0.74rem', color: 'var(--text-muted)' }}>
-        <span><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 2, background: '#94a3b8', marginRight: 4 }} />Dimensionado / Alistamiento</span>
-        <span><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 2, background: '#3b82f6', marginRight: 4 }} />Instalación (avance real)</span>
-        <span><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 2, background: '#10b981', marginRight: 4 }} />Operativo</span>
+        <span><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 2, background: '#86857E', marginRight: 4 }} />Dimensionado / Alistamiento</span>
+        <span><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 2, background: '#748FFA', marginRight: 4 }} />Instalación (avance real)</span>
+        <span><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 2, background: '#004526', marginRight: 4 }} />Operativo</span>
       </div>
     </>
   );
@@ -1265,7 +1267,7 @@ function SCurveChart({ scurve, loading, chartRef }: {
           <YAxis domain={[0, 100]} tickFormatter={(v) => `${v}%`} tick={{ fontSize: 11 }} />
           <Tooltip labelFormatter={(v) => new Date(String(v)).toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' })} formatter={(v: unknown) => `${v}%`} />
           <Legend wrapperStyle={{ fontSize: 11 }} />
-          <Line type="monotone" dataKey="planeado" name="Planeado" stroke="#94a3b8" strokeDasharray="5 4" dot={false} strokeWidth={2} />
+          <Line type="monotone" dataKey="planeado" name="Planeado" stroke="#86857E" strokeDasharray="5 4" dot={false} strokeWidth={2} />
           <Line type="monotone" dataKey="real" name="Real" stroke={ACCENT} dot={false} strokeWidth={2.5} />
         </LineChart>
       </ResponsiveContainer>

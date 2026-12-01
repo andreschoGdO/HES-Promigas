@@ -9,12 +9,12 @@ const ETAPA_CONSTRUCCION_LABEL: Record<string, string> = {
   instalacion: 'Instalación (obra en sitio)',
 };
 
-const ACCENT   = '#07c5a8';
-const DARK     = '#1f2937';
-const TEXT     = '#0f172a';
-const MUTED    = '#6b7280';
-const BORDER   = '#e5e7eb';
-const HEAD_BG  = '#f3f4f6';
+const ACCENT   = '#0F94A0';
+const DARK     = '#152C2E';
+const TEXT     = '#152C2E';
+const MUTED    = '#5F5E58';
+const BORDER   = '#E2E2DE';
+const HEAD_BG  = '#F2F2F0';
 
 const fmtInt = (n: number) => n.toLocaleString('es-CO', { maximumFractionDigits: 1 });
 const fmt1   = (n: number) => n.toLocaleString('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 1 });

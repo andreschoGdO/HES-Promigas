@@ -85,7 +85,7 @@ export default function UsuariosPage() {
   return (
     <>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
-        <UsersIcon size={22} style={{ color: 'var(--accent)' }} />
+        <UsersIcon size={22} style={{ color: 'var(--accent-text)' }} />
         <h1 style={{ margin: 0 }}>Usuarios</h1>
       </div>
       <p style={{ color: 'var(--text-secondary)', marginTop: 4, fontSize: '0.88rem' }}>
@@ -127,7 +127,7 @@ export default function UsuariosPage() {
       {/* Pendientes (top, color naranja) */}
       <section style={{ marginTop: 18 }}>
         <h2 style={{ fontSize: '1rem', margin: '0 0 8px', display: 'flex', alignItems: 'center', gap: 8 }}>
-          <Clock size={16} style={{ color: '#f59e0b' }} /> Pendientes de aprobación
+          <Clock size={16} style={{ color: '#EC9B09' }} /> Pendientes de aprobación
           <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontWeight: 400 }}>({pending.length})</span>
         </h2>
         {loading ? (
@@ -148,7 +148,7 @@ export default function UsuariosPage() {
       {/* Habilitados */}
       <section style={{ marginTop: 24 }}>
         <h2 style={{ fontSize: '1rem', margin: '0 0 8px', display: 'flex', alignItems: 'center', gap: 8 }}>
-          <CheckCircle2 size={16} style={{ color: '#10b981' }} /> Habilitados
+          <CheckCircle2 size={16} style={{ color: '#004526' }} /> Habilitados
           <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontWeight: 400 }}>({enabled.length})</span>
         </h2>
         {enabled.length === 0 ? (
@@ -172,7 +172,7 @@ function Row({ row, onToggle, onRemove }: {
   onToggle: (row: AllowlistRow) => void;
   onRemove: (row: AllowlistRow) => void;
 }) {
-  const stateColor = row.enabled ? '#10b981' : '#f59e0b';
+  const stateColor = row.enabled ? '#004526' : '#EC9B09';
   return (
     <div
       className="glass-panel"
@@ -192,7 +192,7 @@ function Row({ row, onToggle, onRemove }: {
       </span>
       {row.note && <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{row.note}</span>}
       <div style={{ marginLeft: 'auto', display: 'flex', gap: 6, alignItems: 'center' }}>
-        <span style={{ fontSize: '0.7rem', color: 'var(--text-tertiary)', fontFamily: 'ui-monospace, monospace' }}>
+        <span style={{ fontSize: '0.7rem', color: 'var(--text-tertiary)', fontFamily: 'var(--fuente-mono)' }}>
           {new Date(row.created_at).toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: '2-digit' })}
         </span>
         <button
@@ -205,7 +205,7 @@ function Row({ row, onToggle, onRemove }: {
         </button>
         <button
           onClick={() => onRemove(row)}
-          style={{ padding: 6, background: 'transparent', border: 'none', color: '#ef4444', cursor: 'pointer' }}
+          style={{ padding: 6, background: 'transparent', border: 'none', color: '#B3261E', cursor: 'pointer' }}
           title="Eliminar"
         >
           <Trash2 size={14} />

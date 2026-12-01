@@ -12,7 +12,7 @@ export function SimpleTable({ head, rows }: { head: React.ReactNode[]; rows: Rea
     <div style={{ overflowX: 'auto', border: '1px solid var(--border)', borderRadius: 8 }}>
       <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.85rem' }}>
         <thead>
-          <tr style={{ background: '#1f2937', color: '#fff' }}>
+          <tr style={{ background: '#152C2E', color: '#fff' }}>
             {head.map((h, i) => (
               <th key={i} style={{ padding: '10px 12px', textAlign: 'left', fontWeight: 600, fontSize: '0.78rem' }}>
                 {h}

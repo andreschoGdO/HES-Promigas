@@ -318,7 +318,7 @@ export default function OrdenDeCompraDetallePage() {
         <AddendumModal ocId={id} onClose={() => setShowAddendum(false)} onSuccess={() => { setShowAddendum(false); load(); }} />
       )}
       {pdfUrl && (
-        <ModalShell title="PDF de la OC" onClose={() => setPdfUrl(null)} accent="#07c5a8" Icon={FileText} width={900}>
+        <ModalShell title="PDF de la OC" onClose={() => setPdfUrl(null)} accent="#0F94A0" Icon={FileText} width={900}>
           <iframe src={pdfUrl} style={{ width: '100%', height: '80vh', border: 'none' }} title="PDF de la orden de compra" />
         </ModalShell>
       )}
@@ -377,7 +377,7 @@ function AssignHouseModal({ ocId, onClose, onSuccess }: { ocId: string; onClose:
   };
 
   return (
-    <ModalShell title="Asignar casa a la OC" onClose={onClose} accent="#07c5a8" Icon={Home} width={480}>
+    <ModalShell title="Asignar casa a la OC" onClose={onClose} accent="#0F94A0" Icon={Home} width={480}>
       <div style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 12 }}>
         {error && <div className="alert-error">{error}</div>}
         <Field label="Buscar casa">
@@ -440,7 +440,7 @@ function AddendumModal({ ocId, onClose, onSuccess }: { ocId: string; onClose: ()
   };
 
   return (
-    <ModalShell title="Nuevo adicional (otrosí)" onClose={onClose} accent="#f59e0b" Icon={Plus} width={480}>
+    <ModalShell title="Nuevo adicional (otrosí)" onClose={onClose} accent="#EC9B09" Icon={Plus} width={480}>
       <div style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 12 }}>
         {error && <div className="alert-error">{error}</div>}
         <Field label="Número de adicional *"><input value={form.numero_adicional} onChange={(e) => set('numero_adicional', e.target.value)} /></Field>
@@ -625,7 +625,7 @@ function AssignHouseToAddendumModal({ addendumId, onClose, onSuccess }: { addend
   };
 
   return (
-    <ModalShell title="Asignar % del adicional a una casa" onClose={onClose} accent="#f59e0b" Icon={Home} width={460}>
+    <ModalShell title="Asignar % del adicional a una casa" onClose={onClose} accent="#EC9B09" Icon={Home} width={460}>
       <div style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 12 }}>
         {error && <div className="alert-error">{error}</div>}
         <Field label="Buscar casa"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nombre, código o cliente..." /></Field>

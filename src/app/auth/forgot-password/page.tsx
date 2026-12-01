@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { createBrowserClient } from '@supabase/ssr';
-import { Sun, Mail, AlertCircle, CheckCircle2, ArrowLeft } from 'lucide-react';
+import { Mail, AlertCircle, CheckCircle2, ArrowLeft } from 'lucide-react';
 
 const ALLOWED_DOMAINS = ['@gdo.com.co', '@promigas.com'];
 const isAllowedEmail = (email: string) => ALLOWED_DOMAINS.some((d) => email.toLowerCase().endsWith(d));
@@ -40,12 +40,11 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 100, display: 'grid', placeItems: 'center', padding: '24px', background: 'var(--bg-base)' }}>
-      <div className="glass-panel" style={{ width: '100%', maxWidth: 420, padding: '32px 28px' }}>
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, marginBottom: 22 }}>
-          <div style={{ color: 'var(--accent)' }}>
-            <Sun size={40} strokeWidth={2.5} fill="currentColor" />
-          </div>
+    <div className="acceso">
+      <div className="acceso-tarjeta" style={{ maxWidth: 420 }}>
+        <div className="acceso-cabecera">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="acceso-logo" src="/marca/sunny-color.png" alt="Sunny, powered by Promigas" />
           <h1 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700 }}>Recuperar contraseña</h1>
           <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '0.8rem', textAlign: 'center' }}>
             Te enviamos un enlace a tu correo para crear una nueva contraseña.
@@ -73,7 +72,7 @@ export default function ForgotPasswordPage() {
         )}
 
         <div style={{ marginTop: 18, textAlign: 'center' }}>
-          <Link href="/login" style={{ fontSize: '0.82rem', color: 'var(--accent)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+          <Link href="/login" style={{ fontSize: '0.82rem', color: 'var(--accent-text)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
             <ArrowLeft size={14} /> Volver al login
           </Link>
         </div>

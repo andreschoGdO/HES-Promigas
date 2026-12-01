@@ -31,15 +31,15 @@ export interface StageMeta {
 }
 
 export const OPERATIONS_STAGES: StageMeta[] = [
-  { key: 'dimensionado',     label: '1. Dimensionado',     shortLabel: 'Dimensionado',     color: '#94a3b8', description: 'Card con cliente, conjunto, dirección, dimensionamiento (paneles, inversor, batería) y responsable.' },
-  { key: 'alistamiento',     label: '2. Alistamiento',     shortLabel: 'Alistamiento',     color: '#3b82f6', description: 'Reservar equipos en inventario con los SKUs del diseño y verificar disponibilidad física antes de despachar.' },
-  { key: 'instalacion',      label: '3. Instalación',      shortLabel: 'Instalación',      color: '#8b5cf6', description: 'Contratista seleccionado, instalación en curso. Visita de instalación enlazada en /visitas.' },
-  { key: 'operativo',        label: '4. Operativo',        shortLabel: 'Operativo',        color: '#10b981', description: 'Sistema instalado y generando. Lectura inicial registrada, conectado a Metrum.' },
-  { key: 'documentacion',    label: '5. Documentación',    shortLabel: 'Documentación',    color: '#eab308', description: 'Se recopila el dossier del proyecto y el dossier de los equipos instalados.' },
-  { key: 'o_m',              label: '6. O&M',               shortLabel: 'O&M',              color: '#06b6d4', description: 'Operación y mantenimiento. Historial de visitas y tickets al equipo constructivo.' },
-  { key: 'legalizacion',     label: '7. Legalización',     shortLabel: 'Legalización',     color: '#0ea5e9', description: 'Trámite AGPE en curso para habilitar venta de excedentes. El sistema sigue generando — solo queda registro de que se legalizó al volver.' },
-  { key: 'desistido',        label: '8. Desistido',        shortLabel: 'Desistido',        color: '#f97316', description: 'Cliente desistió del proyecto antes o durante. Equipos se recuperan a bodega.' },
-  { key: 'sin_renovacion',   label: '9. Sin renovación',   shortLabel: 'No renovado',      color: '#64748b', description: 'Fin del contrato — cliente no renueva. Equipos se retiran y se devuelven a bodega para reuso.' },
+  { key: 'dimensionado',     label: '1. Dimensionado',     shortLabel: 'Dimensionado',     color: '#86857E', description: 'Card con cliente, conjunto, dirección, dimensionamiento (paneles, inversor, batería) y responsable.' },
+  { key: 'alistamiento',     label: '2. Alistamiento',     shortLabel: 'Alistamiento',     color: '#748FFA', description: 'Reservar equipos en inventario con los SKUs del diseño y verificar disponibilidad física antes de despachar.' },
+  { key: 'instalacion',      label: '3. Instalación',      shortLabel: 'Instalación',      color: '#3507DC', description: 'Contratista seleccionado, instalación en curso. Visita de instalación enlazada en /visitas.' },
+  { key: 'operativo',        label: '4. Operativo',        shortLabel: 'Operativo',        color: '#004526', description: 'Sistema instalado y generando. Lectura inicial registrada, conectado a Metrum.' },
+  { key: 'documentacion',    label: '5. Documentación',    shortLabel: 'Documentación',    color: '#EC9B09', description: 'Se recopila el dossier del proyecto y el dossier de los equipos instalados.' },
+  { key: 'o_m',              label: '6. O&M',               shortLabel: 'O&M',              color: '#7FB3BC', description: 'Operación y mantenimiento. Historial de visitas y tickets al equipo constructivo.' },
+  { key: 'legalizacion',     label: '7. Legalización',     shortLabel: 'Legalización',     color: '#2E5B66', description: 'Trámite AGPE en curso para habilitar venta de excedentes. El sistema sigue generando — solo queda registro de que se legalizó al volver.' },
+  { key: 'desistido',        label: '8. Desistido',        shortLabel: 'Desistido',        color: '#FF6B0B', description: 'Cliente desistió del proyecto antes o durante. Equipos se recuperan a bodega.' },
+  { key: 'sin_renovacion',   label: '9. Sin renovación',   shortLabel: 'No renovado',      color: '#5F5E58', description: 'Fin del contrato — cliente no renueva. Equipos se retiran y se devuelven a bodega para reuso.' },
 ];
 // Nota (mig 47): la etapa 'logistica_inversa' fue retirada del kanban.
 // Garantía y cambio de equipos ahora se gestionan desde /inventario por
@@ -47,8 +47,8 @@ export const OPERATIONS_STAGES: StageMeta[] = [
 // como valor válido histórico para compatibilidad con eventos y logs viejos.
 
 export const MODULE_META: Record<CrmModule, { label: string; color: string; href: string }> = {
-  operations: { label: 'Construcción', color: '#f59e0b', href: '/operaciones' },
-  closed:     { label: 'Cerrado',     color: '#10b981', href: '/' },
+  operations: { label: 'Construcción', color: '#EC9B09', href: '/operaciones' },
+  closed:     { label: 'Cerrado',     color: '#004526', href: '/' },
 };
 
 /**

@@ -3,7 +3,7 @@
 import { useEffect, useState, Suspense } from 'react';
 import { useRouter } from 'next/navigation';
 import { createBrowserClient } from '@supabase/ssr';
-import { Sun, KeyRound, AlertCircle, CheckCircle2, Eye, EyeOff } from 'lucide-react';
+import { KeyRound, AlertCircle, CheckCircle2, Eye, EyeOff } from 'lucide-react';
 
 function ResetInner() {
   const router = useRouter();
@@ -46,12 +46,11 @@ function ResetInner() {
   };
 
   return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 100, display: 'grid', placeItems: 'center', padding: '24px', background: 'var(--bg-base)' }}>
-      <div className="glass-panel" style={{ width: '100%', maxWidth: 420, padding: '32px 28px' }}>
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, marginBottom: 22 }}>
-          <div style={{ color: 'var(--accent)' }}>
-            <Sun size={40} strokeWidth={2.5} fill="currentColor" />
-          </div>
+    <div className="acceso">
+      <div className="acceso-tarjeta" style={{ maxWidth: 420 }}>
+        <div className="acceso-cabecera">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="acceso-logo" src="/marca/sunny-color.png" alt="Sunny, powered by Promigas" />
           <h1 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700 }}>Crear nueva contraseña</h1>
           <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '0.8rem', textAlign: 'center' }}>
             Define una contraseña nueva para tu cuenta.

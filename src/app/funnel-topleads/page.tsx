@@ -56,7 +56,7 @@ const COLUMNS: Array<{ field: SortField; label: string }> = [
 ];
 
 const BANDA_COLOR: Record<string, string> = {
-  INTERESADOS: '#3b82f6',
+  INTERESADOS: '#748FFA',
   'EVALUACIÓN': '#84a83d',
   CIERRE: '#e88b2d',
   'EJECUCIÓN': '#0f9d6e',

@@ -80,11 +80,11 @@ interface Movement {
 }
 
 const STATUS_META: Record<string, { label: string; color: string }> = {
-  in_stock:       { label: 'En stock',    color: '#10b981' },
-  reserved:       { label: 'Reservado',   color: '#3b82f6' },
-  installed:      { label: 'Instalado',   color: '#07c5a8' },
-  in_repair:      { label: 'En garantía', color: '#f59e0b' },
-  decommissioned: { label: 'Decomisado',  color: '#64748b' },
+  in_stock:       { label: 'En stock',    color: '#004526' },
+  reserved:       { label: 'Reservado',   color: '#748FFA' },
+  installed:      { label: 'Instalado',   color: '#0F94A0' },
+  in_repair:      { label: 'En garantía', color: '#EC9B09' },
+  decommissioned: { label: 'Decomisado',  color: '#5F5E58' },
 };
 
 /**
@@ -104,7 +104,7 @@ function ItemDestination({ item }: { item: InvItem }) {
   if (item.status === 'reserved' && activeResv) {
     return (
       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-        <span style={{ display: 'inline-block', width: 6, height: 6, borderRadius: '50%', background: '#3b82f6' }} />
+        <span style={{ display: 'inline-block', width: 6, height: 6, borderRadius: '50%', background: '#748FFA' }} />
         <span style={{ color: 'var(--text)' }}>
           <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginRight: 4 }}>RESV →</span>
           {activeResv.title}
@@ -115,7 +115,7 @@ function ItemDestination({ item }: { item: InvItem }) {
   if (item.status === 'installed' && item.client_houses?.casa) {
     return (
       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-        <span style={{ display: 'inline-block', width: 6, height: 6, borderRadius: '50%', background: '#07c5a8' }} />
+        <span style={{ display: 'inline-block', width: 6, height: 6, borderRadius: '50%', background: '#0F94A0' }} />
         <span style={{ color: 'var(--text)' }}>
           <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginRight: 4 }}>EN →</span>
           {item.client_houses.casa}
@@ -124,7 +124,7 @@ function ItemDestination({ item }: { item: InvItem }) {
     );
   }
   if (item.status === 'in_repair') {
-    return <span style={{ color: '#f59e0b' }}>En garantía / taller</span>;
+    return <span style={{ color: '#EC9B09' }}>En garantía / taller</span>;
   }
   // in_stock o cualquier otro
   return <span>{item.current_location ?? 'Bodega'}</span>;
@@ -146,26 +146,26 @@ const SERVICE_FAMILIES = new Set(['mano_obra', 'desmantelamiento', 'puesta_en_ma
 const isServiceFamily = (f: string) => SERVICE_FAMILIES.has(f);
 
 const TAB_META: Record<Tab, { label: string; color: string; Icon: typeof Cpu }> = {
-  equipos:     { label: 'Equipos',     color: '#3b82f6', Icon: Cpu },
-  consumibles: { label: 'Consumibles', color: '#8b5cf6', Icon: Cable },
-  ubicaciones: { label: 'Ubicaciones', color: '#0ea5e9', Icon: MapPin },
-  reservas:    { label: 'Reservas',    color: '#ec4899', Icon: ClipboardList },
-  movimientos: { label: 'Movimientos', color: '#f59e0b', Icon: History },
-  categorias:     { label: 'Categorías',          color: '#10b981', Icon: Tags },
-  transferencias: { label: 'Transferencias',       color: '#0ea5e9', Icon: Truck },
-  panorama:       { label: 'Panorama',             color: '#07c5a8', Icon: Boxes },
-  inversa:        { label: 'Logística inversa',    color: '#ef4444', Icon: Repeat },
-  kits:           { label: 'Kits',                  color: '#f59e0b', Icon: Package },
+  equipos:     { label: 'Equipos',     color: '#748FFA', Icon: Cpu },
+  consumibles: { label: 'Consumibles', color: '#3507DC', Icon: Cable },
+  ubicaciones: { label: 'Ubicaciones', color: '#2E5B66', Icon: MapPin },
+  reservas:    { label: 'Reservas',    color: '#AE672B', Icon: ClipboardList },
+  movimientos: { label: 'Movimientos', color: '#EC9B09', Icon: History },
+  categorias:     { label: 'Categorías',          color: '#004526', Icon: Tags },
+  transferencias: { label: 'Transferencias',       color: '#2E5B66', Icon: Truck },
+  panorama:       { label: 'Panorama',             color: '#0F94A0', Icon: Boxes },
+  inversa:        { label: 'Logística inversa',    color: '#B3261E', Icon: Repeat },
+  kits:           { label: 'Kits',                  color: '#EC9B09', Icon: Package },
 };
 
 const LOCATION_TYPE_META: Record<string, { label: string; color: string; Icon: typeof Cpu }> = {
-  warehouse:    { label: 'Bodega',        color: '#0ea5e9', Icon: Building2 },
-  workshop:     { label: 'Taller',        color: '#f59e0b', Icon: Wrench },
-  vehicle:      { label: 'Vehículo',      color: '#8b5cf6', Icon: Truck },
-  site:         { label: 'Sitio cliente', color: '#10b981', Icon: MapPin },
-  supplier_rma: { label: 'Garantía con proveedor', color: '#ec4899', Icon: ArrowRight },
-  in_transit:   { label: 'En tránsito',   color: '#94a3b8', Icon: Truck },
-  other:        { label: 'Otro',          color: '#64748b', Icon: Package },
+  warehouse:    { label: 'Bodega',        color: '#2E5B66', Icon: Building2 },
+  workshop:     { label: 'Taller',        color: '#EC9B09', Icon: Wrench },
+  vehicle:      { label: 'Vehículo',      color: '#3507DC', Icon: Truck },
+  site:         { label: 'Sitio cliente', color: '#004526', Icon: MapPin },
+  supplier_rma: { label: 'Garantía con proveedor', color: '#AE672B', Icon: ArrowRight },
+  in_transit:   { label: 'En tránsito',   color: '#86857E', Icon: Truck },
+  other:        { label: 'Otro',          color: '#5F5E58', Icon: Package },
 };
 
 export default function InventarioPage() {
@@ -207,7 +207,7 @@ export default function InventarioPage() {
       {/* HEADER */}
       <div style={{ marginBottom: 14 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <Package size={24} style={{ color: 'var(--accent)' }} />
+          <Package size={24} style={{ color: 'var(--accent-text)' }} />
           <h1 style={{ margin: 0 }}>Inventario</h1>
         </div>
         <p style={{ color: 'var(--text-secondary)', marginTop: 4, fontSize: '0.88rem' }}>
@@ -217,11 +217,11 @@ export default function InventarioPage() {
 
       {/* KPI cards: breakdown por estado */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 12, marginBottom: 14 }}>
-        <KpiCard label="En stock"    value={headerStats?.inStock    ?? 0} sub="Listos para instalar"                                        color="#10b981" Icon={Boxes} />
-        <KpiCard label="En reserva"  value={headerStats?.reserved   ?? 0} sub="Apartados para una visita"                                  color="#3b82f6" Icon={ClipboardList} />
-        <KpiCard label="En garantía" value={headerStats?.inRepair   ?? 0} sub={(headerStats?.inRepair ?? 0) === 0 ? 'Todo operando' : 'En taller / proveedor'} color="#f59e0b" Icon={AlertTriangle} />
-        <KpiCard label="Instalado"   value={headerStats?.installed  ?? 0} sub="Operando en campo"                                          color="#07c5a8" Icon={Cpu} />
-        <KpiCard label="Consumibles" value={headerStats?.totalConsumables ?? 0} sub={`${headerStats?.lowStockCount ?? 0} con stock bajo`} color="#8b5cf6" Icon={Cable} />
+        <KpiCard label="En stock"    value={headerStats?.inStock    ?? 0} sub="Listos para instalar"                                        color="#004526" Icon={Boxes} />
+        <KpiCard label="En reserva"  value={headerStats?.reserved   ?? 0} sub="Apartados para una visita"                                  color="#748FFA" Icon={ClipboardList} />
+        <KpiCard label="En garantía" value={headerStats?.inRepair   ?? 0} sub={(headerStats?.inRepair ?? 0) === 0 ? 'Todo operando' : 'En taller / proveedor'} color="#EC9B09" Icon={AlertTriangle} />
+        <KpiCard label="Instalado"   value={headerStats?.installed  ?? 0} sub="Operando en campo"                                          color="#0F94A0" Icon={Cpu} />
+        <KpiCard label="Consumibles" value={headerStats?.totalConsumables ?? 0} sub={`${headerStats?.lowStockCount ?? 0} con stock bajo`} color="#3507DC" Icon={Cable} />
       </div>
 
       {/* TABS — primary navigation */}
@@ -401,11 +401,11 @@ function EquiposTab({ userEmail }: { userEmail: string }) {
 
       {/* Barra de acciones bulk — visible solo con ≥1 seleccionado */}
       {selectedIds.size > 0 && (
-        <div style={{ marginBottom: 14, padding: 12, borderRadius: 10, background: 'rgba(14,165,233,0.10)', border: '1px solid rgba(14,165,233,0.3)', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-          <span style={{ fontSize: '0.84rem', fontWeight: 600, color: '#0ea5e9' }}>
+        <div style={{ marginBottom: 14, padding: 12, borderRadius: 10, background: 'rgba(46,91,102,0.10)', border: '1px solid rgba(46,91,102,0.3)', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <span style={{ fontSize: '0.84rem', fontWeight: 600, color: '#2E5B66' }}>
             {selectedIds.size} equipo{selectedIds.size === 1 ? '' : 's'} seleccionado{selectedIds.size === 1 ? '' : 's'}
           </span>
-          <button onClick={() => setShowTransfer(true)} className="primary-btn" style={{ background: '#0ea5e9' }}>
+          <button onClick={() => setShowTransfer(true)} className="primary-btn" style={{ background: '#2E5B66' }}>
             <Truck size={14} /> Transferir entre bodegas
           </button>
           <button onClick={clearSelection} className="secondary-btn">
@@ -457,7 +457,7 @@ function EquiposTab({ userEmail }: { userEmail: string }) {
                   const meta = STATUS_META[it.status];
                   const canSelect = it.status === 'in_stock';
                   return (
-                    <tr key={it.id} style={{ background: selectedIds.has(it.id) ? 'rgba(14,165,233,0.06)' : undefined }}>
+                    <tr key={it.id} style={{ background: selectedIds.has(it.id) ? 'rgba(46,91,102,0.06)' : undefined }}>
                       <td style={{ textAlign: 'center' }}>
                         {canSelect ? (
                           <input
@@ -470,7 +470,7 @@ function EquiposTab({ userEmail }: { userEmail: string }) {
                           <span style={{ color: 'var(--text-muted)', fontSize: '0.62rem' }}>—</span>
                         )}
                       </td>
-                      <td style={{ fontFamily: 'ui-monospace, monospace', fontSize: '0.78rem', fontWeight: 600 }}>{it.serial_number}</td>
+                      <td style={{ fontFamily: 'var(--fuente-mono)', fontSize: '0.78rem', fontWeight: 600 }}>{it.serial_number}</td>
                       <td style={{ fontSize: '0.78rem' }}>{it.inventory_categories?.name ?? '—'}</td>
                       <td style={{ fontSize: '0.78rem' }}>{[it.brand, it.model].filter(Boolean).join(' · ') || '—'}</td>
                       <td>
@@ -479,7 +479,7 @@ function EquiposTab({ userEmail }: { userEmail: string }) {
                       <td style={{ fontSize: '0.76rem' }}>
                         {it.warehouses ? (
                           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                            <Building2 size={11} style={{ color: '#0ea5e9' }} />
+                            <Building2 size={11} style={{ color: '#2E5B66' }} />
                             <span>{it.warehouses.name}</span>
                           </span>
                         ) : (
@@ -489,30 +489,30 @@ function EquiposTab({ userEmail }: { userEmail: string }) {
                       <td style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
                         <ItemDestination item={it} />
                       </td>
-                      <td style={{ fontSize: '0.78rem', fontFamily: 'ui-monospace, monospace' }}>
+                      <td style={{ fontSize: '0.78rem', fontFamily: 'var(--fuente-mono)' }}>
                         {it.warranty_expires_at ?? '—'}
                       </td>
                       <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                         {it.status === 'installed' && (
                           <>
                             <button onClick={() => setSwapItem(it)} title="Reemplazar (swap)"
-                              style={{ padding: 6, background: 'transparent', border: 'none', color: '#0ea5e9', cursor: 'pointer', borderRadius: 4 }}>
+                              style={{ padding: 6, background: 'transparent', border: 'none', color: '#2E5B66', cursor: 'pointer', borderRadius: 4 }}>
                               <Repeat size={16} />
                             </button>
                             <button onClick={() => setReturnItem(it)} title="Devolver a bodega"
-                              style={{ padding: 6, background: 'transparent', border: 'none', color: '#f59e0b', cursor: 'pointer', borderRadius: 4 }}>
+                              style={{ padding: 6, background: 'transparent', border: 'none', color: '#EC9B09', cursor: 'pointer', borderRadius: 4 }}>
                               <Undo2 size={16} />
                             </button>
                           </>
                         )}
                         {it.status !== 'decommissioned' && (
                           <button onClick={() => setDecommItem(it)} title="Decomisar (fin de vida)"
-                            style={{ padding: 6, background: 'transparent', border: 'none', color: '#64748b', cursor: 'pointer', borderRadius: 4 }}>
+                            style={{ padding: 6, background: 'transparent', border: 'none', color: '#5F5E58', cursor: 'pointer', borderRadius: 4 }}>
                             <PowerOff size={16} />
                           </button>
                         )}
                         <button onClick={() => setStatusItem(it)} title="Cambiar estado / ubicación"
-                          style={{ padding: 6, background: 'transparent', border: 'none', color: 'var(--accent)', cursor: 'pointer', borderRadius: 4 }}>
+                          style={{ padding: 6, background: 'transparent', border: 'none', color: 'var(--accent-text)', cursor: 'pointer', borderRadius: 4 }}>
                           <Pencil size={16} />
                         </button>
                         <button onClick={() => setHistoryItem(it)} title="Ver historial"
@@ -520,7 +520,7 @@ function EquiposTab({ userEmail }: { userEmail: string }) {
                           <History size={16} />
                         </button>
                         <button onClick={() => removeItem(it.id)} title="Eliminar"
-                          style={{ padding: 6, background: 'transparent', border: 'none', color: '#ef4444', cursor: 'pointer', borderRadius: 4 }}>
+                          style={{ padding: 6, background: 'transparent', border: 'none', color: '#B3261E', cursor: 'pointer', borderRadius: 4 }}>
                           <Trash2 size={16} />
                         </button>
                       </td>
@@ -626,7 +626,7 @@ function NewItemModal({ onClose, onSaved, userEmail }: { onClose: () => void; on
         <Field label="Serial del fabricante" required fullWidth>
           <div style={{ display: 'flex', gap: 6 }}>
             <input type="text" autoFocus value={serial} onChange={(e) => setSerial(e.target.value)} placeholder="Ej: HP310K2HWC290002"
-              style={{ flex: 1, fontFamily: 'ui-monospace, monospace' }} />
+              style={{ flex: 1, fontFamily: 'var(--fuente-mono)' }} />
             <button type="button" onClick={() => setShowScanner(true)} className="secondary-btn" title="Escanear con cámara">
               <ScanLine size={16} />
             </button>
@@ -759,7 +759,7 @@ function BulkUploadModal({ onClose, onSaved, userEmail }: { onClose: () => void;
       </button>
 
       <textarea value={csvText} onChange={(e) => setCsvText(e.target.value)} rows={8}
-        style={{ width: '100%', fontFamily: 'ui-monospace, monospace', fontSize: '0.78rem' }}
+        style={{ width: '100%', fontFamily: 'var(--fuente-mono)', fontSize: '0.78rem' }}
         placeholder="O pega el contenido del CSV aquí…" />
 
       {err && <div className="alert-error" style={{ marginTop: 10, fontSize: '0.82rem' }}>{err}</div>}
@@ -819,7 +819,7 @@ function ConsumiblesTab({ userEmail }: { userEmail: string }) {
           <div style={{ display: 'flex', gap: 14, marginLeft: 'auto', fontSize: '0.82rem' }}>
             <div><span style={{ color: 'var(--text-muted)' }}>Total: </span><strong>{items.length}</strong></div>
             {lowStockCount > 0 && (
-              <div style={{ color: '#ef4444', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+              <div style={{ color: '#B3261E', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                 <AlertTriangle size={14} /> <strong>{lowStockCount}</strong> con stock bajo
               </div>
             )}
@@ -851,18 +851,18 @@ function ConsumiblesTab({ userEmail }: { userEmail: string }) {
               {items.map((c) => {
                 const low = c.stock_quantity <= c.min_threshold;
                 return (
-                  <tr key={c.id} style={low ? { background: 'rgba(239, 68, 68, 0.04)' } : undefined}>
-                    <td style={{ fontFamily: 'ui-monospace, monospace', fontSize: '0.78rem' }}>{c.sku ?? '—'}</td>
+                  <tr key={c.id} style={low ? { background: 'rgba(179, 38, 30, 0.04)' } : undefined}>
+                    <td style={{ fontFamily: 'var(--fuente-mono)', fontSize: '0.78rem' }}>{c.sku ?? '—'}</td>
                     <td>{c.name}</td>
-                    <td style={{ fontFamily: 'ui-monospace, monospace', fontWeight: 600 }}>{c.stock_quantity} {c.unit}</td>
+                    <td style={{ fontFamily: 'var(--fuente-mono)', fontWeight: 600 }}>{c.stock_quantity} {c.unit}</td>
                     <td style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{c.min_threshold} {c.unit}</td>
                     <td>
                       {low ? (
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 8px', borderRadius: 10, background: '#ef444420', color: '#ef4444', fontSize: '0.7rem', fontWeight: 700 }}>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 8px', borderRadius: 10, background: '#B3261E20', color: '#B3261E', fontSize: '0.7rem', fontWeight: 700 }}>
                           <AlertTriangle size={12} /> Bajo
                         </span>
                       ) : (
-                        <span style={{ padding: '2px 8px', borderRadius: 10, background: '#10b98120', color: '#10b981', fontSize: '0.7rem', fontWeight: 700 }}>OK</span>
+                        <span style={{ padding: '2px 8px', borderRadius: 10, background: '#00452620', color: '#004526', fontSize: '0.7rem', fontWeight: 700 }}>OK</span>
                       )}
                     </td>
                     <td style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>{c.supplier ?? '—'}</td>
@@ -870,7 +870,7 @@ function ConsumiblesTab({ userEmail }: { userEmail: string }) {
                       <button onClick={() => setAdjustId(c.id)} title="Ajustar stock" className="secondary-btn" style={{ fontSize: '0.72rem', padding: '4px 8px' }}>
                         Ajustar
                       </button>
-                      <button onClick={() => remove(c.id)} title="Eliminar" style={{ padding: 6, background: 'transparent', border: 'none', color: '#ef4444', cursor: 'pointer', borderRadius: 4, marginLeft: 4 }}>
+                      <button onClick={() => remove(c.id)} title="Eliminar" style={{ padding: 6, background: 'transparent', border: 'none', color: '#B3261E', cursor: 'pointer', borderRadius: 4, marginLeft: 4 }}>
                         <Trash2 size={14} />
                       </button>
                     </td>
@@ -986,18 +986,18 @@ function AdjustStockModal({ consumable, onClose, onSaved, userEmail }: { consuma
 
 /* ═════════════ MOVIMIENTOS ═════════════ */
 const MOVEMENT_TYPES: Array<{ key: string; label: string; color: string }> = [
-  { key: 'receive',          label: 'Recepción',       color: '#3b82f6' },
-  { key: 'install',          label: 'Instalación',     color: '#07c5a8' },
-  { key: 'uninstall',        label: 'Desinstalación',  color: '#94a3b8' },
-  { key: 'transfer',         label: 'Traslado',        color: '#10b981' },
-  { key: 'repair_start',     label: 'A garantía',      color: '#f59e0b' },
-  { key: 'repair_end',       label: 'Garantía cerrada', color: '#10b981' },
-  { key: 'rma_send',         label: 'RMA enviado',     color: '#8b5cf6' },
-  { key: 'rma_return',       label: 'RMA retorno',     color: '#8b5cf6' },
-  { key: 'decommission',     label: 'Decomiso',        color: '#94a3b8' },
-  { key: 'adjust_quantity',  label: 'Ajuste stock',    color: '#ec4899' },
-  { key: 'reserve',          label: 'Reserva',         color: '#3b82f6' },
-  { key: 'unreserve',        label: 'Libera reserva',  color: '#94a3b8' },
+  { key: 'receive',          label: 'Recepción',       color: '#748FFA' },
+  { key: 'install',          label: 'Instalación',     color: '#0F94A0' },
+  { key: 'uninstall',        label: 'Desinstalación',  color: '#86857E' },
+  { key: 'transfer',         label: 'Traslado',        color: '#004526' },
+  { key: 'repair_start',     label: 'A garantía',      color: '#EC9B09' },
+  { key: 'repair_end',       label: 'Garantía cerrada', color: '#004526' },
+  { key: 'rma_send',         label: 'RMA enviado',     color: '#3507DC' },
+  { key: 'rma_return',       label: 'RMA retorno',     color: '#3507DC' },
+  { key: 'decommission',     label: 'Decomiso',        color: '#86857E' },
+  { key: 'adjust_quantity',  label: 'Ajuste stock',    color: '#AE672B' },
+  { key: 'reserve',          label: 'Reserva',         color: '#748FFA' },
+  { key: 'unreserve',        label: 'Libera reserva',  color: '#86857E' },
 ];
 
 function MovimientosTab() {
@@ -1026,7 +1026,7 @@ function MovimientosTab() {
     return () => ac.abort();
   }, [filterType]);
 
-  const movementMeta = (type: string) => MOVEMENT_TYPES.find((m) => m.key === type) ?? { label: type, color: '#94a3b8' };
+  const movementMeta = (type: string) => MOVEMENT_TYPES.find((m) => m.key === type) ?? { label: type, color: '#86857E' };
 
   return (
     <>
@@ -1068,18 +1068,18 @@ function MovimientosTab() {
                   const mm = movementMeta(m.type);
                   return (
                     <tr key={m.id} style={{ borderLeft: `3px solid ${mm.color}` }}>
-                      <td style={{ fontFamily: 'ui-monospace, monospace', fontSize: '0.72rem' }}>{new Date(m.created_at).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' })}</td>
+                      <td style={{ fontFamily: 'var(--fuente-mono)', fontSize: '0.72rem' }}>{new Date(m.created_at).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' })}</td>
                       <td>
                         <span style={{ padding: '2px 10px', borderRadius: 10, background: mm.color + '20', color: mm.color, fontSize: '0.7rem', fontWeight: 700 }}>{mm.label}</span>
                       </td>
-                      <td style={{ fontFamily: 'ui-monospace, monospace', fontSize: '0.78rem' }}>
+                      <td style={{ fontFamily: 'var(--fuente-mono)', fontSize: '0.78rem' }}>
                         {m.inventory_items?.serial_number ?? m.inventory_consumables?.name ?? '—'}
                       </td>
                       <td style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
                         {m.from_status && <>{m.from_status}</>}{m.from_status && m.to_status && ' → '}{m.to_status}
                         {m.from_location && <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{m.from_location} → {m.to_location}</div>}
                       </td>
-                      <td style={{ fontFamily: 'ui-monospace, monospace' }}>{m.quantity ?? '—'}</td>
+                      <td style={{ fontFamily: 'var(--fuente-mono)' }}>{m.quantity ?? '—'}</td>
                       <td style={{ fontSize: '0.74rem' }}>{m.responsible_email ?? '—'}</td>
                       <td style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{m.notes ?? '—'}</td>
                     </tr>
@@ -1175,7 +1175,7 @@ function CategoriasTab() {
         return (
           <div key={family} className="glass-panel" style={{ padding: 0, overflow: 'hidden' }}>
             <div style={{ padding: '12px 18px', background: 'var(--bg-elevated)', display: 'flex', alignItems: 'center', gap: 10, borderBottom: '1px solid var(--border)' }}>
-              <Icon size={18} style={{ color: 'var(--accent)' }} />
+              <Icon size={18} style={{ color: 'var(--accent-text)' }} />
               <h3 style={{ margin: 0, fontSize: '0.92rem' }}>{FAMILY_LABELS[family] ?? family}</h3>
               <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginLeft: 'auto' }}>
                 {cats.length} modelo{cats.length === 1 ? '' : 's'}
@@ -1197,7 +1197,7 @@ function CategoriasTab() {
                 <tbody>
                   {cats.map((c) => (
                     <tr key={c.id}>
-                      <td style={{ fontFamily: 'ui-monospace, monospace', fontSize: '0.76rem', fontWeight: 600 }}>{c.code}</td>
+                      <td style={{ fontFamily: 'var(--fuente-mono)', fontSize: '0.76rem', fontWeight: 600 }}>{c.code}</td>
                       <td style={{ fontSize: '0.82rem' }}>{c.name}</td>
                       <td style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
                         {isServiceFamily(family)
@@ -1205,19 +1205,19 @@ function CategoriasTab() {
                           : ([c.default_brand, c.default_model].filter(Boolean).join(' · ') || '—')}
                       </td>
                       {!isServiceFamily(family) && (
-                        <td style={{ fontSize: '0.78rem', fontFamily: 'ui-monospace, monospace' }}>{c.default_capacity_value ? `${c.default_capacity_value} ${c.default_capacity_unit ?? ''}` : '—'}</td>
+                        <td style={{ fontSize: '0.78rem', fontFamily: 'var(--fuente-mono)' }}>{c.default_capacity_value ? `${c.default_capacity_value} ${c.default_capacity_unit ?? ''}` : '—'}</td>
                       )}
                       {!isServiceFamily(family) && (
                         <td style={{ fontSize: '0.78rem' }}>{c.default_warranty_months ? `${c.default_warranty_months} m` : '—'}</td>
                       )}
-                      <td style={{ fontSize: '0.78rem', textAlign: 'right', fontFamily: 'ui-monospace, monospace', color: c.default_cost_cop ? 'var(--text)' : 'var(--text-muted)' }}>
+                      <td style={{ fontSize: '0.78rem', textAlign: 'right', fontFamily: 'var(--fuente-mono)', color: c.default_cost_cop ? 'var(--text)' : 'var(--text-muted)' }}>
                         {c.default_cost_cop != null ? new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 }).format(c.default_cost_cop) : '—'}
                       </td>
                       <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                        <button onClick={() => setEditing(c)} title="Editar" style={{ padding: 6, background: 'transparent', border: 'none', color: 'var(--accent)', cursor: 'pointer', borderRadius: 4, marginRight: 2 }}>
+                        <button onClick={() => setEditing(c)} title="Editar" style={{ padding: 6, background: 'transparent', border: 'none', color: 'var(--accent-text)', cursor: 'pointer', borderRadius: 4, marginRight: 2 }}>
                           <Pencil size={14} />
                         </button>
-                        <button onClick={() => remove(c.id)} title="Eliminar" style={{ padding: 6, background: 'transparent', border: 'none', color: '#ef4444', cursor: 'pointer', borderRadius: 4 }}>
+                        <button onClick={() => remove(c.id)} title="Eliminar" style={{ padding: 6, background: 'transparent', border: 'none', color: '#B3261E', cursor: 'pointer', borderRadius: 4 }}>
                           <Trash2 size={14} />
                         </button>
                       </td>
@@ -1305,7 +1305,7 @@ function CategoryModal({ mode, initial, onClose, onSaved }: {
       {err && <div className="alert-error" style={{ marginBottom: 10, fontSize: '0.82rem' }}>{err}</div>}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 10 }}>
         <div className="input-group" style={{ margin: 0 }}>
-          <label className="input-label">Código {mode === 'create' && <span style={{ color: '#ef4444' }}>*</span>}</label>
+          <label className="input-label">Código {mode === 'create' && <span style={{ color: '#B3261E' }}>*</span>}</label>
           <input
             value={form.code}
             onChange={(e) => set('code', e.target.value)}
@@ -1321,11 +1321,11 @@ function CategoryModal({ mode, initial, onClose, onSaved }: {
           </p>
         </div>
         <div className="input-group" style={{ margin: 0 }}>
-          <label className="input-label">Nombre <span style={{ color: '#ef4444' }}>*</span></label>
+          <label className="input-label">Nombre <span style={{ color: '#B3261E' }}>*</span></label>
           <input value={form.name} onChange={(e) => set('name', e.target.value)} placeholder="Livoltek HP3-10KL2 trifásico" />
         </div>
         <div className="input-group" style={{ margin: 0 }}>
-          <label className="input-label">Familia <span style={{ color: '#ef4444' }}>*</span></label>
+          <label className="input-label">Familia <span style={{ color: '#B3261E' }}>*</span></label>
           <select value={form.family} onChange={(e) => set('family', e.target.value)}>
             {Object.entries(FAMILY_LABELS).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
           </select>
@@ -1358,7 +1358,7 @@ function CategoryModal({ mode, initial, onClose, onSaved }: {
               <p style={{ fontSize: '0.7rem', color: 'var(--text-muted)', margin: '4px 0 0' }}>Si el servicio solo aplica a una marca específica.</p>
             </div>
             <div className="input-group" style={{ margin: 0, gridColumn: '1 / -1' }}>
-              <label className="input-label">Costo unitario (COP) <span style={{ color: '#ef4444' }}>*</span></label>
+              <label className="input-label">Costo unitario (COP) <span style={{ color: '#B3261E' }}>*</span></label>
               <input type="number" value={form.default_cost_cop} onChange={(e) => set('default_cost_cop', e.target.value)} placeholder="2500000" />
               <p style={{ fontSize: '0.7rem', color: 'var(--text-muted)', margin: '4px 0 0' }}>
                 Se aplicará automáticamente al campo correspondiente en Facturación cuando el proyecto matchee proveedor o marca.
@@ -1479,10 +1479,10 @@ function PanoramaTab() {
         <>
           {/* KPI macro */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 12 }}>
-            <PanoramaKpi label="Familias activas" value={String(familyStats.length)} sub="modelos distintos en inventario" color="#07c5a8" Icon={Tags} />
-            <PanoramaKpi label="Total equipos" value={String(familyStats.reduce((a, b) => a + b.total, 0))} sub="serializados activos" color="#3b82f6" Icon={Cpu} />
-            <PanoramaKpi label="Capital en bodega" value={fmtMoney(grandTotal)} sub={`COP · equipos + consumibles`} color="#10b981" Icon={Boxes} />
-            <PanoramaKpi label="Casas atendidas" value={String(topHouses.length)} sub="con equipos instalados" color="#f59e0b" Icon={MapPin} />
+            <PanoramaKpi label="Familias activas" value={String(familyStats.length)} sub="modelos distintos en inventario" color="#0F94A0" Icon={Tags} />
+            <PanoramaKpi label="Total equipos" value={String(familyStats.reduce((a, b) => a + b.total, 0))} sub="serializados activos" color="#748FFA" Icon={Cpu} />
+            <PanoramaKpi label="Capital en bodega" value={fmtMoney(grandTotal)} sub={`COP · equipos + consumibles`} color="#004526" Icon={Boxes} />
+            <PanoramaKpi label="Casas atendidas" value={String(topHouses.length)} sub="con equipos instalados" color="#EC9B09" Icon={MapPin} />
           </div>
 
           {/* Tarjetas por familia */}
@@ -1495,9 +1495,9 @@ function PanoramaTab() {
                 return (
                   <div key={fs.family} style={{ background: 'var(--bg-elevated)', borderRadius: 10, padding: 14, borderLeft: '4px solid var(--accent)' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-                      <Icon size={18} style={{ color: 'var(--accent)' }} />
+                      <Icon size={18} style={{ color: 'var(--accent-text)' }} />
                       <h4 style={{ margin: 0, fontSize: '0.92rem' }}>{familyLabel}</h4>
-                      <span style={{ marginLeft: 'auto', fontFamily: 'ui-monospace, monospace', fontSize: '1.2rem', fontWeight: 700, color: 'var(--text)' }}>{fs.total}</span>
+                      <span style={{ marginLeft: 'auto', fontFamily: 'var(--fuente-mono)', fontSize: '1.2rem', fontWeight: 700, color: 'var(--text)' }}>{fs.total}</span>
                     </div>
                     {/* Stack de estados */}
                     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
@@ -1516,11 +1516,11 @@ function PanoramaTab() {
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, fontSize: '0.78rem', borderTop: '1px solid var(--border)', paddingTop: 8 }}>
                       <div>
                         <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.03em' }}>Costo acumulado</div>
-                        <div style={{ fontFamily: 'ui-monospace, monospace', fontWeight: 700 }}>${fmtMoney(fs.totalCostCop)}</div>
+                        <div style={{ fontFamily: 'var(--fuente-mono)', fontWeight: 700 }}>${fmtMoney(fs.totalCostCop)}</div>
                       </div>
                       <div>
                         <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.03em' }}>Promedio / unidad</div>
-                        <div style={{ fontFamily: 'ui-monospace, monospace', fontWeight: 700 }}>{fs.avgCostCop != null ? '$' + fmtMoney(fs.avgCostCop) : '—'}</div>
+                        <div style={{ fontFamily: 'var(--fuente-mono)', fontWeight: 700 }}>{fs.avgCostCop != null ? '$' + fmtMoney(fs.avgCostCop) : '—'}</div>
                       </div>
                     </div>
                   </div>
@@ -1537,10 +1537,10 @@ function PanoramaTab() {
             ) : (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 12 }}>
                 {brandStats.map((bs) => (
-                  <div key={bs.brand} style={{ background: 'var(--bg-elevated)', borderRadius: 10, padding: 14, borderLeft: '4px solid #f59e0b' }}>
+                  <div key={bs.brand} style={{ background: 'var(--bg-elevated)', borderRadius: 10, padding: 14, borderLeft: '4px solid #EC9B09' }}>
                     <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 8 }}>
                       <h4 style={{ margin: 0, fontSize: '0.92rem' }}>{bs.brand}</h4>
-                      <span style={{ marginLeft: 'auto', fontFamily: 'ui-monospace, monospace', fontSize: '1.2rem', fontWeight: 700 }}>{bs.total}</span>
+                      <span style={{ marginLeft: 'auto', fontFamily: 'var(--fuente-mono)', fontSize: '1.2rem', fontWeight: 700 }}>{bs.total}</span>
                     </div>
                     {/* Estados */}
                     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
@@ -1566,11 +1566,11 @@ function PanoramaTab() {
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, fontSize: '0.78rem', borderTop: '1px solid var(--border)', paddingTop: 8 }}>
                       <div>
                         <div style={{ fontSize: '0.66rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Instalados</div>
-                        <div style={{ fontFamily: 'ui-monospace, monospace', fontWeight: 700 }}>{bs.installed}</div>
+                        <div style={{ fontFamily: 'var(--fuente-mono)', fontWeight: 700 }}>{bs.installed}</div>
                       </div>
                       <div>
                         <div style={{ fontSize: '0.66rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Inversión</div>
-                        <div style={{ fontFamily: 'ui-monospace, monospace', fontWeight: 700 }}>${fmtMoney(bs.totalCostCop)}</div>
+                        <div style={{ fontFamily: 'var(--fuente-mono)', fontWeight: 700 }}>${fmtMoney(bs.totalCostCop)}</div>
                       </div>
                     </div>
                   </div>
@@ -1598,7 +1598,7 @@ function PanoramaTab() {
                     <tr key={h.house_id}>
                       <td style={{ fontWeight: 600 }}>{h.casa}</td>
                       <td style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>{Array.from(h.brands).join(' · ') || '—'}</td>
-                      <td style={{ textAlign: 'right', fontFamily: 'ui-monospace, monospace', fontWeight: 700 }}>{h.count}</td>
+                      <td style={{ textAlign: 'right', fontFamily: 'var(--fuente-mono)', fontWeight: 700 }}>{h.count}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -1625,11 +1625,11 @@ function PanoramaTab() {
                 <tbody>
                   {recentItems.map((it) => (
                     <tr key={it.id}>
-                      <td style={{ fontFamily: 'ui-monospace, monospace', fontSize: '0.76rem', fontWeight: 600 }}>{it.serial_number}</td>
+                      <td style={{ fontFamily: 'var(--fuente-mono)', fontSize: '0.76rem', fontWeight: 600 }}>{it.serial_number}</td>
                       <td style={{ fontSize: '0.78rem' }}>{[it.brand, it.model].filter(Boolean).join(' ') || it.inventory_categories?.name || '—'}</td>
                       <td style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>{it.supplier ?? '—'}</td>
-                      <td style={{ textAlign: 'right', fontFamily: 'ui-monospace, monospace' }}>{it.acquired_cost_cop != null ? '$' + fmtMoney(Number(it.acquired_cost_cop)) : '—'}</td>
-                      <td style={{ textAlign: 'right', fontFamily: 'ui-monospace, monospace', fontSize: '0.76rem' }}>{it.acquired_at ?? '—'}</td>
+                      <td style={{ textAlign: 'right', fontFamily: 'var(--fuente-mono)' }}>{it.acquired_cost_cop != null ? '$' + fmtMoney(Number(it.acquired_cost_cop)) : '—'}</td>
+                      <td style={{ textAlign: 'right', fontFamily: 'var(--fuente-mono)', fontSize: '0.76rem' }}>{it.acquired_at ?? '—'}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -1641,9 +1641,9 @@ function PanoramaTab() {
           <div className="glass-panel" style={{ padding: 16, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div>
               <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Valor consumibles en bodega</div>
-              <div style={{ fontFamily: 'ui-monospace, monospace', fontSize: '1.3rem', fontWeight: 700, marginTop: 4 }}>${fmtMoney(consumiblesValue)}</div>
+              <div style={{ fontFamily: 'var(--fuente-mono)', fontSize: '1.3rem', fontWeight: 700, marginTop: 4 }}>${fmtMoney(consumiblesValue)}</div>
             </div>
-            <Cable size={32} style={{ color: '#8b5cf6' }} />
+            <Cable size={32} style={{ color: '#3507DC' }} />
           </div>
         </>
       )}
@@ -1657,7 +1657,7 @@ function PanoramaKpi({ label, value, sub, color, Icon }: { label: string; value:
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.72rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-muted)' }}>
         <Icon size={13} style={{ color }} /> {label}
       </div>
-      <div style={{ fontSize: '1.4rem', fontWeight: 700, fontFamily: 'ui-monospace, monospace', color: 'var(--text)', lineHeight: 1.1 }}>{value}</div>
+      <div style={{ fontSize: '1.4rem', fontWeight: 700, fontFamily: 'var(--fuente-mono)', color: 'var(--text)', lineHeight: 1.1 }}>{value}</div>
       <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>{sub}</div>
     </div>
   );
@@ -1694,13 +1694,13 @@ type Transfer = {
 };
 
 const TRANSFER_STATUS_META: Record<TransferStatus, { label: string; color: string }> = {
-  draft:             { label: 'Borrador',          color: '#94a3b8' },
-  reserved:          { label: 'Reservada',         color: '#3b82f6' },
-  in_transit:        { label: 'En tránsito',       color: '#f59e0b' },
-  received:          { label: 'Recibida',          color: '#10b981' },
-  in_transit_return: { label: 'Volviendo al origen', color: '#8b5cf6' },
-  returned:          { label: 'Devuelta',          color: '#64748b' },
-  cancelled:         { label: 'Cancelada',         color: '#ef4444' },
+  draft:             { label: 'Borrador',          color: '#86857E' },
+  reserved:          { label: 'Reservada',         color: '#748FFA' },
+  in_transit:        { label: 'En tránsito',       color: '#EC9B09' },
+  received:          { label: 'Recibida',          color: '#004526' },
+  in_transit_return: { label: 'Volviendo al origen', color: '#3507DC' },
+  returned:          { label: 'Devuelta',          color: '#5F5E58' },
+  cancelled:         { label: 'Cancelada',         color: '#B3261E' },
 };
 
 function TransferenciasTab({ userEmail }: { userEmail: string }) {
@@ -1759,7 +1759,7 @@ function TransferenciasTab({ userEmail }: { userEmail: string }) {
         <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
           Reservada → En tránsito → Recibida. Si se cancela en tránsito, entra en "Volviendo al origen" y termina en "Devuelta".
         </span>
-        <button onClick={() => setShowCreate(true)} className="primary-btn" style={{ marginLeft: 'auto', background: '#0ea5e9' }}>
+        <button onClick={() => setShowCreate(true)} className="primary-btn" style={{ marginLeft: 'auto', background: '#2E5B66' }}>
           <Plus size={14} /> Nueva transferencia
         </button>
       </div>
@@ -1790,7 +1790,7 @@ function TransferenciasTab({ userEmail }: { userEmail: string }) {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap', marginBottom: 8 }}>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-                      <h3 style={{ margin: 0, fontSize: '0.98rem', fontFamily: 'ui-monospace, monospace' }}>{t.code}</h3>
+                      <h3 style={{ margin: 0, fontSize: '0.98rem', fontFamily: 'var(--fuente-mono)' }}>{t.code}</h3>
                       <span style={{ padding: '2px 10px', borderRadius: 10, background: meta.color + '20', color: meta.color, fontSize: '0.7rem', fontWeight: 700 }}>{meta.label}</span>
                     </div>
                     <div style={{ fontSize: '0.78rem', color: 'var(--text)' }}>
@@ -1816,10 +1816,10 @@ function TransferenciasTab({ userEmail }: { userEmail: string }) {
                     {/* Reservada (o draft legacy): despachar o cancelar */}
                     {(t.status === 'reserved' || t.status === 'draft') && (
                       <>
-                        <button onClick={() => doAction(t.id, 'ship')} className="primary-btn" disabled={itemCount === 0 && consCount === 0} style={{ fontSize: '0.78rem', padding: '6px 12px', background: '#f59e0b' }}>
+                        <button onClick={() => doAction(t.id, 'ship')} className="primary-btn" disabled={itemCount === 0 && consCount === 0} style={{ fontSize: '0.78rem', padding: '6px 12px', background: '#EC9B09', color: 'var(--navy)' }}>
                           Despachar →
                         </button>
-                        <button onClick={() => doAction(t.id, 'cancel')} className="secondary-btn" style={{ fontSize: '0.78rem', padding: '6px 12px', color: '#ef4444' }}>
+                        <button onClick={() => doAction(t.id, 'cancel')} className="secondary-btn" style={{ fontSize: '0.78rem', padding: '6px 12px', color: '#B3261E' }}>
                           Cancelar
                         </button>
                       </>
@@ -1827,10 +1827,10 @@ function TransferenciasTab({ userEmail }: { userEmail: string }) {
                     {/* En tránsito: recibir en destino o cancelar → volver al origen */}
                     {t.status === 'in_transit' && (
                       <>
-                        <button onClick={() => doAction(t.id, 'receive')} className="primary-btn" style={{ fontSize: '0.78rem', padding: '6px 12px', background: '#10b981' }}>
+                        <button onClick={() => doAction(t.id, 'receive')} className="primary-btn" style={{ fontSize: '0.78rem', padding: '6px 12px', background: '#004526' }}>
                           Recibida en destino →
                         </button>
-                        <button onClick={() => doAction(t.id, 'cancel')} className="secondary-btn" style={{ fontSize: '0.78rem', padding: '6px 12px', color: '#ef4444' }}>
+                        <button onClick={() => doAction(t.id, 'cancel')} className="secondary-btn" style={{ fontSize: '0.78rem', padding: '6px 12px', color: '#B3261E' }}>
                           Cancelar (vuelve al origen)
                         </button>
                       </>
@@ -1838,16 +1838,16 @@ function TransferenciasTab({ userEmail }: { userEmail: string }) {
                     {/* Volviendo al origen: confirmar arribo o cancelar (perdido) */}
                     {t.status === 'in_transit_return' && (
                       <>
-                        <button onClick={() => doAction(t.id, 'return-arrived')} className="primary-btn" style={{ fontSize: '0.78rem', padding: '6px 12px', background: '#64748b' }}>
+                        <button onClick={() => doAction(t.id, 'return-arrived')} className="primary-btn" style={{ fontSize: '0.78rem', padding: '6px 12px', background: '#5F5E58' }}>
                           Volvió al origen →
                         </button>
-                        <button onClick={() => doAction(t.id, 'cancel')} className="secondary-btn" style={{ fontSize: '0.78rem', padding: '6px 12px', color: '#ef4444' }}>
+                        <button onClick={() => doAction(t.id, 'cancel')} className="secondary-btn" style={{ fontSize: '0.78rem', padding: '6px 12px', color: '#B3261E' }}>
                           Cancelar (items perdidos)
                         </button>
                       </>
                     )}
                     {(t.status === 'cancelled' || t.status === 'returned' || t.status === 'draft') && (
-                      <button onClick={() => remove(t.id)} title="Eliminar" style={{ padding: 6, background: 'transparent', border: 'none', color: '#ef4444', cursor: 'pointer', borderRadius: 4 }}>
+                      <button onClick={() => remove(t.id)} title="Eliminar" style={{ padding: 6, background: 'transparent', border: 'none', color: '#B3261E', cursor: 'pointer', borderRadius: 4 }}>
                         <Trash2 size={14} />
                       </button>
                     )}
@@ -1860,12 +1860,12 @@ function TransferenciasTab({ userEmail }: { userEmail: string }) {
                     const it = line.inventory_items;
                     if (!it) return null;
                     return (
-                      <div key={line.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', background: 'var(--bg-elevated)', borderRadius: 8, fontSize: '0.74rem', borderLeft: '3px solid #3b82f6' }}>
-                        <Cpu size={11} style={{ color: '#3b82f6' }} />
-                        <span style={{ fontFamily: 'ui-monospace, monospace', fontWeight: 600 }}>{it.serial_number}</span>
+                      <div key={line.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', background: 'var(--bg-elevated)', borderRadius: 8, fontSize: '0.74rem', borderLeft: '3px solid #748FFA' }}>
+                        <Cpu size={11} style={{ color: '#748FFA' }} />
+                        <span style={{ fontFamily: 'var(--fuente-mono)', fontWeight: 600 }}>{it.serial_number}</span>
                         <span style={{ color: 'var(--text-muted)' }}>·</span>
                         <span>{it.inventory_categories?.name ?? [it.brand, it.model].filter(Boolean).join(' ')}</span>
-                        {line.received && <CheckCircle2 size={11} style={{ color: '#10b981' }} />}
+                        {line.received && <CheckCircle2 size={11} style={{ color: '#004526' }} />}
                       </div>
                     );
                   })}
@@ -1873,13 +1873,13 @@ function TransferenciasTab({ userEmail }: { userEmail: string }) {
                     const c = line.inventory_consumables;
                     if (!c) return null;
                     return (
-                      <div key={line.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', background: 'var(--bg-elevated)', borderRadius: 8, fontSize: '0.74rem', borderLeft: '3px solid #8b5cf6' }}>
-                        <Cable size={11} style={{ color: '#8b5cf6' }} />
+                      <div key={line.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', background: 'var(--bg-elevated)', borderRadius: 8, fontSize: '0.74rem', borderLeft: '3px solid #3507DC' }}>
+                        <Cable size={11} style={{ color: '#3507DC' }} />
                         <span>{c.name}</span>
                         <span style={{ color: 'var(--text-muted)' }}>·</span>
-                        <span style={{ fontFamily: 'ui-monospace, monospace', fontWeight: 700 }}>{line.quantity} {c.unit}</span>
+                        <span style={{ fontFamily: 'var(--fuente-mono)', fontWeight: 700 }}>{line.quantity} {c.unit}</span>
                         {line.received_quantity != null && Number(line.received_quantity) !== Number(line.quantity) && (
-                          <span style={{ color: '#f59e0b' }}>(rec: {line.received_quantity})</span>
+                          <span style={{ color: '#EC9B09' }}>(rec: {line.received_quantity})</span>
                         )}
                       </div>
                     );
@@ -2019,7 +2019,7 @@ function NewTransferModal({ userEmail, onClose, onSaved }: { userEmail: string; 
                 {items.length === 0 ? 'Sin items in_stock en esta bodega' : 'Ningún item coincide'}
               </div>
             ) : filteredItems.map((it) => (
-              <label key={it.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 10px', borderBottom: '1px solid var(--border)', cursor: 'pointer', background: selectedItemIds.has(it.id) ? 'rgba(14,165,233,0.06)' : 'transparent' }}>
+              <label key={it.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 10px', borderBottom: '1px solid var(--border)', cursor: 'pointer', background: selectedItemIds.has(it.id) ? 'rgba(46,91,102,0.06)' : 'transparent' }}>
                 <input type="checkbox" checked={selectedItemIds.has(it.id)} onChange={() => {
                   setSelectedItemIds((prev) => {
                     const next = new Set(prev);
@@ -2028,7 +2028,7 @@ function NewTransferModal({ userEmail, onClose, onSaved }: { userEmail: string; 
                   });
                 }} />
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontFamily: 'ui-monospace, monospace', fontSize: '0.76rem', fontWeight: 600 }}>{it.serial_number}</div>
+                  <div style={{ fontFamily: 'var(--fuente-mono)', fontSize: '0.76rem', fontWeight: 600 }}>{it.serial_number}</div>
                   <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{it.inventory_categories?.name ?? '—'} · {[it.brand, it.model].filter(Boolean).join(' ')}</div>
                 </div>
               </label>
@@ -2051,7 +2051,7 @@ function NewTransferModal({ userEmail, onClose, onSaved }: { userEmail: string; 
                         <div style={{ fontSize: '0.78rem', fontWeight: 500 }}>{c.name}</div>
                         <div style={{ fontSize: '0.66rem', color: 'var(--text-muted)' }}>Stock: <strong>{c.stock_quantity} {c.unit}</strong></div>
                       </div>
-                      <input type="number" min={0} placeholder="0" value={qty} onChange={(e) => setConsQty((p) => ({ ...p, [c.id]: e.target.value }))} style={{ width: 70, padding: '4px 6px', borderRadius: 4, border: `1px solid ${overStock ? '#ef4444' : 'var(--border)'}`, background: 'var(--bg)', color: 'var(--text)', fontSize: '0.78rem', textAlign: 'right' }} />
+                      <input type="number" min={0} placeholder="0" value={qty} onChange={(e) => setConsQty((p) => ({ ...p, [c.id]: e.target.value }))} style={{ width: 70, padding: '4px 6px', borderRadius: 4, border: `1px solid ${overStock ? '#B3261E' : 'var(--border)'}`, background: 'var(--bg)', color: 'var(--text)', fontSize: '0.78rem', textAlign: 'right' }} />
                       <span style={{ fontSize: '0.66rem', color: 'var(--text-muted)', width: 24 }}>{c.unit}</span>
                     </div>
                   );
@@ -2071,7 +2071,7 @@ function NewTransferModal({ userEmail, onClose, onSaved }: { userEmail: string; 
 
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
         <button onClick={onClose} className="secondary-btn" disabled={saving}>Cancelar</button>
-        <button onClick={() => void submit()} className="primary-btn" disabled={saving} style={{ background: '#0ea5e9' }}>
+        <button onClick={() => void submit()} className="primary-btn" disabled={saving} style={{ background: '#2E5B66' }}>
           {saving ? 'Creando…' : 'Crear borrador'}
         </button>
       </div>
@@ -2084,10 +2084,10 @@ function NewTransferModal({ userEmail, onClose, onSaved }: { userEmail: string; 
 const REVERSE_MOVE_TYPES = ['uninstall', 'decommission', 'rma_send', 'unreserve'] as const;
 
 const REVERSE_TYPE_META: Record<string, { label: string; color: string }> = {
-  uninstall:     { label: 'Retirada / Swap', color: '#0ea5e9' },
-  decommission:  { label: 'Decomisado',      color: '#64748b' },
-  rma_send:      { label: 'Garantía',        color: '#f59e0b' },
-  unreserve:     { label: 'Reserva cancel.', color: '#94a3b8' },
+  uninstall:     { label: 'Retirada / Swap', color: '#2E5B66' },
+  decommission:  { label: 'Decomisado',      color: '#5F5E58' },
+  rma_send:      { label: 'Garantía',        color: '#EC9B09' },
+  unreserve:     { label: 'Reserva cancel.', color: '#86857E' },
 };
 
 function LogisticaInversaTab() {
@@ -2178,7 +2178,7 @@ function LogisticaInversaTab() {
           style={{ padding: '10px 12px', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2, fontSize: '0.78rem' }}
         >
           <span style={{ color: 'var(--text-muted)', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Todos</span>
-          <span style={{ fontFamily: 'ui-monospace, monospace', fontSize: '1.1rem', fontWeight: 700 }}>{moves.length}</span>
+          <span style={{ fontFamily: 'var(--fuente-mono)', fontSize: '1.1rem', fontWeight: 700 }}>{moves.length}</span>
         </button>
         {REVERSE_MOVE_TYPES.map((t) => {
           const m = REVERSE_TYPE_META[t];
@@ -2190,7 +2190,7 @@ function LogisticaInversaTab() {
               style={{ padding: '10px 12px', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2, borderLeft: `3px solid ${m.color}`, fontSize: '0.78rem' }}
             >
               <span style={{ color: m.color, fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: 700 }}>{m.label}</span>
-              <span style={{ fontFamily: 'ui-monospace, monospace', fontSize: '1.1rem', fontWeight: 700 }}>{summary[t] ?? 0}</span>
+              <span style={{ fontFamily: 'var(--fuente-mono)', fontSize: '1.1rem', fontWeight: 700 }}>{summary[t] ?? 0}</span>
             </button>
           );
         })}
@@ -2219,10 +2219,10 @@ function LogisticaInversaTab() {
               </thead>
               <tbody>
                 {filtered.map((m) => {
-                  const meta = REVERSE_TYPE_META[m.type] ?? { label: m.type, color: '#94a3b8' };
+                  const meta = REVERSE_TYPE_META[m.type] ?? { label: m.type, color: '#86857E' };
                   return (
                     <tr key={m.id}>
-                      <td style={{ fontFamily: 'ui-monospace, monospace', fontSize: '0.74rem', whiteSpace: 'nowrap' }}>
+                      <td style={{ fontFamily: 'var(--fuente-mono)', fontSize: '0.74rem', whiteSpace: 'nowrap' }}>
                         {new Date(m.created_at).toLocaleDateString('es-CO')} {new Date(m.created_at).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })}
                       </td>
                       <td>
@@ -2233,7 +2233,7 @@ function LogisticaInversaTab() {
                       <td style={{ fontSize: '0.78rem' }}>
                         {m.inventory_items ? (
                           <div>
-                            <div style={{ fontFamily: 'ui-monospace, monospace', fontSize: '0.76rem', fontWeight: 600 }}>{m.inventory_items.serial_number}</div>
+                            <div style={{ fontFamily: 'var(--fuente-mono)', fontSize: '0.76rem', fontWeight: 600 }}>{m.inventory_items.serial_number}</div>
                             <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{[m.inventory_items.brand, m.inventory_items.model].filter(Boolean).join(' ')}</div>
                           </div>
                         ) : m.inventory_consumables ? (
@@ -2341,15 +2341,15 @@ function BodegasTab({ userEmail: _userEmail }: { userEmail: string }) {
           {warehouses.map((w) => {
             const typeLabel = WAREHOUSE_TYPES.find((t) => t.value === w.type)?.label ?? w.type;
             return (
-              <div key={w.id} className="glass-panel" style={{ padding: 16, borderLeft: '4px solid #0ea5e9', position: 'relative', opacity: w.is_active ? 1 : 0.55 }}>
+              <div key={w.id} className="glass-panel" style={{ padding: 16, borderLeft: '4px solid #2E5B66', position: 'relative', opacity: w.is_active ? 1 : 0.55 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-                  <Building2 size={18} style={{ color: '#0ea5e9' }} />
+                  <Building2 size={18} style={{ color: '#2E5B66' }} />
                   <h3 style={{ margin: 0, fontSize: '0.95rem' }}>{w.name}</h3>
                   {!w.is_active && (
-                    <span style={{ padding: '2px 6px', borderRadius: 6, background: 'rgba(100,116,139,0.2)', color: '#64748b', fontSize: '0.62rem', fontWeight: 700, textTransform: 'uppercase' }}>Inactiva</span>
+                    <span style={{ padding: '2px 6px', borderRadius: 6, background: 'rgba(95,94,88,0.2)', color: '#5F5E58', fontSize: '0.62rem', fontWeight: 700, textTransform: 'uppercase' }}>Inactiva</span>
                   )}
                 </div>
-                <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontFamily: 'ui-monospace, monospace', marginBottom: 4 }}>{w.code}</div>
+                <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontFamily: 'var(--fuente-mono)', marginBottom: 4 }}>{w.code}</div>
                 <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', marginBottom: 8 }}>
                   {typeLabel}{w.city && ` · ${w.city}`}
                 </div>
@@ -2374,20 +2374,20 @@ function BodegasTab({ userEmail: _userEmail }: { userEmail: string }) {
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, fontSize: '0.78rem', borderTop: '1px solid var(--border)', paddingTop: 8 }}>
                   <div>
                     <div style={{ fontSize: '0.66rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Equipos</div>
-                    <div style={{ fontFamily: 'ui-monospace, monospace', fontWeight: 700 }}>{w.counts.total}</div>
+                    <div style={{ fontFamily: 'var(--fuente-mono)', fontWeight: 700 }}>{w.counts.total}</div>
                   </div>
                   <div>
                     <div style={{ fontSize: '0.66rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Consumibles</div>
-                    <div style={{ fontFamily: 'ui-monospace, monospace', fontWeight: 700 }}>{w.consumables_total}</div>
+                    <div style={{ fontFamily: 'var(--fuente-mono)', fontWeight: 700 }}>{w.consumables_total}</div>
                   </div>
                 </div>
 
                 {/* Acciones */}
                 <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end', marginTop: 10 }}>
-                  <button onClick={() => setEditing(w)} title="Editar" style={{ padding: 6, background: 'transparent', border: 'none', color: 'var(--accent)', cursor: 'pointer', borderRadius: 4 }}>
+                  <button onClick={() => setEditing(w)} title="Editar" style={{ padding: 6, background: 'transparent', border: 'none', color: 'var(--accent-text)', cursor: 'pointer', borderRadius: 4 }}>
                     <Pencil size={14} />
                   </button>
-                  <button onClick={() => remove(w.id, w.name)} title="Eliminar" style={{ padding: 6, background: 'transparent', border: 'none', color: '#ef4444', cursor: 'pointer', borderRadius: 4 }}>
+                  <button onClick={() => remove(w.id, w.name)} title="Eliminar" style={{ padding: 6, background: 'transparent', border: 'none', color: '#B3261E', cursor: 'pointer', borderRadius: 4 }}>
                     <Trash2 size={14} />
                   </button>
                 </div>
@@ -2458,12 +2458,12 @@ function WarehouseModal({ warehouse, onClose, onSaved }: { warehouse?: Warehouse
       {err && <div className="alert-error" style={{ marginBottom: 10, fontSize: '0.82rem' }}>{err}</div>}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
         <div className="input-group" style={{ margin: 0 }}>
-          <label className="input-label">Código {!editing && <span style={{ color: '#ef4444' }}>*</span>}</label>
+          <label className="input-label">Código {!editing && <span style={{ color: '#B3261E' }}>*</span>}</label>
           <input value={form.code} onChange={(e) => set('code', e.target.value)} placeholder="CALI_CUADRILLA_1" disabled={editing} />
           {!editing && <p style={{ fontSize: '0.7rem', color: 'var(--text-muted)', margin: '4px 0 0' }}>Mayúsculas, A-Z 0-9 _ — clave única.</p>}
         </div>
         <div className="input-group" style={{ margin: 0 }}>
-          <label className="input-label">Nombre <span style={{ color: '#ef4444' }}>*</span></label>
+          <label className="input-label">Nombre <span style={{ color: '#B3261E' }}>*</span></label>
           <input value={form.name} onChange={(e) => set('name', e.target.value)} placeholder="Cuadrilla Cali #1" />
         </div>
         <div className="input-group" style={{ margin: 0 }}>
@@ -2547,11 +2547,11 @@ function BulkTransferModal({ items, userEmail, onClose, onSaved }: { items: InvI
 
   return (
     <ModalShell title="Transferir equipos entre bodegas" onClose={onClose}>
-      <div style={{ background: 'rgba(14,165,233,0.08)', border: '1px solid rgba(14,165,233,0.3)', borderRadius: 8, padding: 12, marginBottom: 14, fontSize: '0.82rem' }}>
+      <div style={{ background: 'rgba(46,91,102,0.08)', border: '1px solid rgba(46,91,102,0.3)', borderRadius: 8, padding: 12, marginBottom: 14, fontSize: '0.82rem' }}>
         <strong>{items.length} equipo(s) seleccionado(s)</strong>
         <div style={{ maxHeight: 100, overflowY: 'auto', marginTop: 6, fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
           {items.map((it) => (
-            <div key={it.id} style={{ fontFamily: 'ui-monospace, monospace' }}>
+            <div key={it.id} style={{ fontFamily: 'var(--fuente-mono)' }}>
               {it.serial_number} · {[it.brand, it.model].filter(Boolean).join(' ')}
               {it.warehouses && <span style={{ color: 'var(--text-muted)' }}> · desde {it.warehouses.name}</span>}
             </div>
@@ -2566,7 +2566,7 @@ function BulkTransferModal({ items, userEmail, onClose, onSaved }: { items: InvI
           {warehouses.map((w) => <option key={w.id} value={w.id}>{w.name} ({w.code})</option>)}
         </select>
         {warehouses.length === 0 && (
-          <p style={{ fontSize: '0.72rem', color: '#ef4444', margin: '4px 0 0' }}>
+          <p style={{ fontSize: '0.72rem', color: '#B3261E', margin: '4px 0 0' }}>
             No hay bodegas activas. Crea una en el tab "Bodegas" primero.
           </p>
         )}
@@ -2581,7 +2581,7 @@ function BulkTransferModal({ items, userEmail, onClose, onSaved }: { items: InvI
 
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
         <button onClick={onClose} className="secondary-btn" disabled={saving}>Cancelar</button>
-        <button onClick={() => void submit()} className="primary-btn" disabled={saving || !toId} style={{ background: '#0ea5e9' }}>
+        <button onClick={() => void submit()} className="primary-btn" disabled={saving || !toId} style={{ background: '#2E5B66' }}>
           {saving ? 'Transfiriendo…' : `Transferir ${items.length} equipo(s)`}
         </button>
       </div>
@@ -2664,9 +2664,9 @@ function SwapItemModal({ item, userEmail, onClose, onSaved }: { item: InvItem; u
 
   return (
     <ModalShell title="Reemplazar equipo (swap)" onClose={onClose}>
-      <div style={{ background: 'rgba(14, 165, 233, 0.08)', border: '1px solid rgba(14, 165, 233, 0.3)', borderRadius: 8, padding: 12, marginBottom: 14, fontSize: '0.85rem' }}>
+      <div style={{ background: 'rgba(46, 91, 102, 0.08)', border: '1px solid rgba(46, 91, 102, 0.3)', borderRadius: 8, padding: 12, marginBottom: 14, fontSize: '0.85rem' }}>
         <strong>Equipo a retirar:</strong>
-        <div style={{ marginTop: 4, fontFamily: 'ui-monospace, monospace', fontSize: '0.82rem' }}>{item.serial_number}</div>
+        <div style={{ marginTop: 4, fontFamily: 'var(--fuente-mono)', fontSize: '0.82rem' }}>{item.serial_number}</div>
         <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>
           {item.inventory_categories?.name ?? '—'} · {[item.brand, item.model].filter(Boolean).join(' ')}
           {item.client_houses?.casa && <> · en <strong>{item.client_houses.casa}</strong></>}
@@ -2700,10 +2700,10 @@ function SwapItemModal({ item, userEmail, onClose, onSaved }: { item: InvItem; u
                 Misma familia ({sameFamily ?? '—'})
               </div>
               {filtered.same.map((it) => (
-                <label key={it.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 12px', borderBottom: '1px solid var(--border)', cursor: 'pointer', background: newItemId === it.id ? 'rgba(14,165,233,0.08)' : 'transparent' }}>
+                <label key={it.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 12px', borderBottom: '1px solid var(--border)', cursor: 'pointer', background: newItemId === it.id ? 'rgba(46,91,102,0.08)' : 'transparent' }}>
                   <input type="radio" name="newItem" checked={newItemId === it.id} onChange={() => setNewItemId(it.id)} />
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontFamily: 'ui-monospace, monospace', fontSize: '0.78rem', fontWeight: 600 }}>{it.serial_number}</div>
+                    <div style={{ fontFamily: 'var(--fuente-mono)', fontSize: '0.78rem', fontWeight: 600 }}>{it.serial_number}</div>
                     <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{it.inventory_categories?.name ?? '—'} · {[it.brand, it.model].filter(Boolean).join(' ')}</div>
                   </div>
                 </label>
@@ -2716,10 +2716,10 @@ function SwapItemModal({ item, userEmail, onClose, onSaved }: { item: InvItem; u
                 Otras familias (cambio de tecnología)
               </div>
               {filtered.other.map((it) => (
-                <label key={it.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 12px', borderBottom: '1px solid var(--border)', cursor: 'pointer', background: newItemId === it.id ? 'rgba(14,165,233,0.08)' : 'transparent' }}>
+                <label key={it.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 12px', borderBottom: '1px solid var(--border)', cursor: 'pointer', background: newItemId === it.id ? 'rgba(46,91,102,0.08)' : 'transparent' }}>
                   <input type="radio" name="newItem" checked={newItemId === it.id} onChange={() => setNewItemId(it.id)} />
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontFamily: 'ui-monospace, monospace', fontSize: '0.78rem', fontWeight: 600 }}>{it.serial_number}</div>
+                    <div style={{ fontFamily: 'var(--fuente-mono)', fontSize: '0.78rem', fontWeight: 600 }}>{it.serial_number}</div>
                     <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{it.inventory_categories?.name ?? '—'} · {[it.brand, it.model].filter(Boolean).join(' ')}</div>
                   </div>
                 </label>
@@ -2743,7 +2743,7 @@ function SwapItemModal({ item, userEmail, onClose, onSaved }: { item: InvItem; u
 
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
         <button onClick={onClose} className="secondary-btn" disabled={saving}>Cancelar</button>
-        <button onClick={() => void submit()} className="primary-btn" disabled={saving || !newItemId} style={{ background: '#0ea5e9' }}>
+        <button onClick={() => void submit()} className="primary-btn" disabled={saving || !newItemId} style={{ background: '#2E5B66' }}>
           {saving ? 'Procesando…' : 'Ejecutar swap'}
         </button>
       </div>
@@ -2783,9 +2783,9 @@ function ReturnItemModal({ item, userEmail, onClose, onSaved }: { item: InvItem;
 
   return (
     <ModalShell title="Retirar equipo (sin reemplazo)" onClose={onClose}>
-      <div style={{ background: 'rgba(245, 158, 11, 0.08)', border: '1px solid rgba(245, 158, 11, 0.3)', borderRadius: 8, padding: 12, marginBottom: 14, fontSize: '0.85rem' }}>
+      <div style={{ background: 'rgba(236, 155, 9, 0.08)', border: '1px solid rgba(236, 155, 9, 0.3)', borderRadius: 8, padding: 12, marginBottom: 14, fontSize: '0.85rem' }}>
         <strong>Equipo a retirar:</strong>
-        <div style={{ marginTop: 4, fontFamily: 'ui-monospace, monospace', fontSize: '0.82rem' }}>{item.serial_number}</div>
+        <div style={{ marginTop: 4, fontFamily: 'var(--fuente-mono)', fontSize: '0.82rem' }}>{item.serial_number}</div>
         <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>
           {item.inventory_categories?.name ?? '—'} · {[item.brand, item.model].filter(Boolean).join(' ')}
           {item.client_houses?.casa && <> · en <strong>{item.client_houses.casa}</strong></>}
@@ -2809,7 +2809,7 @@ function ReturnItemModal({ item, userEmail, onClose, onSaved }: { item: InvItem;
 
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
         <button onClick={onClose} className="secondary-btn" disabled={saving}>Cancelar</button>
-        <button onClick={() => void submit()} className="primary-btn" disabled={saving} style={{ background: '#f59e0b' }}>
+        <button onClick={() => void submit()} className="primary-btn" disabled={saving} style={{ background: '#EC9B09', color: 'var(--navy)' }}>
           {saving ? 'Procesando…' : 'Retirar de campo'}
         </button>
       </div>
@@ -2844,9 +2844,9 @@ function DecommissionItemModal({ item, userEmail, onClose, onSaved }: { item: In
 
   return (
     <ModalShell title="Decomisar equipo (fin de vida útil)" onClose={onClose}>
-      <div style={{ background: 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: 8, padding: 12, marginBottom: 14, fontSize: '0.85rem' }}>
+      <div style={{ background: 'rgba(179, 38, 30, 0.08)', border: '1px solid rgba(179, 38, 30, 0.3)', borderRadius: 8, padding: 12, marginBottom: 14, fontSize: '0.85rem' }}>
         <strong>⚠ Acción permanente</strong>
-        <div style={{ marginTop: 4, fontFamily: 'ui-monospace, monospace', fontSize: '0.82rem' }}>{item.serial_number}</div>
+        <div style={{ marginTop: 4, fontFamily: 'var(--fuente-mono)', fontSize: '0.82rem' }}>{item.serial_number}</div>
         <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>
           {item.inventory_categories?.name ?? '—'} · {[item.brand, item.model].filter(Boolean).join(' ')}
         </div>
@@ -2864,7 +2864,7 @@ function DecommissionItemModal({ item, userEmail, onClose, onSaved }: { item: In
 
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
         <button onClick={onClose} className="secondary-btn" disabled={saving}>Cancelar</button>
-        <button onClick={() => void submit()} className="primary-btn" disabled={saving} style={{ background: '#ef4444' }}>
+        <button onClick={() => void submit()} className="primary-btn" disabled={saving} style={{ background: '#B3261E' }}>
           {saving ? 'Procesando…' : 'Decomisar definitivamente'}
         </button>
       </div>
@@ -2903,7 +2903,7 @@ function Field({ label, required, fullWidth, children }: { label: string; requir
   return (
     <div style={{ gridColumn: fullWidth ? '1 / -1' : 'auto' }}>
       <label className="input-label" style={{ fontSize: '0.76rem', fontWeight: 600, marginBottom: 4, display: 'block' }}>
-        {label}{required && <span style={{ color: '#ef4444', marginLeft: 3 }}>*</span>}
+        {label}{required && <span style={{ color: '#B3261E', marginLeft: 3 }}>*</span>}
       </label>
       {children}
     </div>
@@ -3037,7 +3037,7 @@ function ItemHistoryModal({ item, onClose }: { item: InvItem; onClose: () => voi
             <div key={m.id} style={{ padding: 10, borderRadius: 8, background: 'var(--bg-elevated)', borderLeft: '3px solid var(--accent)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
                 <strong style={{ fontSize: '0.82rem', textTransform: 'capitalize' }}>{m.type.replace('_', ' ')}</strong>
-                <span style={{ fontFamily: 'ui-monospace, monospace', fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                <span style={{ fontFamily: 'var(--fuente-mono)', fontSize: '0.72rem', color: 'var(--text-muted)' }}>
                   {new Date(m.created_at).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' })}
                 </span>
               </div>
@@ -3158,17 +3158,17 @@ function UbicacionesTab() {
                   <tbody>
                     {list.map((l) => (
                       <tr key={l.id}>
-                        <td style={{ fontFamily: 'ui-monospace, monospace', fontSize: '0.76rem', fontWeight: 600 }}>{l.code}</td>
+                        <td style={{ fontFamily: 'var(--fuente-mono)', fontSize: '0.76rem', fontWeight: 600 }}>{l.code}</td>
                         <td style={{ fontWeight: 500 }}>{l.name}</td>
                         <td style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>
                           {l.address ?? l.notes ?? '—'}
                         </td>
-                        <td style={{ textAlign: 'right', fontFamily: 'ui-monospace, monospace', fontWeight: 700, color: l.item_count > 0 ? meta.color : 'var(--text-muted)' }}>
+                        <td style={{ textAlign: 'right', fontFamily: 'var(--fuente-mono)', fontWeight: 700, color: l.item_count > 0 ? meta.color : 'var(--text-muted)' }}>
                           {l.item_count}
                         </td>
                         <td style={{ textAlign: 'right' }}>
                           <button onClick={() => remove(l.id, l.item_count > 0)} title="Desactivar"
-                            style={{ padding: 6, background: 'transparent', border: 'none', color: '#ef4444', cursor: 'pointer', borderRadius: 4 }}>
+                            style={{ padding: 6, background: 'transparent', border: 'none', color: '#B3261E', cursor: 'pointer', borderRadius: 4 }}>
                             <Trash2 size={14} />
                           </button>
                         </td>
@@ -3216,7 +3216,7 @@ function NewLocationModal({ onClose, onSaved }: { onClose: () => void; onSaved: 
       {err && <div className="alert-error" style={{ marginBottom: 10, fontSize: '0.82rem' }}>{err}</div>}
       <FieldsGrid>
         <Field label="Código" required>
-          <input type="text" value={code} onChange={(e) => setCode(e.target.value)} placeholder="VEHICLE_CUAD_3" style={{ fontFamily: 'ui-monospace, monospace' }} />
+          <input type="text" value={code} onChange={(e) => setCode(e.target.value)} placeholder="VEHICLE_CUAD_3" style={{ fontFamily: 'var(--fuente-mono)' }} />
         </Field>
         <Field label="Tipo" required>
           <select value={type} onChange={(e) => setType(e.target.value as keyof typeof LOCATION_TYPE_META)}>
@@ -3295,10 +3295,10 @@ interface Reservation {
 }
 
 const RESV_STATUS_META: Record<string, { label: string; color: string; Icon: typeof Cpu }> = {
-  draft:     { label: 'Borrador',  color: '#94a3b8', Icon: Pencil },
-  confirmed: { label: 'Confirmada', color: '#3b82f6', Icon: CheckCircle2 },
-  fulfilled: { label: 'Cumplida',   color: '#10b981', Icon: CheckCircle2 },
-  cancelled: { label: 'Cancelada',  color: '#ef4444', Icon: XCircle },
+  draft:     { label: 'Borrador',  color: '#86857E', Icon: Pencil },
+  confirmed: { label: 'Confirmada', color: '#748FFA', Icon: CheckCircle2 },
+  fulfilled: { label: 'Cumplida',   color: '#004526', Icon: CheckCircle2 },
+  cancelled: { label: 'Cancelada',  color: '#B3261E', Icon: XCircle },
 };
 
 function ReservasTab({ userEmail }: { userEmail: string }) {
@@ -3403,7 +3403,7 @@ function ReservasTab({ userEmail }: { userEmail: string }) {
                         <button onClick={() => doAction(r.id, 'fulfill')} className="primary-btn" style={{ fontSize: '0.78rem', padding: '6px 12px' }}>
                           Marcar cumplida
                         </button>
-                        <button onClick={() => doAction(r.id, 'cancel')} className="secondary-btn" style={{ fontSize: '0.78rem', padding: '6px 12px', color: '#ef4444' }}>
+                        <button onClick={() => doAction(r.id, 'cancel')} className="secondary-btn" style={{ fontSize: '0.78rem', padding: '6px 12px', color: '#B3261E' }}>
                           Cancelar
                         </button>
                       </>
@@ -3415,7 +3415,7 @@ function ReservasTab({ userEmail }: { userEmail: string }) {
                     )}
                     {(r.status === 'draft' || r.status === 'cancelled') && (
                       <button onClick={() => remove(r.id)} title="Eliminar"
-                        style={{ padding: 6, background: 'transparent', border: 'none', color: '#ef4444', cursor: 'pointer', borderRadius: 4 }}>
+                        style={{ padding: 6, background: 'transparent', border: 'none', color: '#B3261E', cursor: 'pointer', borderRadius: 4 }}>
                         <Trash2 size={14} />
                       </button>
                     )}
@@ -3428,8 +3428,8 @@ function ReservasTab({ userEmail }: { userEmail: string }) {
                     {qtyLines.length > 0 && (
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: lines.length > 0 ? 6 : 0 }}>
                         {qtyLines.map((ql) => (
-                          <div key={ql.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', background: 'var(--bg-elevated)', borderRadius: 8, fontSize: '0.74rem', borderLeft: '3px solid #3b82f6' }}>
-                            <span style={{ fontFamily: 'ui-monospace, monospace', fontWeight: 700 }}>{ql.qty_reserved}</span>
+                          <div key={ql.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', background: 'var(--bg-elevated)', borderRadius: 8, fontSize: '0.74rem', borderLeft: '3px solid #748FFA' }}>
+                            <span style={{ fontFamily: 'var(--fuente-mono)', fontWeight: 700 }}>{ql.qty_reserved}</span>
                             <span>{FAMILY_LABELS[ql.inventory_categories?.family ?? ''] ?? ql.inventory_categories?.name ?? 'Equipos'}</span>
                             {ql.warehouses && <><span style={{ color: 'var(--text-muted)' }}>·</span><span style={{ color: 'var(--text-muted)' }}>{ql.warehouses.name}</span></>}
                             {ql.qty_delivered > 0 && <span style={{ color: 'var(--text-muted)' }}>({ql.qty_delivered} entregados)</span>}
@@ -3444,8 +3444,8 @@ function ReservasTab({ userEmail }: { userEmail: string }) {
                           if (!it) return null;
                           const itemMeta = STATUS_META[it.status];
                           return (
-                            <div key={line.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', background: 'var(--bg-elevated)', borderRadius: 8, fontSize: '0.74rem', borderLeft: `3px solid ${itemMeta?.color ?? '#94a3b8'}` }}>
-                              <span style={{ fontFamily: 'ui-monospace, monospace', fontWeight: 600 }}>{it.serial_number}</span>
+                            <div key={line.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', background: 'var(--bg-elevated)', borderRadius: 8, fontSize: '0.74rem', borderLeft: `3px solid ${itemMeta?.color ?? '#86857E'}` }}>
+                              <span style={{ fontFamily: 'var(--fuente-mono)', fontWeight: 600 }}>{it.serial_number}</span>
                               <span style={{ color: 'var(--text-muted)' }}>·</span>
                               <span>{it.inventory_categories?.name ?? [it.brand, it.model].filter(Boolean).join(' ')}</span>
                             </div>
@@ -3459,11 +3459,11 @@ function ReservasTab({ userEmail }: { userEmail: string }) {
                           const c = cl.inventory_consumables;
                           if (!c) return null;
                           return (
-                            <div key={cl.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', background: 'var(--bg-elevated)', borderRadius: 8, fontSize: '0.74rem', borderLeft: '3px solid #8b5cf6' }}>
-                              <Cable size={11} style={{ color: '#8b5cf6' }} />
+                            <div key={cl.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', background: 'var(--bg-elevated)', borderRadius: 8, fontSize: '0.74rem', borderLeft: '3px solid #3507DC' }}>
+                              <Cable size={11} style={{ color: '#3507DC' }} />
                               <span>{c.name}</span>
                               <span style={{ color: 'var(--text-muted)' }}>·</span>
-                              <span style={{ fontFamily: 'ui-monospace, monospace', fontWeight: 700 }}>{cl.quantity} {c.unit}</span>
+                              <span style={{ fontFamily: 'var(--fuente-mono)', fontWeight: 700 }}>{cl.quantity} {c.unit}</span>
                             </div>
                           );
                         })}
@@ -3661,7 +3661,7 @@ function EditReservationItemsModal({ reservationId, onClose, onSaved }: { reserv
               <label key={it.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 12px', borderBottom: '1px solid var(--border)', cursor: 'pointer', background: selected ? 'var(--bg-elevated)' : 'transparent' }}>
                 <input type="checkbox" checked={selected} onChange={() => toggle(it.id)} style={{ width: 16, height: 16 }} />
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontFamily: 'ui-monospace, monospace', fontSize: '0.8rem', fontWeight: 600 }}>{it.serial_number}</div>
+                  <div style={{ fontFamily: 'var(--fuente-mono)', fontSize: '0.8rem', fontWeight: 600 }}>{it.serial_number}</div>
                   <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
                     {it.inventory_categories?.name ?? '—'} · {[it.brand, it.model].filter(Boolean).join(' ') || '—'}
                   </div>
@@ -3688,7 +3688,7 @@ function EditReservationItemsModal({ reservationId, onClose, onSaved }: { reserv
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontSize: '0.82rem', fontWeight: 500 }}>{c.name}</div>
                     <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
-                      {c.sku ?? '—'} · Stock: <strong style={{ color: c.stock_quantity > 0 ? 'var(--text)' : '#ef4444' }}>{c.stock_quantity} {c.unit}</strong>
+                      {c.sku ?? '—'} · Stock: <strong style={{ color: c.stock_quantity > 0 ? 'var(--text)' : '#B3261E' }}>{c.stock_quantity} {c.unit}</strong>
                     </div>
                   </div>
                   <input
@@ -3700,7 +3700,7 @@ function EditReservationItemsModal({ reservationId, onClose, onSaved }: { reserv
                     onChange={(e) => setConsQty((prev) => ({ ...prev, [c.id]: e.target.value }))}
                     style={{
                       width: 80, padding: '4px 8px', borderRadius: 6,
-                      border: `1px solid ${overStock ? '#ef4444' : 'var(--border)'}`,
+                      border: `1px solid ${overStock ? '#B3261E' : 'var(--border)'}`,
                       background: 'var(--bg-surface)', color: 'var(--text)',
                       fontSize: '0.82rem', textAlign: 'right',
                     }}
@@ -3829,8 +3829,8 @@ function KitsTab() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       {/* Notas */}
-      <div className="glass-panel" style={{ padding: 18, borderLeft: '4px solid #f59e0b' }}>
-        <h3 style={{ margin: 0, fontSize: '0.95rem', color: '#f59e0b', display: 'flex', alignItems: 'center', gap: 8 }}>
+      <div className="glass-panel" style={{ padding: 18, borderLeft: '4px solid #EC9B09' }}>
+        <h3 style={{ margin: 0, fontSize: '0.95rem', color: '#EC9B09', display: 'flex', alignItems: 'center', gap: 8 }}>
           <Package size={16} /> Kits solares — simulación
         </h3>
         <p style={{ margin: '8px 0 0', fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
@@ -3861,7 +3861,7 @@ function KitsTab() {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 10 }}>
           {([2, 3, 4] as const).map((tipo) => (
             <div key={tipo} style={{ border: '1px solid var(--border)', borderRadius: 10, padding: 12 }}>
-              <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#f59e0b', marginBottom: 6 }}>
+              <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#EC9B09', marginBottom: 6 }}>
                 Solución Tipo {tipo}
               </div>
               {KIT_DEFS.filter((k) => k.tipo === tipo).map((kit) => (
@@ -3884,14 +3884,14 @@ function KitsTab() {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 14, gap: 12, flexWrap: 'wrap' }}>
             <div>
               <h3 style={{ margin: 0, fontSize: '1.05rem', display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Building2 size={18} style={{ color: '#0ea5e9' }} /> {r.warehouseName}
+                <Building2 size={18} style={{ color: '#2E5B66' }} /> {r.warehouseName}
               </h3>
               <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: 3 }}>
                 Ciudad: <strong>{r.city}</strong> · Prioridad:
                 {' '}T2 {(r.priority[2] * 100).toFixed(0)}% · T3 {(r.priority[3] * 100).toFixed(0)}% · T4 {(r.priority[4] * 100).toFixed(0)}%
               </div>
             </div>
-            <div style={{ background: '#f59e0b15', color: '#f59e0b', padding: '10px 16px', borderRadius: 10, fontWeight: 700 }}>
+            <div style={{ background: '#EC9B0915', color: '#EC9B09', padding: '10px 16px', borderRadius: 10, fontWeight: 700 }}>
               <div style={{ fontSize: '0.72rem', letterSpacing: '0.05em' }}>KITS POSIBLES</div>
               <div style={{ fontSize: '1.6rem', lineHeight: 1 }}>{r.totalKits}</div>
             </div>
@@ -3926,7 +3926,7 @@ function KitsTab() {
                       <div style={{ fontSize: '0.76rem', fontWeight: 600 }}>{kit.id} — Tipo {kit.tipo}</div>
                       <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>{kit.label.replace(/^Kit \w+ · /, '')}</div>
                     </div>
-                    <div style={{ fontSize: '1.1rem', fontWeight: 700, color: built > 0 ? '#f59e0b' : 'var(--text-muted)' }}>
+                    <div style={{ fontSize: '1.1rem', fontWeight: 700, color: built > 0 ? '#EC9B09' : 'var(--text-muted)' }}>
                       {built}
                     </div>
                   </div>
@@ -3959,7 +3959,7 @@ function KitsTab() {
                     <tr key={code} style={{ borderBottom: '1px solid var(--border)' }}>
                       <td style={{ padding: '6px 8px' }}>{label}</td>
                       <td style={{ padding: '6px 8px', textAlign: 'right' }}>{ini}</td>
-                      <td style={{ padding: '6px 8px', textAlign: 'right', color: usa > 0 ? '#f59e0b' : 'var(--text-muted)' }}>{usa}</td>
+                      <td style={{ padding: '6px 8px', textAlign: 'right', color: usa > 0 ? '#EC9B09' : 'var(--text-muted)' }}>{usa}</td>
                       <td style={{ padding: '6px 8px', textAlign: 'right', fontWeight: 600 }}>{rem}</td>
                     </tr>
                   );

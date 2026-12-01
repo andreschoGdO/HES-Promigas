@@ -373,20 +373,20 @@ function KanbanView({ stages, projectsByStage, onOpen, module, onAdvance, onConf
 /* ─────────── Estilos de tags por convención ─────────── */
 // Tags conocidos llevan color semántico; el resto cae a un gris neutro.
 const KNOWN_TAGS: Record<string, { bg: string; fg: string; dot: string }> = {
-  'sin stock':            { bg: '#fef2f2', fg: '#991b1b', dot: '#ef4444' },
-  'sin modelos':          { bg: '#fef2f2', fg: '#991b1b', dot: '#dc2626' },
-  'sin reserva':          { bg: '#fef2f2', fg: '#991b1b', dot: '#dc2626' },
-  'reserva falló':        { bg: '#fef2f2', fg: '#991b1b', dot: '#dc2626' },
-  'sin revisar':          { bg: '#fef3c7', fg: '#92400e', dot: '#f59e0b' },
-  'urgente':              { bg: '#fee2e2', fg: '#7f1d1d', dot: '#dc2626' },
-  'esperando contratista':{ bg: '#fce7f3', fg: '#9d174d', dot: '#ec4899' },
-  'esperando cliente':    { bg: '#dbeafe', fg: '#1e40af', dot: '#3b82f6' },
-  'bloqueado':            { bg: '#fef2f2', fg: '#991b1b', dot: '#ef4444' },
-  'reservado':            { bg: '#dcfce7', fg: '#166534', dot: '#10b981' },
-  'aprobado':             { bg: '#dcfce7', fg: '#166534', dot: '#10b981' },
+  'sin stock':            { bg: '#F9DEDC', fg: '#8C1D18', dot: '#B3261E' },
+  'sin modelos':          { bg: '#F9DEDC', fg: '#8C1D18', dot: '#B3261E' },
+  'sin reserva':          { bg: '#F9DEDC', fg: '#8C1D18', dot: '#B3261E' },
+  'reserva falló':        { bg: '#F9DEDC', fg: '#8C1D18', dot: '#B3261E' },
+  'sin revisar':          { bg: '#FFF8B0', fg: '#8A5A00', dot: '#EC9B09' },
+  'urgente':              { bg: '#F9DEDC', fg: '#8C1D18', dot: '#B3261E' },
+  'esperando contratista':{ bg: '#FBD0BB', fg: '#8A3A05', dot: '#AE672B' },
+  'esperando cliente':    { bg: '#E3E9FE', fg: '#3507DC', dot: '#748FFA' },
+  'bloqueado':            { bg: '#F9DEDC', fg: '#8C1D18', dot: '#B3261E' },
+  'reservado':            { bg: '#C1E9B5', fg: '#004526', dot: '#004526' },
+  'aprobado':             { bg: '#C1E9B5', fg: '#004526', dot: '#004526' },
 };
 function userTagStyle(tag: string): { bg: string; fg: string; dot: string } {
-  return KNOWN_TAGS[tag.toLowerCase()] ?? { bg: '#f1f5f9', fg: '#334155', dot: '#64748b' };
+  return KNOWN_TAGS[tag.toLowerCase()] ?? { bg: '#F2F2F0', fg: '#383635', dot: '#5F5E58' };
 }
 
 // Sugerencias de tags por etapa — el usuario puede tipear cualquier otro.
@@ -502,13 +502,13 @@ function ProjectCard({ project, onOpen, module, onAdvance, stageColor, isDraggin
 
   // Tags derivados (campos del proyecto)
   const tags: Array<{ label: string; bg: string; fg: string }> = [];
-  if (project.client_city) tags.push({ label: project.client_city, bg: '#e2e8f0', fg: '#475569' });
-  if (project.diseno_kwp) tags.push({ label: `${project.diseno_kwp} kWp`, bg: '#ede9fe', fg: '#6d28d9' });
-  if (project.diseno_paneles) tags.push({ label: `${project.diseno_paneles} paneles`, bg: '#fef3c7', fg: '#92400e' });
-  if (project.diseno_baterias_cantidad) tags.push({ label: `${project.diseno_baterias_cantidad} bat.`, bg: '#fce7f3', fg: '#9d174d' });
-  if (project.diseno_aprobado_por) tags.push({ label: `R: ${project.diseno_aprobado_por.split('@')[0].split(' ')[0]}`, bg: '#dcfce7', fg: '#166534' });
-  if (project.installation_date) tags.push({ label: `Inst. ${project.installation_date}`, bg: '#fed7aa', fg: '#9a3412' });
-  if (project.contractor_name) tags.push({ label: project.contractor_name, bg: '#fecaca', fg: '#991b1b' });
+  if (project.client_city) tags.push({ label: project.client_city, bg: '#E2E2DE', fg: '#383635' });
+  if (project.diseno_kwp) tags.push({ label: `${project.diseno_kwp} kWp`, bg: '#EFE2F9', fg: '#3507DC' });
+  if (project.diseno_paneles) tags.push({ label: `${project.diseno_paneles} paneles`, bg: '#FFF8B0', fg: '#8A5A00' });
+  if (project.diseno_baterias_cantidad) tags.push({ label: `${project.diseno_baterias_cantidad} bat.`, bg: '#FBD0BB', fg: '#8A3A05' });
+  if (project.diseno_aprobado_por) tags.push({ label: `R: ${project.diseno_aprobado_por.split('@')[0].split(' ')[0]}`, bg: '#C1E9B5', fg: '#004526' });
+  if (project.installation_date) tags.push({ label: `Inst. ${project.installation_date}`, bg: '#F4CA81', fg: '#8A5A00' });
+  if (project.contractor_name) tags.push({ label: project.contractor_name, bg: '#F9DEDC', fg: '#8C1D18' });
 
   const next = availableTransitions[0];
 
@@ -547,7 +547,7 @@ function ProjectCard({ project, onOpen, module, onAdvance, stageColor, isDraggin
     >
       {/* Top row: código + indicador de tiempo */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-        <span style={{ fontFamily: 'ui-monospace, monospace', fontSize: '0.62rem', fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '0.02em' }}>{project.code}</span>
+        <span style={{ fontFamily: 'var(--fuente-mono)', fontSize: '0.62rem', fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '0.02em' }}>{project.code}</span>
         <span style={{ fontSize: '0.62rem', color: 'var(--text-muted)' }}>{timeSince(project.updated_at)}</span>
       </div>
 
@@ -610,7 +610,7 @@ function ProjectCard({ project, onOpen, module, onAdvance, stageColor, isDraggin
               <span>{pct}%</span>
             </div>
             <div style={{ height: 5, borderRadius: 3, background: 'var(--bg-elevated)', overflow: 'hidden' }}>
-              <div style={{ height: '100%', width: `${pct}%`, background: pct === 100 ? '#10b981' : '#3b82f6', borderRadius: 3, transition: 'width 0.2s' }} />
+              <div style={{ height: '100%', width: `${pct}%`, background: pct === 100 ? '#004526' : '#748FFA', borderRadius: 3, transition: 'width 0.2s' }} />
             </div>
           </div>
         );
@@ -654,7 +654,7 @@ function ProjectCard({ project, onOpen, module, onAdvance, stageColor, isDraggin
 
 /* Avatar circular con inicial y color por hash del nombre */
 function Avatar({ name }: { name: string }) {
-  const colors = ['#3b82f6', '#8b5cf6', '#ec4899', '#f59e0b', '#10b981', '#06b6d4', '#ef4444', '#84cc16'];
+  const colors = ['#748FFA', '#3507DC', '#AE672B', '#EC9B09', '#004526', '#7FB3BC', '#B3261E', '#C1E9B5'];
   let hash = 0;
   for (let i = 0; i < name.length; i++) hash = (hash + name.charCodeAt(i)) % colors.length;
   const initial = (name.trim().charAt(0) || '?').toUpperCase();
@@ -717,12 +717,12 @@ function TableView({ projects, stages, module, onOpen, onAdvance }: {
               const meta = stages.find((s) => s.key === stage);
               const trans = transitionsFrom(module, stage);
               return (
-                <tr key={p.id} style={{ borderLeft: `3px solid ${meta?.color ?? '#94a3b8'}` }}>
-                  <td style={{ fontFamily: 'ui-monospace, monospace', fontSize: '0.72rem' }}>{p.code}</td>
+                <tr key={p.id} style={{ borderLeft: `3px solid ${meta?.color ?? '#86857E'}` }}>
+                  <td style={{ fontFamily: 'var(--fuente-mono)', fontSize: '0.72rem' }}>{p.code}</td>
                   <td><strong>{p.title}</strong></td>
                   <td style={{ fontSize: '0.78rem' }}>{p.client_name ?? '—'}{p.client_city && <span style={{ color: 'var(--text-muted)' }}> · {p.client_city}</span>}</td>
                   <td>
-                    <span style={{ padding: '2px 10px', borderRadius: 10, background: (meta?.color ?? '#94a3b8') + '20', color: meta?.color, fontSize: '0.7rem', fontWeight: 700 }}>{meta?.shortLabel ?? stage}</span>
+                    <span style={{ padding: '2px 10px', borderRadius: 10, background: (meta?.color ?? '#86857E') + '20', color: meta?.color, fontSize: '0.7rem', fontWeight: 700 }}>{meta?.shortLabel ?? stage}</span>
                   </td>
                   <td style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{new Date(p.updated_at).toLocaleDateString('es-CO')}</td>
                   <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
@@ -771,7 +771,7 @@ function ProjectDetailModal({ project: initial, onClose, onChanged, userEmail, m
       <div className="glass-panel" style={{ width: '100%', maxWidth: 760, maxHeight: '90vh', overflowY: 'auto', padding: 24 }} onClick={(e) => e.stopPropagation()}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, marginBottom: 14 }}>
           <div>
-            <div style={{ fontFamily: 'ui-monospace, monospace', fontSize: '0.72rem', color: 'var(--text-muted)' }}>{project.code}</div>
+            <div style={{ fontFamily: 'var(--fuente-mono)', fontSize: '0.72rem', color: 'var(--text-muted)' }}>{project.code}</div>
             <h2 style={{ margin: '4px 0 4px', fontSize: '1.15rem' }}>{project.title}</h2>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', fontSize: '0.74rem' }}>
               <ModuleBadge stage={project.operations_stage} active={project.current_module === 'operations'} />
@@ -794,7 +794,7 @@ function ProjectDetailModal({ project: initial, onClose, onChanged, userEmail, m
               <Pencil size={12} /> Editar
             </button>
             {!project.cancelled_at && (
-              <button onClick={() => setCancelling(true)} className="secondary-btn" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 12px', fontSize: '0.82rem', borderColor: '#ef4444', color: '#ef4444' }}>
+              <button onClick={() => setCancelling(true)} className="secondary-btn" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 12px', fontSize: '0.82rem', borderColor: '#B3261E', color: '#B3261E' }}>
                 <Trash2 size={12} /> Cancelar
               </button>
             )}
@@ -817,7 +817,7 @@ function ProjectDetailModal({ project: initial, onClose, onChanged, userEmail, m
               }}
               className="secondary-btn"
               title="Eliminar permanentemente (destructivo)"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 12px', fontSize: '0.82rem', borderColor: '#b91c1c', color: '#b91c1c', background: '#fef2f2' }}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 12px', fontSize: '0.82rem', borderColor: '#8C1D18', color: '#8C1D18', background: '#F9DEDC' }}
             >
               <Trash2 size={12} /> Eliminar
             </button>
@@ -826,8 +826,8 @@ function ProjectDetailModal({ project: initial, onClose, onChanged, userEmail, m
         </div>
 
         {project.cancelled_at && (
-          <div style={{ background: 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: 8, padding: 10, marginBottom: 12, fontSize: '0.85rem' }}>
-            <strong style={{ color: '#ef4444' }}>Proyecto cancelado</strong> el {new Date(project.cancelled_at).toLocaleDateString('es-CO')}.
+          <div style={{ background: 'rgba(179, 38, 30, 0.08)', border: '1px solid rgba(179, 38, 30, 0.3)', borderRadius: 8, padding: 10, marginBottom: 12, fontSize: '0.85rem' }}>
+            <strong style={{ color: '#B3261E' }}>Proyecto cancelado</strong> el {new Date(project.cancelled_at).toLocaleDateString('es-CO')}.
             {project.cancellation_reason && <> Motivo: {project.cancellation_reason}</>}
           </div>
         )}
@@ -847,8 +847,8 @@ function ProjectDetailModal({ project: initial, onClose, onChanged, userEmail, m
           <KV label="Valor mensual" value={project.invoice_valor_cop ? `$${project.invoice_valor_cop.toLocaleString('es-CO')}` : null} />
           <KV label="kWp propuestos" value={project.propuesta_kwp} />
           <KV label="Valor propuesta" value={project.propuesta_valor_cop ? `$${project.propuesta_valor_cop.toLocaleString('es-CO')}` : null} />
-          <KV label="URL propuesta" value={project.propuesta_url ? <a href={project.propuesta_url} target="_blank" rel="noreferrer" style={{ color: 'var(--accent)' }}><ExternalLink size={11} /> Abrir</a> : null} />
-          <KV label="URL contrato" value={project.contrato_url ? <a href={project.contrato_url} target="_blank" rel="noreferrer" style={{ color: 'var(--accent)' }}><ExternalLink size={11} /> Abrir</a> : null} />
+          <KV label="URL propuesta" value={project.propuesta_url ? <a href={project.propuesta_url} target="_blank" rel="noreferrer" style={{ color: 'var(--accent-text)' }}><ExternalLink size={11} /> Abrir</a> : null} />
+          <KV label="URL contrato" value={project.contrato_url ? <a href={project.contrato_url} target="_blank" rel="noreferrer" style={{ color: 'var(--accent-text)' }}><ExternalLink size={11} /> Abrir</a> : null} />
           <KV label="Firmado" value={project.contrato_signed_at ? new Date(project.contrato_signed_at).toLocaleDateString('es-CO') : null} />
         </DetailSection>
 
@@ -868,9 +868,9 @@ function ProjectDetailModal({ project: initial, onClose, onChanged, userEmail, m
         </DetailSection>
 
         <DetailSection title="Operaciones / Instalación">
-          <KV label="Visita previa" value={project.visita_previa_id ? <Link href="/visitas" style={{ color: 'var(--accent)' }}>{project.visita_previa_id.slice(0, 8)}…</Link> : null} />
-          <KV label="Visita instalación" value={project.visita_instalacion_id ? <Link href="/visitas" style={{ color: 'var(--accent)' }}>{project.visita_instalacion_id.slice(0, 8)}…</Link> : null} />
-          <KV label="Reserva inventario" value={project.reservation_id ? <Link href="/inventario" style={{ color: 'var(--accent)' }}>{project.reservation_id.slice(0, 8)}…</Link> : null} />
+          <KV label="Visita previa" value={project.visita_previa_id ? <Link href="/visitas" style={{ color: 'var(--accent-text)' }}>{project.visita_previa_id.slice(0, 8)}…</Link> : null} />
+          <KV label="Visita instalación" value={project.visita_instalacion_id ? <Link href="/visitas" style={{ color: 'var(--accent-text)' }}>{project.visita_instalacion_id.slice(0, 8)}…</Link> : null} />
+          <KV label="Reserva inventario" value={project.reservation_id ? <Link href="/inventario" style={{ color: 'var(--accent-text)' }}>{project.reservation_id.slice(0, 8)}…</Link> : null} />
           <KV label="Contratista" value={project.contractor_name} />
           <KV label="Email contratista" value={project.contractor_email} />
           <KV label="Fecha instalación" value={project.installation_date} />
@@ -895,7 +895,7 @@ function ProjectDetailModal({ project: initial, onClose, onChanged, userEmail, m
                 <div key={ev.id} style={{ fontSize: '0.74rem', padding: '6px 10px', background: 'var(--bg-elevated)', borderRadius: 6, borderLeft: '3px solid var(--accent)' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}>
                     <strong>{ev.event_type}{ev.from_module && ev.to_module && ` · ${ev.from_module}/${ev.from_stage} → ${ev.to_module}/${ev.to_stage}`}</strong>
-                    <span style={{ color: 'var(--text-muted)', fontFamily: 'ui-monospace, monospace', fontSize: '0.68rem' }}>{new Date(ev.created_at).toLocaleString('es-CO')}</span>
+                    <span style={{ color: 'var(--text-muted)', fontFamily: 'var(--fuente-mono)', fontSize: '0.68rem' }}>{new Date(ev.created_at).toLocaleString('es-CO')}</span>
                   </div>
                   {ev.notes && <div style={{ marginTop: 2, color: 'var(--text-secondary)' }}>{ev.notes}</div>}
                   {ev.actor_email && <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>por {ev.actor_email}</div>}
@@ -1010,13 +1010,13 @@ function CancelProjectModal({ project, userEmail, onClose, onSaved }: {
       <div className="glass-panel" style={{ width: '100%', maxWidth: 540, padding: 24 }} onClick={(e) => e.stopPropagation()}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12 }}>
           <div>
-            <div style={{ fontFamily: 'ui-monospace, monospace', fontSize: '0.72rem', color: 'var(--text-muted)' }}>{project.code} · {project.title}</div>
+            <div style={{ fontFamily: 'var(--fuente-mono)', fontSize: '0.72rem', color: 'var(--text-muted)' }}>{project.code} · {project.title}</div>
             <h2 style={{ margin: '4px 0 0', fontSize: '1.05rem' }}>Cancelar proyecto</h2>
           </div>
           <button onClick={onClose} style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', fontSize: '1.4rem', padding: 0, lineHeight: 1 }}>×</button>
         </div>
 
-        <div style={{ background: 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: 8, padding: 12, marginBottom: 14, fontSize: '0.82rem' }}>
+        <div style={{ background: 'rgba(179, 38, 30, 0.08)', border: '1px solid rgba(179, 38, 30, 0.3)', borderRadius: 8, padding: 12, marginBottom: 14, fontSize: '0.82rem' }}>
           <strong>⚠ Acción definitiva</strong>
           <p style={{ margin: '6px 0 0', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
             Al cancelar:<br />
@@ -1044,7 +1044,7 @@ function CancelProjectModal({ project, userEmail, onClose, onSaved }: {
 
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
           <button onClick={onClose} className="secondary-btn" disabled={saving}>Volver</button>
-          <button onClick={() => void submit()} className="primary-btn" disabled={saving} style={{ background: '#ef4444' }}>
+          <button onClick={() => void submit()} className="primary-btn" disabled={saving} style={{ background: '#B3261E' }}>
             {saving ? 'Cancelando…' : 'Cancelar proyecto'}
           </button>
         </div>
@@ -1278,7 +1278,7 @@ function EditProjectModal({ project, userEmail, onClose, onSaved }: {
       <div className="glass-panel" style={{ width: '100%', maxWidth: 760, maxHeight: '92vh', overflowY: 'auto', padding: 24 }} onClick={(e) => e.stopPropagation()}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 14 }}>
           <div>
-            <div style={{ fontFamily: 'ui-monospace, monospace', fontSize: '0.72rem', color: 'var(--text-muted)' }}>{project.code}</div>
+            <div style={{ fontFamily: 'var(--fuente-mono)', fontSize: '0.72rem', color: 'var(--text-muted)' }}>{project.code}</div>
             <h2 style={{ margin: '4px 0 0', fontSize: '1.05rem' }}>Editar campos del proyecto</h2>
             <p style={{ margin: '4px 0 0', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
               Etapa actual: <strong>{STAGE_LABEL[project.operations_stage] ?? project.operations_stage}</strong>. Puedes editar campos de esta etapa y de etapas anteriores. Las futuras se desbloquearán al avanzar.
@@ -1326,7 +1326,7 @@ function EditProjectModal({ project, userEmail, onClose, onSaved }: {
             Se pre-selecciona solo, a partir de la marca/potencia que ya viene del diseño. Si no la mueves de aquí, pasa como llega. Si la cambiás, el cambio queda registrado y se alista el equipo nuevo al pasar a Alistamiento.
           </p>
           {project.diseno_modelo_cambiado && (
-            <p style={{ gridColumn: '1 / -1', margin: '6px 0 0', fontSize: '0.72rem', color: '#f59e0b' }}>
+            <p style={{ gridColumn: '1 / -1', margin: '6px 0 0', fontSize: '0.72rem', color: '#EC9B09' }}>
               ⚠️ El modelo se cambió respecto al diseño original.{project.diseno_modelo_cambio_log ? ` ${project.diseno_modelo_cambio_log}` : ''}
             </p>
           )}
@@ -1395,7 +1395,7 @@ function StageSection({ title, stage, canEdit, children }: { title: string; stag
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
         <div style={{ fontSize: '0.72rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-muted)' }}>{title}</div>
         {!canEdit && (
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 8px', borderRadius: 10, background: 'rgba(148, 163, 184, 0.15)', color: 'var(--text-muted)', fontSize: '0.66rem', fontWeight: 600, textTransform: 'none', letterSpacing: 0 }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 8px', borderRadius: 10, background: 'rgba(134, 133, 126, 0.15)', color: 'var(--text-muted)', fontSize: '0.66rem', fontWeight: 600, textTransform: 'none', letterSpacing: 0 }}>
             🔒 Se desbloquea al avanzar a {STAGE_LABEL[stage] ?? stage}
           </span>
         )}
@@ -1409,7 +1409,7 @@ function StageSection({ title, stage, canEdit, children }: { title: string; stag
 
 function ModuleBadge({ stage, active }: { stage: string; active: boolean }) {
   const meta = OPERATIONS_STAGES.find((s) => s.key === stage);
-  const bg = active ? (meta?.color ?? '#94a3b8') : 'var(--bg-elevated)';
+  const bg = active ? (meta?.color ?? '#86857E') : 'var(--bg-elevated)';
   const fg = active ? 'white' : 'var(--text-muted)';
   return (
     <span style={{ padding: '3px 8px', borderRadius: 6, background: bg, color: fg, fontWeight: active ? 700 : 500 }}>
@@ -1847,7 +1847,7 @@ function TransitionModal({ project, def, userEmail, onClose, onDone }: {
       <div className="glass-panel" style={{ width: '100%', maxWidth: 560, padding: 24 }} onClick={(e) => e.stopPropagation()}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12 }}>
           <div>
-            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontFamily: 'ui-monospace, monospace' }}>{project.code} · {project.title}</div>
+            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontFamily: 'var(--fuente-mono)' }}>{project.code} · {project.title}</div>
             <h2 style={{ margin: '4px 0 0', fontSize: '1.05rem' }}>{def.label}</h2>
           </div>
           <button onClick={onClose} style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', fontSize: '1.4rem', padding: 0, lineHeight: 1 }}>×</button>
@@ -1864,7 +1864,7 @@ function TransitionModal({ project, def, userEmail, onClose, onDone }: {
             {fields.map((f) => (
               <div key={f.id}>
                 <label className="input-label" style={{ fontSize: '0.78rem' }}>
-                  {f.field_label}{f.required && <span style={{ color: '#ef4444', marginLeft: 3 }}>*</span>}
+                  {f.field_label}{f.required && <span style={{ color: '#B3261E', marginLeft: 3 }}>*</span>}
                 </label>
                 {(() => {
                   // Pickers buscables para campos que enlazan otros recursos
@@ -2158,7 +2158,7 @@ function FormSection({ title, children }: { title: string; children: React.React
 function FormField({ label, value, onChange, required, placeholder, type, fullWidth, disabled }: { label: string; value: string; onChange: (v: string) => void; required?: boolean; placeholder?: string; type?: string; fullWidth?: boolean; disabled?: boolean }) {
   return (
     <div style={{ gridColumn: fullWidth ? '1 / -1' : 'auto' }}>
-      <label className="input-label" style={{ fontSize: '0.74rem' }}>{label}{required && <span style={{ color: '#ef4444' }}> *</span>}</label>
+      <label className="input-label" style={{ fontSize: '0.74rem' }}>{label}{required && <span style={{ color: '#B3261E' }}> *</span>}</label>
       <input type={type === 'number' ? 'text' : (type ?? 'text')} inputMode={type === 'number' ? 'decimal' : undefined} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} disabled={disabled} />
     </div>
   );
@@ -2279,7 +2279,7 @@ function HousePicker({ value, onChange, casaHint, disabled }: {
                 style={{
                   display: 'block', width: '100%', textAlign: 'left',
                   padding: '8px 10px', border: 'none', borderBottom: '1px solid var(--border)',
-                  background: h.id === value ? 'rgba(7, 197, 168, 0.08)' : 'transparent', cursor: 'pointer',
+                  background: h.id === value ? 'rgba(15, 148, 160, 0.08)' : 'transparent', cursor: 'pointer',
                 }}
               >
                 <div style={{ fontSize: '0.82rem', fontWeight: 600 }}>{h.casa}</div>
@@ -2635,14 +2635,14 @@ function StageConfigModal({ module, stage, onClose }: {
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 12 }}>
             {fields.map((f) => (
-              <div key={f.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', background: 'var(--bg-elevated)', borderRadius: 8, borderLeft: `3px solid ${f.is_custom ? '#8b5cf6' : stage.color}` }}>
+              <div key={f.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', background: 'var(--bg-elevated)', borderRadius: 8, borderLeft: `3px solid ${f.is_custom ? '#3507DC' : stage.color}` }}>
                 <GripVertical size={14} style={{ color: 'var(--text-muted)', opacity: 0.5 }} />
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: '0.86rem', fontWeight: 600 }}>
                     {f.field_label}
-                    {f.is_custom && <span style={{ marginLeft: 6, fontSize: '0.66rem', padding: '1px 6px', borderRadius: 4, background: '#ede9fe', color: '#6d28d9', fontWeight: 700 }}>CUSTOM</span>}
+                    {f.is_custom && <span style={{ marginLeft: 6, fontSize: '0.66rem', padding: '1px 6px', borderRadius: 4, background: '#EFE2F9', color: '#3507DC', fontWeight: 700 }}>CUSTOM</span>}
                   </div>
-                  <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontFamily: 'ui-monospace, monospace' }}>
+                  <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontFamily: 'var(--fuente-mono)' }}>
                     {f.field_key} · {f.field_type}
                     {f.options && f.options.length > 0 && ` · ${f.options.length} opciones`}
                   </div>
@@ -2653,7 +2653,7 @@ function StageConfigModal({ module, stage, onClose }: {
                   Obligatorio
                 </label>
                 <button onClick={() => removeField(f.id, f.field_label)} title="Quitar"
-                  style={{ padding: 6, background: 'transparent', border: 'none', color: '#ef4444', cursor: 'pointer', borderRadius: 4 }}>
+                  style={{ padding: 6, background: 'transparent', border: 'none', color: '#B3261E', cursor: 'pointer', borderRadius: 4 }}>
                   <Trash2 size={14} />
                 </button>
               </div>
@@ -2740,7 +2740,7 @@ function AddFieldForm({ module, stageKey, onCancel, onAdded }: {
         </div>
         <div>
           <label className="input-label" style={{ fontSize: '0.74rem' }}>Key (opcional)</label>
-          <input type="text" value={fieldKey} onChange={(e) => setFieldKey(e.target.value)} placeholder="nombre_contacto" style={{ fontFamily: 'ui-monospace, monospace' }} />
+          <input type="text" value={fieldKey} onChange={(e) => setFieldKey(e.target.value)} placeholder="nombre_contacto" style={{ fontFamily: 'var(--fuente-mono)' }} />
           <p style={{ fontSize: '0.66rem', color: 'var(--text-muted)', margin: '2px 0 0' }}>Se deriva de la etiqueta si lo dejas vacío</p>
         </div>
         <div style={{ display: 'flex', alignItems: 'flex-end' }}>
@@ -3004,7 +3004,7 @@ function ImportCsvModal({ userEmail, onClose, onImported }: {
                         <tr key={idx}>
                           <td style={{ padding: '5px 10px', borderBottom: '1px solid var(--border)' }}>{e.row}</td>
                           <td style={{ padding: '5px 10px', borderBottom: '1px solid var(--border)' }}>{e.title || <em style={{ color: 'var(--text-muted)' }}>(vacío)</em>}</td>
-                          <td style={{ padding: '5px 10px', borderBottom: '1px solid var(--border)', color: '#ef4444' }}>{e.error}</td>
+                          <td style={{ padding: '5px 10px', borderBottom: '1px solid var(--border)', color: '#B3261E' }}>{e.error}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -3195,7 +3195,7 @@ function LinkedResourcePicker({ kind, casaHint, value, onChange, disabled }: {
           {loading ? (
             <div style={{ padding: 12, fontSize: '0.8rem', color: 'var(--text-muted)' }}>Cargando…</div>
           ) : error ? (
-            <div style={{ padding: 12, fontSize: '0.8rem', color: '#ef4444' }}>{error}</div>
+            <div style={{ padding: 12, fontSize: '0.8rem', color: '#B3261E' }}>{error}</div>
           ) : filtered.length === 0 ? (
             <div style={{ padding: 12, fontSize: '0.8rem', color: 'var(--text-muted)' }}>
               {options.length === 0 ? (
@@ -3203,7 +3203,7 @@ function LinkedResourcePicker({ kind, casaHint, value, onChange, disabled }: {
                   Sin opciones disponibles.
                   {(kind === 'visita_previa' || kind === 'visita_instalacion') && (
                     <div style={{ marginTop: 6 }}>
-                      <a href="/visitas" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent)', textDecoration: 'underline' }}>
+                      <a href="/visitas" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent-text)', textDecoration: 'underline' }}>
                         Crear una visita en /visitas →
                       </a>
                     </div>
@@ -3224,14 +3224,14 @@ function LinkedResourcePicker({ kind, casaHint, value, onChange, disabled }: {
                   padding: '8px 10px',
                   border: 'none',
                   borderBottom: '1px solid var(--border)',
-                  background: o.id === value ? 'rgba(7, 197, 168, 0.08)' : 'transparent',
+                  background: o.id === value ? 'rgba(15, 148, 160, 0.08)' : 'transparent',
                   cursor: 'pointer',
                   fontSize: '0.8rem',
                 }}
               >
                 <div style={{ fontWeight: 500 }}>{o.label}</div>
                 <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
-                  {o.meta} · <code style={{ fontFamily: 'ui-monospace, monospace' }}>{o.id.slice(0, 8)}…</code>
+                  {o.meta} · <code style={{ fontFamily: 'var(--fuente-mono)' }}>{o.id.slice(0, 8)}…</code>
                 </div>
               </button>
             ))

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { BarChart3, Settings, LogOut, Sun, ClipboardCheck, Package, HardHat, PanelLeftClose, PanelLeftOpen, FileBarChart, CalendarRange, Receipt, Users, LayoutDashboard, ShoppingCart, Wallet, Filter } from 'lucide-react';
+import { BarChart3, Settings, LogOut, ClipboardCheck, Package, HardHat, PanelLeftClose, PanelLeftOpen, FileBarChart, CalendarRange, Receipt, Users, LayoutDashboard, ShoppingCart, Wallet, Filter } from 'lucide-react';
 import { createBrowserClient } from '@supabase/ssr';
 import { readVisibility, fetchVisibility, isItemVisible, type SidebarVisibility } from '@/lib/sidebar-visibility';
 import { getRoleFromEmail, type UserRole } from '@/lib/user-role';
@@ -171,10 +171,11 @@ export function Sidebar() {
       />
       <aside className={`sidebar ${mobileOpen ? 'mobile-open' : ''} ${collapsed ? 'collapsed' : ''}`}>
       <div className="sidebar-logo" style={{ position: 'relative' }}>
-        <div className="sidebar-logo-mark" style={{ background: 'transparent', color: 'var(--accent)' }}>
-          <Sun size={26} strokeWidth={2.5} fill="currentColor" />
-        </div>
-        {!collapsed && <span className="sidebar-logo-text">SUNNY</span>}
+        {/* Fondo oscuro → logo blanco. El CSS muestra el isotipo cuando la barra queda en solo iconos. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="sidebar-logo-full" src="/marca/sunny-blanco.png" alt="Sunny, powered by Promigas" />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="sidebar-logo-iso" src="/marca/sunny-iso-blanco.png" alt="Sunny" />
         <button
           onClick={toggleCollapsed}
           title={collapsed ? 'Expandir menú' : 'Colapsar menú'}

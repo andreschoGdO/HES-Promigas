@@ -66,9 +66,9 @@ const OPERATORS = [
 const opSymbol = (op: string) => ({ gt: '>', gte: '≥', lt: '<', lte: '≤', eq: '=' }[op] ?? op);
 
 const SEVERITIES: Array<{ key: 'high' | 'medium' | 'low'; label: string; color: string; icon: typeof AlertCircle }> = [
-  { key: 'high', label: 'Alta', color: '#ef4444', icon: AlertCircle },
-  { key: 'medium', label: 'Media', color: '#f59e0b', icon: AlertTriangle },
-  { key: 'low', label: 'Baja', color: '#3b82f6', icon: Info },
+  { key: 'high', label: 'Alta', color: '#B3261E', icon: AlertCircle },
+  { key: 'medium', label: 'Media', color: '#EC9B09', icon: AlertTriangle },
+  { key: 'low', label: 'Baja', color: '#748FFA', icon: Info },
 ];
 const sevMeta = (s: string) => SEVERITIES.find((x) => x.key === s) ?? SEVERITIES[2];
 
@@ -77,37 +77,37 @@ type NarTab = 'ranking' | 'notificaciones' | 'alertas' | 'recomendaciones' | 're
 const NAR_META: Record<NarTab, { label: string; color: string; icon: typeof Bell; description: string }> = {
   ranking: {
     label: 'Ranking por casa',
-    color: '#07c5a8',
+    color: '#0F94A0',
     icon: BarChart3,
     description: 'Vista agrupada por casa: tabla y gráfico horizontal de mayor a menor para alertas, notificaciones, reactiva CREG (y curtailment próximamente). Descargable en CSV.',
   },
   notificaciones: {
     label: 'Notificaciones',
-    color: '#3b82f6',
+    color: '#748FFA',
     icon: Info,
     description: 'Eventos de severidad baja. Información útil que no requiere acción inmediata, pero conviene mirar al revisar la operación.',
   },
   alertas: {
     label: 'Alertas',
-    color: '#ef4444',
+    color: '#B3261E',
     icon: AlertCircle,
     description: 'Eventos de severidad media o alta. Requieren acción: revisar la casa, ajustar el sistema o contactar al cliente.',
   },
   recomendaciones: {
     label: 'Recomendaciones',
-    color: '#10b981',
+    color: '#004526',
     icon: Lightbulb,
     description: 'Sugerencias inteligentes derivadas del patrón de eventos: ajustar umbrales, programar visitas, activar control de cos φ, habilitar reglas faltantes.',
   },
   reactiva: {
     label: 'Reactiva (CREG)',
-    color: '#f59e0b',
+    color: '#EC9B09',
     icon: Zap,
     description: 'Análisis mensual de reactiva vs activa según Resolución CREG 015-2018. Detecta casas en riesgo de penalización (cos φ < 0.9) y estima el costo COP.',
   },
   reglas: {
     label: 'Reglas',
-    color: '#8b5cf6',
+    color: '#3507DC',
     icon: Settings2,
     description: 'Configuración de las reglas que el motor evalúa cada 15 min y cada día. Define qué se considera notificación, alerta o señal.',
   },
@@ -311,7 +311,7 @@ export function NarFullView({ hideTopHeader = false }: NarFullViewProps = {}) {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12 }}>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <Sparkles size={22} style={{ color: 'var(--accent)' }} />
+              <Sparkles size={22} style={{ color: 'var(--accent-text)' }} />
               <h1 style={{ margin: 0 }}>NAR — Centro de Notificaciones, Alertas y Recomendaciones</h1>
             </div>
             <p style={{ color: 'var(--text-secondary)', marginTop: 4, fontSize: '0.88rem' }}>
@@ -507,9 +507,9 @@ function EventsList({ events, loading, emptyText, onAck, kind }: {
             <div style={{ padding: '12px 18px', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
               <h3 style={{ margin: 0, fontSize: '0.98rem' }}>{casa}</h3>
               <div style={{ display: 'flex', gap: 6, fontSize: '0.74rem' }}>
-                {high > 0 && <span style={{ padding: '2px 8px', borderRadius: 8, background: '#ef444420', color: '#ef4444', fontWeight: 600 }}>{high} alto</span>}
-                {med > 0 && <span style={{ padding: '2px 8px', borderRadius: 8, background: '#f59e0b20', color: '#f59e0b', fontWeight: 600 }}>{med} medio</span>}
-                {low > 0 && <span style={{ padding: '2px 8px', borderRadius: 8, background: '#3b82f620', color: '#3b82f6', fontWeight: 600 }}>{low} bajo</span>}
+                {high > 0 && <span style={{ padding: '2px 8px', borderRadius: 8, background: '#B3261E20', color: '#B3261E', fontWeight: 600 }}>{high} alto</span>}
+                {med > 0 && <span style={{ padding: '2px 8px', borderRadius: 8, background: '#EC9B0920', color: '#EC9B09', fontWeight: 600 }}>{med} medio</span>}
+                {low > 0 && <span style={{ padding: '2px 8px', borderRadius: 8, background: '#748FFA20', color: '#748FFA', fontWeight: 600 }}>{low} bajo</span>}
               </div>
             </div>
             <div className="table-container" style={{ border: 'none' }}>
@@ -534,7 +534,7 @@ function EventsList({ events, loading, emptyText, onAck, kind }: {
                     return (
                       <tr key={ev.id} style={{ borderLeft: `3px solid ${s.color}` }}>
                         <td><Icon size={16} style={{ color: s.color }} /></td>
-                        <td style={{ fontSize: '0.78rem', fontFamily: 'ui-monospace, monospace' }}>{ev.record_date}</td>
+                        <td style={{ fontSize: '0.78rem', fontFamily: 'var(--fuente-mono)' }}>{ev.record_date}</td>
                         <td>
                           <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                             <span style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
@@ -547,8 +547,8 @@ function EventsList({ events, loading, emptyText, onAck, kind }: {
                           </div>
                         </td>
                         <td style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>{meta?.label ?? ev.variable}</td>
-                        <td style={{ fontFamily: 'ui-monospace, monospace', fontSize: '0.82rem', fontWeight: 600 }}>{formatValue(Number(ev.value), ev.variable)}</td>
-                        <td style={{ fontFamily: 'ui-monospace, monospace', fontSize: '0.78rem', color: 'var(--text-muted)' }}>{opSymbol(ev.operator)} {formatValue(Number(ev.threshold), ev.variable)}</td>
+                        <td style={{ fontFamily: 'var(--fuente-mono)', fontSize: '0.82rem', fontWeight: 600 }}>{formatValue(Number(ev.value), ev.variable)}</td>
+                        <td style={{ fontFamily: 'var(--fuente-mono)', fontSize: '0.78rem', color: 'var(--text-muted)' }}>{opSymbol(ev.operator)} {formatValue(Number(ev.threshold), ev.variable)}</td>
                         <td>
                           <button
                             onClick={async () => { await fetch('/api/alerts/events', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: ev.id, acknowledged: true }) }); onAck(); }}
@@ -608,7 +608,7 @@ function RecommendationsList({ recos, loading }: { recos: Recommendation[]; load
             </div>
             <p style={{ margin: '4px 0 8px', fontSize: '0.84rem', color: 'var(--text-secondary)', lineHeight: 1.55 }}>{r.body}</p>
             {r.details && (
-              <pre style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border)', borderRadius: 6, padding: '8px 12px', fontSize: '0.74rem', fontFamily: 'ui-monospace, monospace', color: 'var(--text-muted)', margin: '6px 0 0', whiteSpace: 'pre-wrap', lineHeight: 1.5 }}>{r.details}</pre>
+              <pre style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border)', borderRadius: 6, padding: '8px 12px', fontSize: '0.74rem', fontFamily: 'var(--fuente-mono)', color: 'var(--text-muted)', margin: '6px 0 0', whiteSpace: 'pre-wrap', lineHeight: 1.5 }}>{r.details}</pre>
             )}
             {r.ctaLabel && (
               <div style={{ marginTop: 8 }}>
@@ -683,12 +683,12 @@ function RulesByCategory({
                           {r.description && <div style={{ color: 'var(--text-muted)', fontSize: '0.74rem', marginTop: 2 }}>{r.description}</div>}
                         </td>
                         <td style={{ fontSize: '0.78rem' }}>{meta?.label ?? r.variable}</td>
-                        <td style={{ fontFamily: 'ui-monospace, monospace', fontSize: '0.78rem' }}>{opSymbol(r.operator)} {r.threshold}{meta?.unit ? ` ${meta.unit}` : ''}</td>
+                        <td style={{ fontFamily: 'var(--fuente-mono)', fontSize: '0.78rem' }}>{opSymbol(r.operator)} {r.threshold}{meta?.unit ? ` ${meta.unit}` : ''}</td>
                         <td style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>{r.scope === 'all' ? 'Todas las casas' : r.scope}</td>
                         <td>
                           <button
                             onClick={() => toggleEnabled(r)}
-                            style={{ padding: '2px 10px', borderRadius: 12, fontSize: '0.7rem', fontWeight: 600, cursor: 'pointer', border: 'none', background: r.enabled ? '#10b98120' : '#94a3b820', color: r.enabled ? '#10b981' : '#64748b' }}
+                            style={{ padding: '2px 10px', borderRadius: 12, fontSize: '0.7rem', fontWeight: 600, cursor: 'pointer', border: 'none', background: r.enabled ? '#00452620' : '#86857E20', color: r.enabled ? '#004526' : '#5F5E58' }}
                           >
                             <Power size={10} style={{ verticalAlign: 'middle', marginRight: 3 }} />
                             {r.enabled ? 'Activa' : 'Inactiva'}
@@ -755,7 +755,7 @@ function NewRuleForm({ onClose, onSaved }: { onClose: () => void; onSaved: () =>
     <div className="glass-panel">
       <h2 className="card-title" style={{ marginBottom: 12 }}>Nueva regla</h2>
       <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: -4, marginBottom: 12 }}>
-        Las reglas con severidad <strong>baja</strong> aparecen como <span style={{ color: '#3b82f6' }}>Notificaciones</span>. Las de severidad <strong>media</strong> o <strong>alta</strong> aparecen como <span style={{ color: '#ef4444' }}>Alertas</span> accionables.
+        Las reglas con severidad <strong>baja</strong> aparecen como <span style={{ color: '#748FFA' }}>Notificaciones</span>. Las de severidad <strong>media</strong> o <strong>alta</strong> aparecen como <span style={{ color: '#B3261E' }}>Alertas</span> accionables.
       </p>
       {err && <div className="alert-error" style={{ marginBottom: 12 }}>{err}</div>}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>

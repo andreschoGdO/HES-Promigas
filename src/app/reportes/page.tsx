@@ -22,7 +22,7 @@ const REPORTS: ReportDef[] = [
     title: 'Resumen ejecutivo',
     description: 'KPIs consolidados de todo el sistema: operación, conectividad, alertas, inventario y CRM en una sola hoja.',
     Icon: TrendingUp,
-    color: '#07c5a8',
+    color: '#0F94A0',
     needsPeriod: true,
   },
   {
@@ -30,7 +30,7 @@ const REPORTS: ReportDef[] = [
     title: 'Operación diaria por casa',
     description: 'Energía generada, demanda, importación, excedentes, yield real y desempeño (PR) por casa y por día.',
     Icon: Activity,
-    color: '#3b82f6',
+    color: '#748FFA',
     needsPeriod: true,
   },
   {
@@ -38,7 +38,7 @@ const REPORTS: ReportDef[] = [
     title: 'Reactiva CREG (mensual)',
     description: 'Ratio ER inductiva / EA mensual por casa, flag de penalización CREG 015-2018 y estimación COP.',
     Icon: FileText,
-    color: '#f59e0b',
+    color: '#EC9B09',
     needsPeriod: true,
   },
   {
@@ -46,7 +46,7 @@ const REPORTS: ReportDef[] = [
     title: 'Eventos de alertas',
     description: 'Listado de eventos disparados en el período con casa, regla, valor, umbral y estado de acknowledge.',
     Icon: AlertTriangle,
-    color: '#ef4444',
+    color: '#B3261E',
     needsPeriod: true,
     needsSeverity: true,
   },
@@ -55,7 +55,7 @@ const REPORTS: ReportDef[] = [
     title: 'Snapshot de inventario',
     description: 'Estado actual de equipos serializados (status, casa, garantía) + consumibles con flag de stock bajo.',
     Icon: Package,
-    color: '#8b5cf6',
+    color: '#3507DC',
     needsPeriod: false,
   },
   {
@@ -63,7 +63,7 @@ const REPORTS: ReportDef[] = [
     title: 'Pipeline CRM',
     description: 'Todos los proyectos con su módulo actual, etapa, cliente, valor de propuesta y diseño aprobado.',
     Icon: Briefcase,
-    color: '#ec4899',
+    color: '#AE672B',
     needsPeriod: false,
   },
 ];
@@ -280,7 +280,7 @@ function DataTable({ headers, rows }: { headers: string[]; rows: Array<Array<unk
           {rows.slice(0, 500).map((row, ri) => (
             <tr key={ri} style={{ borderBottom: '1px solid var(--border)' }}>
               {row.map((c, ci) => (
-                <td key={ci} style={{ padding: '6px 10px', fontSize: '0.76rem', fontFamily: typeof c === 'number' || (typeof c === 'string' && /^[\d.,\-]+$/.test(c)) ? 'ui-monospace, monospace' : 'inherit', textAlign: typeof c === 'number' ? 'right' : 'left' }}>
+                <td key={ci} style={{ padding: '6px 10px', fontSize: '0.76rem', fontFamily: typeof c === 'number' || (typeof c === 'string' && /^[\d.,\-]+$/.test(c)) ? 'var(--fuente-mono)' : 'inherit', textAlign: typeof c === 'number' ? 'right' : 'left' }}>
                   {c === null || c === undefined ? '' : String(c)}
                 </td>
               ))}

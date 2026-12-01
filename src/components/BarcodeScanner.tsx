@@ -104,13 +104,13 @@ export function BarcodeScanner({ open, onClose, onDetect }: {
       <h3 style={{ color: 'white', margin: 0, marginBottom: 12 }}>Escanea código QR / barras</h3>
 
       {error && (
-        <div style={{ background: '#ef4444', color: 'white', padding: 12, borderRadius: 8, maxWidth: 400, textAlign: 'center', fontSize: '0.85rem' }}>
+        <div style={{ background: '#B3261E', color: 'white', padding: 12, borderRadius: 8, maxWidth: 400, textAlign: 'center', fontSize: '0.85rem' }}>
           {error}
         </div>
       )}
 
       {supported === false && (
-        <div style={{ background: '#f59e0b', color: '#1a1a1a', padding: 12, borderRadius: 8, maxWidth: 400, textAlign: 'center', fontSize: '0.82rem', marginBottom: 12 }}>
+        <div style={{ background: '#EC9B09', color: '#1a1a1a', padding: 12, borderRadius: 8, maxWidth: 400, textAlign: 'center', fontSize: '0.82rem', marginBottom: 12 }}>
           Tu navegador no soporta lectura automática. Ve la cámara, copia el código manualmente.
         </div>
       )}
@@ -121,7 +121,7 @@ export function BarcodeScanner({ open, onClose, onDetect }: {
         <div style={{
           position: 'absolute',
           top: '20%', left: '15%', right: '15%', bottom: '20%',
-          border: '3px solid rgba(7, 197, 168, 0.8)',
+          border: '3px solid rgba(15, 148, 160, 0.8)',
           borderRadius: 12,
           boxShadow: '0 0 0 200vmax rgba(0,0,0,0.35)',
         }} />
@@ -132,7 +132,7 @@ export function BarcodeScanner({ open, onClose, onDetect }: {
       </p>
 
       {scanning && supported && (
-        <div style={{ color: 'rgba(7,197,168,1)', fontSize: '0.8rem', marginTop: 6 }}>● Escaneando...</div>
+        <div style={{ color: 'rgba(15,148,160,1)', fontSize: '0.8rem', marginTop: 6 }}>● Escaneando...</div>
       )}
     </div>
   );

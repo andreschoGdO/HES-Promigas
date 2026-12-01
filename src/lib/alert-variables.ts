@@ -17,12 +17,12 @@ export interface AlertVariableMeta {
 }
 
 export const ALERT_CATEGORIES: Record<AlertCategory, { label: string; color: string; icon: string }> = {
-  solar:           { label: 'Solar / Producción', color: '#f59e0b', icon: '☀️' },
-  reactiva:        { label: 'Reactiva / CREG',    color: '#3b82f6', icon: '⚡' },
-  demanda:         { label: 'Demanda eléctrica', color: '#8b5cf6', icon: '🔌' },
-  bateria:         { label: 'Batería',           color: '#10b981', icon: '🔋' },
-  alarma_inversor: { label: 'Alarmas inversor', color: '#ef4444', icon: '⚠️' },
-  conexion:        { label: 'Conexión / Estado', color: '#64748b', icon: '📡' },
+  solar:           { label: 'Solar / Producción', color: '#EC9B09', icon: '☀️' },
+  reactiva:        { label: 'Reactiva / CREG',    color: '#748FFA', icon: '⚡' },
+  demanda:         { label: 'Demanda eléctrica', color: '#3507DC', icon: '🔌' },
+  bateria:         { label: 'Batería',           color: '#004526', icon: '🔋' },
+  alarma_inversor: { label: 'Alarmas inversor', color: '#B3261E', icon: '⚠️' },
+  conexion:        { label: 'Conexión / Estado', color: '#5F5E58', icon: '📡' },
 };
 
 export const ALERT_VARIABLES: AlertVariableMeta[] = [

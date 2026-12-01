@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useMemo, useRef, useCallback, memo } from 'react';
 import { createBrowserClient } from '@supabase/ssr';
-import { ClipboardCheck, Plus, Camera, Save, Trash2, ChevronRight, ChevronDown, FileDown, ArrowLeft, X, MapPin, FileText, History, AlertOctagon, Settings2, Wrench, Pencil, ImagePlus, Check, ExternalLink, PackageCheck, Eraser, NotebookPen, ShieldCheck, FileCheck2 } from 'lucide-react';
+import { ClipboardCheck, Hammer, Plus, Camera, Save, Trash2, ChevronRight, ChevronDown, FileDown, ArrowLeft, X, MapPin, FileText, History, AlertOctagon, Settings2, Wrench, Pencil, ImagePlus, Check, ExternalLink, PackageCheck, Eraser, NotebookPen, ShieldCheck, FileCheck2 } from 'lucide-react';
 import { VISIT_SCHEMAS, findSchema, parseSignatureValue, type VisitType, type VisitTypeSchema, type VisitField, type SignatureValue } from '@/lib/visit-schemas';
 import { generateVisitPDF, type VisitPDFData, type VisitPhoto } from '@/lib/visit-pdf';
 import ConstructionLog from '@/components/ConstructionLog';
@@ -15,6 +15,7 @@ const VISIT_ICONS: Record<VisitType, typeof FileText> = {
   normalizacion: Settings2,
   abastecimiento: PackageCheck,
   comisionamiento: FileCheck2,
+  om: Hammer,
 };
 
 type Tab = VisitType | 'historial' | 'bitacora';
@@ -70,7 +71,7 @@ export default function VisitasPage() {
       {/* HEADER */}
       <div style={{ marginBottom: 22 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <ClipboardCheck size={24} style={{ color: 'var(--accent)' }} />
+          <ClipboardCheck size={24} style={{ color: 'var(--accent-text)' }} />
           <h1 style={{ margin: 0 }}>Visitas en Campo</h1>
         </div>
         <p style={{ color: 'var(--text-secondary)', marginTop: 4, fontSize: '0.88rem' }}>
@@ -95,7 +96,7 @@ export default function VisitasPage() {
         <button
           onClick={() => { setTab('bitacora'); setActiveVisitId(null); }}
           className={`chip ${tab === 'bitacora' ? 'active' : ''}`}
-          style={{ fontSize: '0.85rem', padding: '10px 14px', borderLeft: '4px solid #3b82f6', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          style={{ fontSize: '0.85rem', padding: '10px 14px', borderLeft: '4px solid #748FFA', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
           <NotebookPen size={14} /> Bitácora
         </button>
         <button
@@ -385,17 +386,17 @@ function HistorialTable({ onOpen }: { onOpen: (id: string) => void }) {
                     const schema = findSchema(it.visit_type)!;
                     const Icon = VISIT_ICONS[it.visit_type];
                     const shortId = it.id.slice(0, 8).toUpperCase();
-                    const statusColor = it.status === 'completed' ? '#10b981' : it.status === 'cancelled' ? '#94a3b8' : '#f59e0b';
+                    const statusColor = it.status === 'completed' ? '#004526' : it.status === 'cancelled' ? '#86857E' : '#EC9B09';
                     const statusLabel = it.status === 'completed' ? 'Completada' : it.status === 'cancelled' ? 'Cancelada' : 'Borrador';
                     return (
                       <tr key={it.id} style={{ borderLeft: `3px solid ${schema.color}` }}>
-                        <td style={{ fontFamily: 'ui-monospace, monospace', fontSize: '0.72rem', color: 'var(--text-muted)' }}>{shortId}</td>
+                        <td style={{ fontFamily: 'var(--fuente-mono)', fontSize: '0.72rem', color: 'var(--text-muted)' }}>{shortId}</td>
                         <td>
                           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.8rem' }}>
                             <Icon size={14} style={{ color: schema.color }} /> {schema.shortLabel}
                           </span>
                         </td>
-                        <td style={{ fontFamily: 'ui-monospace, monospace', fontSize: '0.78rem' }}>{it.visit_date}</td>
+                        <td style={{ fontFamily: 'var(--fuente-mono)', fontSize: '0.78rem' }}>{it.visit_date}</td>
                         <td><strong>{it.casa ?? <em style={{ color: 'var(--text-muted)' }}>sin casa</em>}</strong></td>
                         <td style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>{it.technician_name ?? '—'}</td>
                         <td>
@@ -407,11 +408,11 @@ function HistorialTable({ onOpen }: { onOpen: (id: string) => void }) {
                             <FileDown size={16} />
                           </button>
                           <button onClick={() => onOpen(it.id)} title="Ver / Editar"
-                            style={{ padding: 6, background: 'transparent', border: 'none', color: 'var(--accent)', cursor: 'pointer', borderRadius: 4 }}>
+                            style={{ padding: 6, background: 'transparent', border: 'none', color: 'var(--accent-text)', cursor: 'pointer', borderRadius: 4 }}>
                             <Pencil size={16} />
                           </button>
                           <button onClick={(e) => { e.stopPropagation(); handleDelete(it); }} title="Eliminar"
-                            style={{ padding: 6, background: 'transparent', border: 'none', color: '#ef4444', cursor: 'pointer', borderRadius: 4 }}>
+                            style={{ padding: 6, background: 'transparent', border: 'none', color: '#B3261E', cursor: 'pointer', borderRadius: 4 }}>
                             <Trash2 size={16} />
                           </button>
                         </td>
@@ -445,7 +446,7 @@ function HistorialTable({ onOpen }: { onOpen: (id: string) => void }) {
 function VisitCard({ item, onClick }: { item: VisitListItem; onClick: () => void }) {
   const schema = findSchema(item.visit_type)!;
   const Icon = VISIT_ICONS[item.visit_type];
-  const statusColor = item.status === 'completed' ? '#10b981' : item.status === 'cancelled' ? '#94a3b8' : '#f59e0b';
+  const statusColor = item.status === 'completed' ? '#004526' : item.status === 'cancelled' ? '#86857E' : '#EC9B09';
   const statusLabel = item.status === 'completed' ? 'Completada' : item.status === 'cancelled' ? 'Cancelada' : 'Borrador';
   return (
     <button onClick={onClick} className="glass-panel"
@@ -459,7 +460,7 @@ function VisitCard({ item, onClick }: { item: VisitListItem; onClick: () => void
         <div style={{ marginTop: 4, fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
           {item.casa ?? <em style={{ color: 'var(--text-muted)' }}>(sin casa)</em>}{item.technician_name && <> · {item.technician_name}</>}
         </div>
-        <div style={{ marginTop: 4, fontSize: '0.7rem', color: 'var(--text-muted)', fontFamily: 'ui-monospace, monospace' }}>
+        <div style={{ marginTop: 4, fontSize: '0.7rem', color: 'var(--text-muted)', fontFamily: 'var(--fuente-mono)' }}>
           {item.visit_date} · ID {item.id.slice(0, 8).toUpperCase()}
         </div>
       </div>
@@ -739,7 +740,7 @@ function VisitForm({ visitId, schema: schemaProp, userEmail, onBack, loadOnMount
 
   const toggleSection = (title: string) => setOpenSections((s) => ({ ...s, [title]: !s[title] }));
 
-  const statusColor = visit.status === 'completed' ? '#10b981' : '#f59e0b';
+  const statusColor = visit.status === 'completed' ? '#004526' : '#EC9B09';
   const statusLabel = visit.status === 'completed' ? 'Completada' : 'Borrador';
 
   // Campos de identificación de la visita (Casa, técnico, contratista, fecha,
@@ -857,7 +858,7 @@ function VisitForm({ visitId, schema: schemaProp, userEmail, onBack, loadOnMount
           <div style={{ flex: 1, minWidth: 0 }}>
             <h2 style={{ margin: 0, fontSize: '1.05rem' }}>{schema.label}</h2>
             <div style={{ marginTop: 4, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-              <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontFamily: 'ui-monospace, monospace' }}>ID {visit.id.slice(0, 8).toUpperCase()}</span>
+              <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontFamily: 'var(--fuente-mono)' }}>ID {visit.id.slice(0, 8).toUpperCase()}</span>
               <span style={{ fontSize: '0.72rem', padding: '2px 8px', borderRadius: 10, background: statusColor + '20', color: statusColor, fontWeight: 700 }}>{statusLabel}</span>
             </div>
           </div>
@@ -927,10 +928,10 @@ function VisitForm({ visitId, schema: schemaProp, userEmail, onBack, loadOnMount
           const expected = schema.photoCategories.filter((c) => c !== 'Otro');
           const coveredCount = expected.filter((c) => covered.has(c)).length;
           return (
-            <div style={{ marginBottom: 14, padding: 12, background: 'var(--bg-elevated)', borderRadius: 8, borderLeft: `3px solid ${coveredCount === expected.length ? '#10b981' : '#f59e0b'}` }}>
+            <div style={{ marginBottom: 14, padding: 12, background: 'var(--bg-elevated)', borderRadius: 8, borderLeft: `3px solid ${coveredCount === expected.length ? '#004526' : '#EC9B09'}` }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 8, gap: 8, flexWrap: 'wrap' }}>
                 <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-primary)' }}>Categorías esperadas</div>
-                <div style={{ fontSize: '0.74rem', color: coveredCount === expected.length ? '#10b981' : '#f59e0b', fontWeight: 600 }}>
+                <div style={{ fontSize: '0.74rem', color: coveredCount === expected.length ? '#004526' : '#EC9B09', fontWeight: 600 }}>
                   {coveredCount} de {expected.length} cubiertas
                 </div>
               </div>
@@ -945,9 +946,9 @@ function VisitForm({ visitId, schema: schemaProp, userEmail, onBack, loadOnMount
                         borderRadius: 12,
                         fontSize: '0.72rem',
                         fontWeight: 500,
-                        border: '1px solid ' + (photoCategory === cat ? '#07c5a8' : has ? '#10b98140' : 'var(--border)'),
-                        background: photoCategory === cat ? '#07c5a820' : has ? '#10b98115' : 'var(--bg-surface)',
-                        color: has ? '#10b981' : 'var(--text-secondary)',
+                        border: '1px solid ' + (photoCategory === cat ? '#0F94A0' : has ? '#00452640' : 'var(--border)'),
+                        background: photoCategory === cat ? '#0F94A020' : has ? '#00452615' : 'var(--bg-surface)',
+                        color: has ? '#004526' : 'var(--text-secondary)',
                         cursor: 'pointer',
                       }}>
                       {has && <Check size={11} />} {cat}
@@ -1028,7 +1029,7 @@ function VisitForm({ visitId, schema: schemaProp, userEmail, onBack, loadOnMount
             </button>
           )}
         </div>
-        <button onClick={deleteVisit} style={{ marginTop: 10, width: '100%', background: 'transparent', color: '#ef4444', border: '1px solid #ef444440', borderRadius: 8, padding: 10, cursor: 'pointer', fontSize: '0.85rem' }}>
+        <button onClick={deleteVisit} style={{ marginTop: 10, width: '100%', background: 'transparent', color: '#B3261E', border: '1px solid #B3261E40', borderRadius: 8, padding: 10, cursor: 'pointer', fontSize: '0.85rem' }}>
           <Trash2 size={14} style={{ verticalAlign: 'middle', marginRight: 4 }} /> Eliminar acta
         </button>
       </div>
@@ -1095,7 +1096,7 @@ function FieldWrapper({ label, required, unit, fullWidth, help, children }: {
   return (
     <div style={{ gridColumn: fullWidth ? '1 / -1' : 'auto', display: 'flex', flexDirection: 'column' }}>
       <label className="input-label" style={{ fontSize: '0.78rem', fontWeight: 600, marginBottom: 6 }}>
-        {label}{required && <span style={{ color: '#ef4444', marginLeft: 3 }}>*</span>}
+        {label}{required && <span style={{ color: '#B3261E', marginLeft: 3 }}>*</span>}
         {unit && <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}> ({unit})</span>}
       </label>
       {help && <p style={{ fontSize: '0.7rem', color: 'var(--text-muted)', margin: '0 0 6px', lineHeight: 1.4 }}>{help}</p>}
@@ -1156,7 +1157,7 @@ function SignaturePad({ value, onChange, nombre, nameFieldLabel }: { value: unkn
     ctx.lineWidth = 3;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    ctx.strokeStyle = '#0f172a';
+    ctx.strokeStyle = '#152C2E';
     const { x, y } = pos(e);
     ctx.beginPath();
     ctx.moveTo(x, y);
@@ -1229,8 +1230,8 @@ function SignaturePad({ value, onChange, nombre, nameFieldLabel }: { value: unkn
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
         <img src={png} alt="Firma" style={{ width: '100%', maxWidth: SIG_W, background: '#fff', border: '1px solid var(--border-strong)', borderRadius: 8 }} />
         {cert ? (
-          <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start', background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.3)', borderRadius: 8, padding: '8px 10px' }}>
-            <ShieldCheck size={16} style={{ color: '#10b981', flexShrink: 0, marginTop: 1 }} />
+          <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start', background: 'rgba(0,69,38,0.08)', border: '1px solid rgba(0,69,38,0.3)', borderRadius: 8, padding: '8px 10px' }}>
+            <ShieldCheck size={16} style={{ color: '#004526', flexShrink: 0, marginTop: 1 }} />
             <div style={{ fontSize: '0.72rem', lineHeight: 1.5 }}>
               <div style={{ fontWeight: 700 }}>Firma certificada</div>
               <div>{nombre || '—'}</div>
@@ -1274,7 +1275,7 @@ function SignaturePad({ value, onChange, nombre, nameFieldLabel }: { value: unkn
         onPointerCancel={end}
         style={{ width: '100%', aspectRatio: `${SIG_W} / ${SIG_H}`, touchAction: 'none', cursor: 'crosshair', background: '#fff', border: '1px dashed var(--border-strong)', borderRadius: 8 }}
       />
-      {certifyError && <span style={{ fontSize: '0.72rem', color: '#ef4444' }}>{certifyError}</span>}
+      {certifyError && <span style={{ fontSize: '0.72rem', color: '#B3261E' }}>{certifyError}</span>}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, fontSize: '0.72rem', color: 'var(--text-muted)', flexWrap: 'wrap' }}>
         <span>{hasInk ? 'Firma lista — presiona Certificar' : 'Firma aquí con el dedo o el mouse'}</span>
         <div style={{ display: 'flex', gap: 6 }}>
@@ -1342,7 +1343,7 @@ function FieldInput({ field, value, onChange, formData }: {
                 onChange(next);
               }}
               placeholder="Serial…"
-              style={{ flex: 1, minHeight: 40, fontFamily: 'ui-monospace, monospace', fontSize: '0.82rem' }}
+              style={{ flex: 1, minHeight: 40, fontFamily: 'var(--fuente-mono)', fontSize: '0.82rem' }}
             />
           </div>
         ))}

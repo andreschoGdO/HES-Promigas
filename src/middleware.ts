@@ -36,6 +36,9 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith('/api/') ||
     pathname === '/favicon.ico' ||
     pathname === '/icon.svg' ||
+    // Fuentes y logos de los PDF de actas: los pide el navegador al generar
+    // el documento. Son archivos públicos (fuentes de licencia abierta).
+    pathname.startsWith('/pdf/') ||
     pathname.endsWith('.svg') ||
     pathname.endsWith('.png')
   ) {

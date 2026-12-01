@@ -123,7 +123,7 @@ function LogListView({ onOpen, userEmail }: { onOpen: (id: string) => void; user
 
   return (
     <>
-      <div className="glass-panel" style={{ padding: 22, borderLeft: '4px solid #3b82f6' }}>
+      <div className="glass-panel" style={{ padding: 22, borderLeft: '4px solid #748FFA' }}>
         <h2 style={{ margin: 0, fontSize: '1.15rem', display: 'flex', alignItems: 'center', gap: 8 }}>
           <NotebookPen size={20} /> Bitácora de Construcción
         </h2>
@@ -178,8 +178,8 @@ function LogListView({ onOpen, userEmail }: { onOpen: (id: string) => void; user
               </div>
               <span style={{
                 fontSize: '0.72rem', padding: '3px 10px', borderRadius: 10, fontWeight: 700, flexShrink: 0,
-                background: log.status === 'abierta' ? '#10b98120' : '#64748b20',
-                color: log.status === 'abierta' ? '#10b981' : '#64748b',
+                background: log.status === 'abierta' ? '#00452620' : '#5F5E5820',
+                color: log.status === 'abierta' ? '#004526' : '#5F5E58',
                 display: 'inline-flex', alignItems: 'center', gap: 4,
               }}>
                 {log.status === 'abierta' ? <Unlock size={11} /> : <Lock size={11} />}
@@ -250,17 +250,17 @@ function LogDetailView({ logId, userEmail, onBack }: { logId: string; userEmail:
         <ArrowLeft size={14} /> Volver al listado
       </button>
 
-      <div className="glass-panel" style={{ padding: 16, borderLeft: '4px solid #3b82f6', marginBottom: 14 }}>
+      <div className="glass-panel" style={{ padding: 16, borderLeft: '4px solid #748FFA', marginBottom: 14 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-          <NotebookPen size={28} style={{ color: '#3b82f6', flexShrink: 0 }} />
+          <NotebookPen size={28} style={{ color: '#748FFA', flexShrink: 0 }} />
           <div style={{ flex: 1, minWidth: 0 }}>
             <h2 style={{ margin: 0, fontSize: '1.05rem' }}>{log.casa}</h2>
             <div style={{ marginTop: 4, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
               {log.contratista && <span>{log.contratista}</span>}
               <span style={{
                 padding: '2px 8px', borderRadius: 10, fontWeight: 700,
-                background: log.status === 'abierta' ? '#10b98120' : '#64748b20',
-                color: log.status === 'abierta' ? '#10b981' : '#64748b',
+                background: log.status === 'abierta' ? '#00452620' : '#5F5E5820',
+                color: log.status === 'abierta' ? '#004526' : '#5F5E58',
               }}>
                 {log.status === 'abierta' ? 'Abierta' : 'Cerrada'}
               </span>
@@ -392,7 +392,7 @@ function EntryForm({ logId, userEmail, entry, onSaved, onCancel }: {
       <button type="button" onClick={captureGeo} className="secondary-btn" style={{ justifyContent: 'center' }}>
         <MapPin size={14} /> {lat && lng ? `${lat.toFixed(5)}, ${lng.toFixed(5)}` : 'Capturar ubicación GPS (opcional)'}
       </button>
-      {error && <span style={{ fontSize: '0.75rem', color: '#ef4444' }}>{error}</span>}
+      {error && <span style={{ fontSize: '0.75rem', color: '#B3261E' }}>{error}</span>}
       <div style={{ display: 'flex', gap: 8 }}>
         <button onClick={submit} disabled={saving} className="primary-btn" style={{ flex: 1, justifyContent: 'center' }}>
           {saving ? 'Guardando…' : isEdit ? 'Guardar cambios' : 'Guardar entrada'}
@@ -462,7 +462,7 @@ function EntryCard({ entry, logId, canEdit, onEdit, onDelete, onPhotosChange }: 
 
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: '8px 0' }}>
         {entry.etapa && (
-          <span style={{ fontSize: '0.72rem', padding: '3px 9px', borderRadius: 10, background: '#3b82f620', color: '#3b82f6', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+          <span style={{ fontSize: '0.72rem', padding: '3px 9px', borderRadius: 10, background: '#748FFA20', color: '#748FFA', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
             <Layers size={11} /> {entry.etapa}
           </span>
         )}

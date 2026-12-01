@@ -740,10 +740,10 @@ const PRESETS: IntervalPreset[] = [
   { label: '1 hora', ms: 60 * 60 * 1000 },
   { label: '1 día', ms: 24 * 60 * 60 * 1000 },
 ];
-const COLORS = ['#07c5a8', '#3b82f6', '#f59e0b', '#ef4444', '#8b5cf6', '#10b981', '#ec4899', '#0ea5e9'];
+const COLORS = ['#0F94A0', '#748FFA', '#EC9B09', '#B3261E', '#3507DC', '#004526', '#AE672B', '#2E5B66'];
 
-const ONLINE_COLOR = '#22c55e';
-const OFFLINE_COLOR = '#cbd5e1';
+const ONLINE_COLOR = '#004526';
+const OFFLINE_COLOR = '#E2E2DE';
 
 interface Slice { label: string; value: number; color: string; }
 
@@ -799,16 +799,16 @@ function classifyVariable(v: VariableMeta): { equipos: DictEquipo[]; marca: Dict
 }
 
 const EQUIPO_META: Record<DictEquipo, { label: string; color: string }> = {
-  medidor:   { label: 'Medidor',   color: '#3b82f6' },
-  inversor:  { label: 'Inversor',  color: '#8b5cf6' },
-  bateria:   { label: 'Batería',   color: '#10b981' },
-  casa:      { label: 'Casa (agregado)', color: '#f59e0b' },
-  atributo:  { label: 'Atributo',  color: '#64748b' },
+  medidor:   { label: 'Medidor',   color: '#748FFA' },
+  inversor:  { label: 'Inversor',  color: '#3507DC' },
+  bateria:   { label: 'Batería',   color: '#004526' },
+  casa:      { label: 'Casa (agregado)', color: '#EC9B09' },
+  atributo:  { label: 'Atributo',  color: '#5F5E58' },
 };
 const MARCA_META: Record<DictMarca, { label: string; color: string }> = {
-  Livoltek: { label: 'Livoltek', color: '#0ea5e9' },
-  DEYE:     { label: 'DEYE',     color: '#ec4899' },
-  ambas:    { label: 'Genérica', color: '#94a3b8' },
+  Livoltek: { label: 'Livoltek', color: '#2E5B66' },
+  DEYE:     { label: 'DEYE',     color: '#AE672B' },
+  ambas:    { label: 'Genérica', color: '#86857E' },
 };
 
 function VariablesDictionary({ keys: _keys, title = 'Diccionario de variables' }: { keys?: string[]; title?: string }) {
@@ -850,7 +850,7 @@ function VariablesDictionary({ keys: _keys, title = 'Diccionario de variables' }
         style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 18px', border: 'none', background: 'transparent', cursor: 'pointer', color: 'var(--text-primary)' }}
       >
         <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.9rem', fontWeight: 600 }}>
-          <BookOpen size={16} style={{ color: 'var(--accent)' }} />
+          <BookOpen size={16} style={{ color: 'var(--accent-text)' }} />
           {title} <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>({annotated.length} variables)</span>
         </span>
         {open ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
@@ -929,7 +929,7 @@ function VariablesDictionary({ keys: _keys, title = 'Diccionario de variables' }
                       </span>
                     </td>
                     <td style={{ padding: '6px 14px', fontWeight: 600 }}>{v.label}</td>
-                    <td style={{ padding: '6px 14px', fontFamily: 'ui-monospace, monospace', fontSize: '0.72rem', color: 'var(--accent)' }}>{v.key}</td>
+                    <td style={{ padding: '6px 14px', fontFamily: 'var(--fuente-mono)', fontSize: '0.72rem', color: 'var(--accent-text)' }}>{v.key}</td>
                     <td style={{ padding: '6px 14px', color: 'var(--text-secondary)' }}>{v.unit || '—'}</td>
                     <td style={{ padding: '6px 14px', color: 'var(--text-secondary)', textTransform: 'capitalize' }}>{v.category}</td>
                     <td style={{ padding: '6px 14px', color: 'var(--text-secondary)', fontSize: '0.74rem', maxWidth: 480, whiteSpace: 'pre-wrap' }}>{v.description}</td>
@@ -1021,12 +1021,12 @@ const inverterBrand = (d: { type?: string | null; name?: string | null; marca?: 
 };
 
 const BRAND_COLORS: Record<string, string> = {
-  Livoltek: '#07c5a8',
-  DEYE: '#3b82f6',
-  Huawei: '#ef4444',
-  Sungrow: '#f59e0b',
-  Growatt: '#8b5cf6',
-  Otra: '#94a3b8',
+  Livoltek: '#0F94A0',
+  DEYE: '#748FFA',
+  Huawei: '#B3261E',
+  Sungrow: '#EC9B09',
+  Growatt: '#3507DC',
+  Otra: '#86857E',
 };
 
 export default function DashboardPage() {
@@ -1057,9 +1057,9 @@ export default function DashboardPage() {
       else otros++;
     }
     const out: Slice[] = [];
-    if (solar > 0) out.push({ label: 'Solar', value: solar, color: '#f59e0b' });
-    if (red > 0)   out.push({ label: 'Red',   value: red,   color: '#3b82f6' });
-    if (otros > 0) out.push({ label: 'Otros', value: otros, color: '#94a3b8' });
+    if (solar > 0) out.push({ label: 'Solar', value: solar, color: '#EC9B09' });
+    if (red > 0)   out.push({ label: 'Red',   value: red,   color: '#748FFA' });
+    if (otros > 0) out.push({ label: 'Otros', value: otros, color: '#86857E' });
     return out;
   }, [devices]);
 
@@ -1069,7 +1069,7 @@ export default function DashboardPage() {
     for (const d of devices) {
       if (classifyDevice(d) === 'inverter') total++;
     }
-    return total > 0 ? [{ label: 'Inversores', value: total, color: '#07c5a8' }] : [];
+    return total > 0 ? [{ label: 'Inversores', value: total, color: '#0F94A0' }] : [];
   }, [devices]);
 
   // Módems: En Línea / Sin Conexión via is_active
@@ -1092,9 +1092,9 @@ export default function DashboardPage() {
   }, []);
 
   const TAB_META: Record<Tab, { label: string; color: string; Icon: typeof BarChart3; description: string }> = {
-    cierres:  { label: 'Vista Granular',         color: '#07c5a8', Icon: Activity,       description: 'Series de tiempo de Metrum por dispositivo. Multi-select de casas, zoom interactivo y tabla diaria/puntos.' },
-    nar:      { label: 'NAR',                    color: '#ef4444', Icon: Bell,            description: 'Notificaciones, Alertas y Recomendaciones de la flota. Incluye análisis de Reactiva CREG.' },
-    equipos:  { label: 'Gestión de Equipos',      color: '#f59e0b', Icon: Sliders,         description: 'Control manual de inversores del portafolio: cos φ, Q reactiva, límite de P activa y modo de trabajo. El envío real depende del adapter del fabricante (Deye Cloud, Livoltek). Si no hay credenciales, el comando queda en auditoría con status mocked.' },
+    cierres:  { label: 'Vista Granular',         color: '#0F94A0', Icon: Activity,       description: 'Series de tiempo de Metrum por dispositivo. Multi-select de casas, zoom interactivo y tabla diaria/puntos.' },
+    nar:      { label: 'NAR',                    color: '#B3261E', Icon: Bell,            description: 'Notificaciones, Alertas y Recomendaciones de la flota. Incluye análisis de Reactiva CREG.' },
+    equipos:  { label: 'Gestión de Equipos',      color: '#EC9B09', Icon: Sliders,         description: 'Control manual de inversores del portafolio: cos φ, Q reactiva, límite de P activa y modo de trabajo. El envío real depende del adapter del fabricante (Deye Cloud, Livoltek). Si no hay credenciales, el comando queda en auditoría con status mocked.' },
   };
   const meta = TAB_META[tab];
 
@@ -1107,12 +1107,12 @@ export default function DashboardPage() {
       {/* HEADER */}
       <div style={{ marginBottom: 22 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <BarChart3 size={24} style={{ color: 'var(--accent)' }} />
+          <BarChart3 size={24} style={{ color: 'var(--accent-text)' }} />
           <h1 style={{ margin: 0 }}>Dashboard</h1>
         </div>
         <p style={{ color: 'var(--text-secondary)', marginTop: 4, fontSize: '0.88rem' }}>
           Operación diaria del portafolio de 28 instalaciones solares. {totalDevices} dispositivos sincronizados desde Metrum
-          {gatewayTotal > 0 && <> · <strong style={{ color: '#10b981' }}>{gatewayOnline}/{gatewayTotal}</strong> módems en línea</>}.
+          {gatewayTotal > 0 && <> · <strong style={{ color: '#004526' }}>{gatewayOnline}/{gatewayTotal}</strong> módems en línea</>}.
         </p>
       </div>
 
@@ -2305,7 +2305,7 @@ function CierresGranularTab({ devices }: { devices: DeviceOption[] }) {
                         {devKeys.length > 0 && (
                           <div style={{ display: 'flex', gap: 8 }}>
                             <button onClick={() => setSelectedKeysByDevice((p) => ({ ...p, [dev.id]: new Set(devKeys) }))}
-                              style={{ background: 'transparent', border: 'none', color: 'var(--accent)', fontSize: '0.72rem', cursor: 'pointer', textDecoration: 'underline' }}>
+                              style={{ background: 'transparent', border: 'none', color: 'var(--accent-text)', fontSize: '0.72rem', cursor: 'pointer', textDecoration: 'underline' }}>
                               Todas
                             </button>
                             <button onClick={() => setSelectedKeysByDevice((p) => ({ ...p, [dev.id]: new Set() }))}
@@ -2330,7 +2330,7 @@ function CierresGranularTab({ devices }: { devices: DeviceOption[] }) {
                                 style={{
                                   fontSize: '0.72rem',
                                   fontStyle: derived ? 'italic' : undefined,
-                                  borderLeft: derived ? '3px solid #f59e0b' : undefined,
+                                  borderLeft: derived ? '3px solid #EC9B09' : undefined,
                                 }}>
                                 {derived ? `ƒ ${k}` : k}
                               </button>
@@ -2350,7 +2350,7 @@ function CierresGranularTab({ devices }: { devices: DeviceOption[] }) {
             {!granLoading && Object.keys(granData).length > 0 && (
               <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginBottom: 8 }}>
                 {chartData.length === 0 ? (
-                  <span style={{ color: '#ef4444' }}>
+                  <span style={{ color: '#B3261E' }}>
                     ⚠ Se recibió respuesta de Metrum pero los datos no se pudieron interpretar (0 puntos en el chart). Revisa la consola del navegador (F12).
                   </span>
                 ) : (
@@ -2365,7 +2365,7 @@ function CierresGranularTab({ devices }: { devices: DeviceOption[] }) {
                 ahora viene de los valores PRE-CALCULADOS de NAR (un valor por día
                 escalonado). Coincide al 100% con el ranking NAR. */}
             {chartData.length > 0 && Object.values(selectedKeysByDevice).some((s) => Array.from(s).some((k) => k.startsWith('curtailment_kwh_'))) && (
-              <div style={{ background: 'rgba(16,185,129,0.08)', border: '1px solid #10b981', borderRadius: 8, padding: '8px 14px', marginTop: 10, fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+              <div style={{ background: 'rgba(0,69,38,0.08)', border: '1px solid #004526', borderRadius: 8, padding: '8px 14px', marginTop: 10, fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
                 ℹ️ <strong>curtailment_kwh</strong> usa los daily totales de NAR (mismo número que ves en el ranking). La curva sube en escalones porque NAR persiste 1 valor por día.
               </div>
             )}
@@ -2417,7 +2417,7 @@ function CierresGranularTab({ devices }: { devices: DeviceOption[] }) {
                           {!isFirst && (
                             <button onClick={() => removeChart(cfg.id)}
                               title="Eliminar gráfica"
-                              style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: '#ef4444', fontSize: '1rem', padding: '0 6px' }}>
+                              style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: '#B3261E', fontSize: '1rem', padding: '0 6px' }}>
                               ×
                             </button>
                           )}
@@ -2501,7 +2501,7 @@ function CierresGranularTab({ devices }: { devices: DeviceOption[] }) {
                                     strokeWidth={2} connectNulls isAnimationActive={false} />
                                 );
                               })}
-                              <Brush dataKey="ts" height={28} stroke="#07c5a8" fill="rgba(7,197,168,0.08)"
+                              <Brush dataKey="ts" height={28} stroke="#0F94A0" fill="rgba(15,148,160,0.08)"
                                 travellerWidth={10}
                                 tickFormatter={(v) => new Date(v).toLocaleDateString('es-CO', { month: 'short', day: '2-digit' })} />
                             </LineChart>
@@ -2575,13 +2575,13 @@ function CierresGranularTab({ devices }: { devices: DeviceOption[] }) {
                         <tbody>
                           {dailyData.map((d) => (
                             <tr key={d.dia}>
-                              <td style={{ fontFamily: 'ui-monospace, monospace', fontWeight: 600 }}>{d.dia}</td>
+                              <td style={{ fontFamily: 'var(--fuente-mono)', fontWeight: 600 }}>{d.dia}</td>
                               {seriesKeys.map((s) => {
                                 const cnt = d.count[s.key] ?? 0;
                                 const avg = cnt > 0 ? d.sum[s.key] / cnt : null;
                                 const fmt = (n: number | null) => n === null ? '—' : n.toLocaleString('es-CO', { maximumFractionDigits: 2 });
                                 return (
-                                  <td key={s.key} style={{ textAlign: 'right', fontFamily: 'ui-monospace, monospace', fontWeight: 600, borderLeft: '1px solid var(--border)' }}>
+                                  <td key={s.key} style={{ textAlign: 'right', fontFamily: 'var(--fuente-mono)', fontWeight: 600, borderLeft: '1px solid var(--border)' }}>
                                     {fmt(avg)}
                                   </td>
                                 );
@@ -2611,11 +2611,11 @@ function CierresGranularTab({ devices }: { devices: DeviceOption[] }) {
                             const r = row as Record<string, number | null>;
                             return (
                               <tr key={r.ts as number}>
-                                <td style={{ fontFamily: 'ui-monospace, monospace', fontSize: '0.74rem' }}>
+                                <td style={{ fontFamily: 'var(--fuente-mono)', fontSize: '0.74rem' }}>
                                   {new Date(r.ts as number).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' })}
                                 </td>
                                 {seriesKeys.map((s) => (
-                                  <td key={s.key} style={{ textAlign: 'right', fontFamily: 'ui-monospace, monospace' }}>
+                                  <td key={s.key} style={{ textAlign: 'right', fontFamily: 'var(--fuente-mono)' }}>
                                     {r[s.key] === null || r[s.key] === undefined ? '—' : Number(r[s.key]).toLocaleString('es-CO', { maximumFractionDigits: 3 })}
                                   </td>
                                 ))}
@@ -2721,11 +2721,11 @@ const COLS: Col[] = [
 
 const GROUP_COLORS: Record<string, string> = {
   'Identificación': 'var(--bg-elevated)',
-  'Meter Solar':    'rgba(245, 158, 11, 0.08)',
-  'Meter Red':      'rgba(59, 130, 246, 0.08)',
-  'Inverter':       'rgba(7, 197, 168, 0.08)',
-  'Battery':        'rgba(139, 92, 246, 0.08)',
-  'Derivadas':      'rgba(16, 185, 129, 0.08)',
+  'Meter Solar':    'rgba(236, 155, 9, 0.08)',
+  'Meter Red':      'rgba(116, 143, 250, 0.08)',
+  'Inverter':       'rgba(15, 148, 160, 0.08)',
+  'Battery':        'rgba(53, 7, 220, 0.08)',
+  'Derivadas':      'rgba(0, 69, 38, 0.08)',
 };
 
 const fmtCell = (v: unknown, format?: Col['format']): string => {
@@ -2742,7 +2742,7 @@ const fmtCell = (v: unknown, format?: Col['format']): string => {
 // Variables numéricas del daily_consumption para graficar (excluye txt/bool)
 const NUMERIC_COLS = COLS.filter((c) => c.format !== 'txt' && c.format !== 'bool');
 
-const SERIES_COLORS = ['#07c5a8', '#3b82f6', '#f59e0b', '#ef4444', '#8b5cf6', '#10b981', '#ec4899', '#0ea5e9', '#a855f7', '#14b8a6'];
+const SERIES_COLORS = ['#0F94A0', '#748FFA', '#EC9B09', '#B3261E', '#3507DC', '#004526', '#AE672B', '#2E5B66', '#D7ADEF', '#4DB8B3'];
 
 function ConsumosTab() {
   const [subTab, setSubTab] = useState<'tabla' | 'graficas'>('tabla');
@@ -2969,7 +2969,7 @@ function ConsumosTab() {
                         <td style={{ position: 'sticky', left: 0, zIndex: 10, background: 'var(--bg-surface)', fontWeight: 600, borderRight: '2px solid var(--border)', borderBottom: '1px solid var(--border)', padding: '6px 10px', minWidth: 120 }}>
                           {r.client_houses?.casa ?? '—'}
                         </td>
-                        <td style={{ background: 'var(--bg-surface)', fontFamily: 'ui-monospace, monospace', fontSize: '0.7rem', color: 'var(--text-muted)', borderRight: '2px solid var(--border)', borderBottom: '1px solid var(--border)', padding: '6px 10px' }}>
+                        <td style={{ background: 'var(--bg-surface)', fontFamily: 'var(--fuente-mono)', fontSize: '0.7rem', color: 'var(--text-muted)', borderRight: '2px solid var(--border)', borderBottom: '1px solid var(--border)', padding: '6px 10px' }}>
                           {r.client_houses?.cliente_id?.slice(0, 12) ?? '—'}…
                         </td>
                         {COLS.map((c, i) => (

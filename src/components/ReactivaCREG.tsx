@@ -26,7 +26,7 @@ const downloadCSV = (filename: string, headers: string[], rows: (string | number
   URL.revokeObjectURL(url);
 };
 
-const SERIES_COLORS = ['#07c5a8', '#3b82f6', '#f59e0b', '#ef4444', '#8b5cf6', '#10b981', '#ec4899', '#0ea5e9', '#a855f7', '#14b8a6'];
+const SERIES_COLORS = ['#0F94A0', '#748FFA', '#EC9B09', '#B3261E', '#3507DC', '#004526', '#AE672B', '#2E5B66', '#D7ADEF', '#4DB8B3'];
 
 /* ───── Tipos y constantes ───── */
 interface ReactivaClosure {
@@ -56,14 +56,14 @@ interface CasaMonth {
 const THRESHOLD_RATIO = 0.5;
 
 const REACTIVA_CHART_VARS: Array<{ key: string; label: string; color: string; unit: string }> = [
-  { key: 'ea_kwh',           label: 'Energía Activa Importada (kWh)', color: '#3b82f6', unit: 'kWh' },
-  { key: 'eri_kvarh',        label: 'Reactiva Inductiva ERI (kvarh)', color: '#ef4444', unit: 'kvarh' },
-  { key: 'ere_kvarh',        label: 'Reactiva Capacitiva ERE (kvarh)', color: '#8b5cf6', unit: 'kvarh' },
-  { key: 'ratio_pct',        label: 'Ratio ERI/EA (%)',                color: '#f59e0b', unit: '%' },
-  { key: 'cos_phi',          label: 'Factor de potencia (cos φ)',       color: '#10b981', unit: '' },
-  { key: 'excedente_kvarh',  label: 'Excedente reactivo (kvarh)',       color: '#ec4899', unit: 'kvarh' },
-  { key: 'cop',              label: 'Penalización estimada (COP)',      color: '#dc2626', unit: 'COP' },
-  { key: 'generacion_kwh',   label: 'Generación solar mensual (kWh)',  color: '#07c5a8', unit: 'kWh' },
+  { key: 'ea_kwh',           label: 'Energía Activa Importada (kWh)', color: '#748FFA', unit: 'kWh' },
+  { key: 'eri_kvarh',        label: 'Reactiva Inductiva ERI (kvarh)', color: '#B3261E', unit: 'kvarh' },
+  { key: 'ere_kvarh',        label: 'Reactiva Capacitiva ERE (kvarh)', color: '#3507DC', unit: 'kvarh' },
+  { key: 'ratio_pct',        label: 'Ratio ERI/EA (%)',                color: '#EC9B09', unit: '%' },
+  { key: 'cos_phi',          label: 'Factor de potencia (cos φ)',       color: '#004526', unit: '' },
+  { key: 'excedente_kvarh',  label: 'Excedente reactivo (kvarh)',       color: '#AE672B', unit: 'kvarh' },
+  { key: 'cop',              label: 'Penalización estimada (COP)',      color: '#B3261E', unit: 'COP' },
+  { key: 'generacion_kwh',   label: 'Generación solar mensual (kWh)',  color: '#0F94A0', unit: 'kWh' },
 ];
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -247,7 +247,7 @@ export function ReactivaCREG() {
         <div className="glass-panel" style={{ flex: '1 1 220px', padding: '14px 18px' }}>
           <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Casas penalizadas</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 6 }}>
-            <span style={{ width: 10, height: 10, borderRadius: '50%', background: totales.casas_penalizadas > 0 ? '#ef4444' : '#10b981' }} />
+            <span style={{ width: 10, height: 10, borderRadius: '50%', background: totales.casas_penalizadas > 0 ? '#B3261E' : '#004526' }} />
             <span style={{ fontSize: '1.7rem', fontWeight: 700 }}>{totales.casas_penalizadas}</span>
             <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>en el período</span>
           </div>
@@ -262,7 +262,7 @@ export function ReactivaCREG() {
         <div className="glass-panel" style={{ flex: '1 1 220px', padding: '14px 18px' }}>
           <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Estimación penalización</div>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginTop: 6 }}>
-            <span style={{ fontSize: '1.7rem', fontWeight: 700, color: totales.cop_total > 0 ? '#ef4444' : 'var(--text-primary)' }}>
+            <span style={{ fontSize: '1.7rem', fontWeight: 700, color: totales.cop_total > 0 ? '#B3261E' : 'var(--text-primary)' }}>
               ${totales.cop_total.toLocaleString('es-CO', { maximumFractionDigits: 0 })}
             </span>
             <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>COP</span>
@@ -272,11 +272,11 @@ export function ReactivaCREG() {
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
         <button onClick={() => setSubTab('graficas')} className={`chip ${subTab === 'graficas' ? 'active' : ''}`}
-          style={{ fontSize: '0.85rem', padding: '8px 14px', borderLeft: '4px solid #f59e0b' }}>
+          style={{ fontSize: '0.85rem', padding: '8px 14px', borderLeft: '4px solid #EC9B09' }}>
           Gráficas
         </button>
         <button onClick={() => setSubTab('tablas')} className={`chip ${subTab === 'tablas' ? 'active' : ''}`}
-          style={{ fontSize: '0.85rem', padding: '8px 14px', borderLeft: '4px solid #3b82f6' }}>
+          style={{ fontSize: '0.85rem', padding: '8px 14px', borderLeft: '4px solid #748FFA' }}>
           Tablas
         </button>
       </div>
@@ -300,8 +300,8 @@ export function ReactivaCREG() {
                     <XAxis dataKey="casa" stroke="var(--text-muted)" fontSize={10} angle={-30} textAnchor="end" height={60} interval={0} />
                     <YAxis stroke="var(--text-muted)" fontSize={11} label={{ value: 'ERI / EA (%)', angle: -90, position: 'insideLeft', style: { fontSize: 11, fill: 'var(--text-muted)' } }} />
                     <Tooltip contentStyle={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', borderRadius: 8 }} formatter={(v) => `${v}%`} />
-                    <Line type="monotone" dataKey="ratio_pct" stroke="#3b82f6" strokeWidth={2} dot={{ r: 4 }} name="Ratio %" />
-                    <Line type="monotone" dataKey={() => 50} stroke="#ef4444" strokeDasharray="5 5" strokeWidth={1.5} dot={false} name="Umbral CREG (50%)" />
+                    <Line type="monotone" dataKey="ratio_pct" stroke="#748FFA" strokeWidth={2} dot={{ r: 4 }} name="Ratio %" />
+                    <Line type="monotone" dataKey={() => 50} stroke="#B3261E" strokeDasharray="5 5" strokeWidth={1.5} dot={false} name="Umbral CREG (50%)" />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
@@ -360,13 +360,13 @@ export function ReactivaCREG() {
               ) : casaMonths.length === 0 ? (
                 <tr><td colSpan={10} style={{ textAlign: 'center', padding: 24, color: 'var(--text-muted)' }}>Sin data. Verifica el rango.</td></tr>
               ) : casaMonths.map((m) => (
-                <tr key={`${m.casa}|${m.month}`} style={{ background: m.penalizada ? 'rgba(239, 68, 68, 0.04)' : undefined }}>
-                  <td style={{ fontFamily: 'ui-monospace, monospace' }}>{m.month}</td>
+                <tr key={`${m.casa}|${m.month}`} style={{ background: m.penalizada ? 'rgba(179, 38, 30, 0.04)' : undefined }}>
+                  <td style={{ fontFamily: 'var(--fuente-mono)' }}>{m.month}</td>
                   <td style={{ fontWeight: 600 }}>{m.casa}</td>
                   <td style={{ textAlign: 'right' }}>{(m.ea_wh / 1000).toFixed(1)} kWh</td>
                   <td style={{ textAlign: 'right' }}>{(m.eri_varh / 1000).toFixed(1)} kvarh</td>
                   <td style={{ textAlign: 'right', color: 'var(--text-muted)' }}>{(m.ere_varh / 1000).toFixed(1)} kvarh</td>
-                  <td style={{ textAlign: 'right', fontWeight: m.penalizada ? 700 : 400, color: m.penalizada ? '#ef4444' : undefined }}>
+                  <td style={{ textAlign: 'right', fontWeight: m.penalizada ? 700 : 400, color: m.penalizada ? '#B3261E' : undefined }}>
                     {m.ratio !== null ? `${(m.ratio * 100).toFixed(1)}%` : '—'}
                   </td>
                   <td style={{ textAlign: 'right', color: 'var(--text-muted)' }}>{m.cos_phi_approx?.toFixed(3) ?? '—'}</td>
@@ -375,12 +375,12 @@ export function ReactivaCREG() {
                   </td>
                   <td>
                     {m.penalizada ? (
-                      <span style={{ padding: '2px 8px', borderRadius: 10, background: '#ef444420', color: '#ef4444', fontSize: '0.7rem', fontWeight: 700 }}>PENALIZADA</span>
+                      <span style={{ padding: '2px 8px', borderRadius: 10, background: '#B3261E20', color: '#B3261E', fontSize: '0.7rem', fontWeight: 700 }}>PENALIZADA</span>
                     ) : (
-                      <span style={{ padding: '2px 8px', borderRadius: 10, background: '#10b98120', color: '#10b981', fontSize: '0.7rem', fontWeight: 700 }}>OK</span>
+                      <span style={{ padding: '2px 8px', borderRadius: 10, background: '#00452620', color: '#004526', fontSize: '0.7rem', fontWeight: 700 }}>OK</span>
                     )}
                   </td>
-                  <td style={{ textAlign: 'right', fontWeight: m.estimacion_cop > 0 ? 700 : 400, color: m.estimacion_cop > 0 ? '#ef4444' : undefined }}>
+                  <td style={{ textAlign: 'right', fontWeight: m.estimacion_cop > 0 ? 700 : 400, color: m.estimacion_cop > 0 ? '#B3261E' : undefined }}>
                     {m.estimacion_cop > 0 ? `$${m.estimacion_cop.toLocaleString('es-CO', { maximumFractionDigits: 0 })}` : '—'}
                   </td>
                 </tr>

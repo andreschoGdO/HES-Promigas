@@ -59,7 +59,7 @@ export default function CuentaPage() {
   return (
     <div style={{ maxWidth: 640 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
-        <User size={24} style={{ color: 'var(--accent)' }} />
+        <User size={24} style={{ color: 'var(--accent-text)' }} />
         <h1 style={{ margin: 0 }}>Mi cuenta</h1>
       </div>
       <p style={{ color: 'var(--text-secondary)', marginTop: 4, marginBottom: 16 }}>
@@ -120,12 +120,12 @@ export default function CuentaPage() {
         )}
       </div>
 
-      <div className="glass-panel" style={{ borderColor: 'rgba(239, 68, 68, 0.3)' }}>
-        <h2 className="card-title" style={{ marginBottom: 8, color: '#ef4444' }}>Cerrar sesión</h2>
+      <div className="glass-panel" style={{ borderColor: 'rgba(179, 38, 30, 0.3)' }}>
+        <h2 className="card-title" style={{ marginBottom: 8, color: '#B3261E' }}>Cerrar sesión</h2>
         <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: 12 }}>
           Cierra la sesión actual. Tendrás que volver a entrar con tu contraseña.
         </p>
-        <button onClick={logout} style={{ background: '#ef4444', color: 'white', border: 'none', padding: '10px 16px', borderRadius: 8, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.85rem', fontWeight: 600 }}>
+        <button onClick={logout} style={{ background: '#B3261E', color: 'white', border: 'none', padding: '10px 16px', borderRadius: 8, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.85rem', fontWeight: 600 }}>
           <LogOut size={14} /> Cerrar sesión
         </button>
       </div>

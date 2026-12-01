@@ -106,7 +106,7 @@ export function MeterControlPanel({ devices }: { devices: DeviceOption[] }) {
     }
   };
 
-  const statusColor = (s: string) => ({ success: '#10b981', sent: '#3b82f6', mocked: '#f59e0b', failed: '#ef4444', pending: '#94a3b8' }[s] ?? '#94a3b8');
+  const statusColor = (s: string) => ({ success: '#004526', sent: '#748FFA', mocked: '#EC9B09', failed: '#B3261E', pending: '#86857E' }[s] ?? '#86857E');
   const isConnected = liveStatus?.latchState === 'close' || liveStatus?.latchOutput === 'close';
   const isDisconnected = liveStatus?.latchState === 'open' || liveStatus?.latchOutput === 'open';
 
@@ -143,7 +143,7 @@ export function MeterControlPanel({ devices }: { devices: DeviceOption[] }) {
               </div>
               <div>
                 <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Estado del relé (en vivo)</div>
-                <div style={{ fontSize: '1.05rem', fontWeight: 700, marginTop: 4, color: statusLoading ? 'var(--text-muted)' : isConnected ? '#10b981' : isDisconnected ? '#ef4444' : 'var(--text-muted)' }}>
+                <div style={{ fontSize: '1.05rem', fontWeight: 700, marginTop: 4, color: statusLoading ? 'var(--text-muted)' : isConnected ? '#004526' : isDisconnected ? '#B3261E' : 'var(--text-muted)' }}>
                   {statusLoading ? 'Consultando…' : isConnected ? '🟢 Conectado (close)' : isDisconnected ? '🔴 Cortado (open)' : '—'}
                 </div>
               </div>
@@ -165,7 +165,7 @@ export function MeterControlPanel({ devices }: { devices: DeviceOption[] }) {
               onClick={() => sendCommand('disconnect')}
               disabled={sending}
               className="primary-btn"
-              style={{ background: '#ef4444', border: 'none', flex: 1, justifyContent: 'center', padding: '10px' }}
+              style={{ background: '#B3261E', border: 'none', flex: 1, justifyContent: 'center', padding: '10px' }}
             >
               🔴 Cortar suministro
             </button>
@@ -173,7 +173,7 @@ export function MeterControlPanel({ devices }: { devices: DeviceOption[] }) {
               onClick={() => sendCommand('reconnect')}
               disabled={sending}
               className="primary-btn"
-              style={{ background: '#10b981', border: 'none', flex: 1, justifyContent: 'center', padding: '10px' }}
+              style={{ background: '#004526', border: 'none', flex: 1, justifyContent: 'center', padding: '10px' }}
             >
               🟢 Reconectar
             </button>
@@ -213,16 +213,16 @@ export function MeterControlPanel({ devices }: { devices: DeviceOption[] }) {
                 <tr><td colSpan={7} style={{ textAlign: 'center', padding: 24, color: 'var(--text-muted)' }}>Sin comandos enviados todavía.</td></tr>
               ) : history.map((c) => (
                 <tr key={c.id}>
-                  <td style={{ fontFamily: 'ui-monospace, monospace', fontSize: '0.72rem' }}>{new Date(c.sent_at).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' })}</td>
+                  <td style={{ fontFamily: 'var(--fuente-mono)', fontSize: '0.72rem' }}>{new Date(c.sent_at).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' })}</td>
                   <td><strong>{c.casa}</strong></td>
                   <td style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>{c.meter_name}</td>
                   <td style={{ fontSize: '0.78rem' }}>{c.action === 'disconnect' ? '🔴 Cortar' : '🟢 Reconectar'}</td>
-                  <td style={{ fontFamily: 'ui-monospace, monospace', fontSize: '0.78rem', color: 'var(--text-muted)' }}>{c.latch_state_at_send ?? '—'}</td>
+                  <td style={{ fontFamily: 'var(--fuente-mono)', fontSize: '0.78rem', color: 'var(--text-muted)' }}>{c.latch_state_at_send ?? '—'}</td>
                   <td>
                     <span style={{ padding: '2px 10px', borderRadius: 12, background: statusColor(c.status) + '20', color: statusColor(c.status), fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase' }}>
                       {c.status}
                     </span>
-                    {c.error_message && <div style={{ fontSize: '0.7rem', color: '#ef4444', marginTop: 2 }}>{c.error_message}</div>}
+                    {c.error_message && <div style={{ fontSize: '0.7rem', color: '#B3261E', marginTop: 2 }}>{c.error_message}</div>}
                   </td>
                   <td style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{c.sent_by}</td>
                 </tr>

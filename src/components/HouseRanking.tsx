@@ -103,7 +103,7 @@ const METRICS: MetricDef[] = [
     key: 'alertas',
     label: 'Alertas (high + medium)',
     short: 'Alertas',
-    color: '#ef4444',
+    color: '#B3261E',
     icon: AlertCircle,
     unit: 'eventos',
     format: (n) => `${n}`,
@@ -113,7 +113,7 @@ const METRICS: MetricDef[] = [
     key: 'notificaciones',
     label: 'Notificaciones (low)',
     short: 'Notificaciones',
-    color: '#3b82f6',
+    color: '#748FFA',
     icon: Info,
     unit: 'eventos',
     format: (n) => `${n}`,
@@ -123,7 +123,7 @@ const METRICS: MetricDef[] = [
     key: 'curtailment',
     label: 'Curtailment DC (kWh acumulados)',
     short: 'Curtailment',
-    color: '#10b981',
+    color: '#004526',
     icon: Sun,
     unit: 'kWh',
     format: (n) => `${n.toFixed(1)} kWh`,
@@ -133,7 +133,7 @@ const METRICS: MetricDef[] = [
     key: 'recomendaciones',
     label: 'Recomendaciones (reglas con ≥3 disparos)',
     short: 'Recomendaciones',
-    color: '#8b5cf6',
+    color: '#3507DC',
     icon: Lightbulb,
     unit: 'reglas',
     format: (n) => `${n}`,
@@ -153,7 +153,7 @@ interface Bucket {
 }
 
 // Paleta de gradiente verde (curtailment) → ámbar → rojo según avanza el tiempo
-const BUCKET_PALETTE = ['#10b981', '#34d399', '#fbbf24', '#f59e0b', '#fb923c', '#f97316', '#ef4444', '#dc2626'];
+const BUCKET_PALETTE = ['#004526', '#004526', '#EC9B09', '#EC9B09', '#FF6B0B', '#FF6B0B', '#B3261E', '#B3261E'];
 
 function parseLocalDate(s: string): Date {
   // YYYY-MM-DD → Date a medianoche LOCAL (no UTC) para evitar shift de zona
@@ -577,7 +577,7 @@ export function HouseRanking() {
 
       {error && <div className="alert-error">{error}</div>}
       {curtailmentLoading && (
-        <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', padding: '8px 12px', background: 'rgba(16,185,129,0.08)', borderRadius: 6, borderLeft: '3px solid #10b981' }}>
+        <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', padding: '8px 12px', background: 'rgba(0,69,38,0.08)', borderRadius: 6, borderLeft: '3px solid #004526' }}>
           Cargando curtailment… si el cron nocturno no ha corrido aún, esto puede tardar (calcula y persiste para futuras consultas).
         </div>
       )}
@@ -595,10 +595,10 @@ export function HouseRanking() {
             {isStackedAlertas && (
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                  <span style={{ width: 10, height: 10, background: '#ef4444', borderRadius: 2 }} /> Alta
+                  <span style={{ width: 10, height: 10, background: '#B3261E', borderRadius: 2 }} /> Alta
                 </span>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                  <span style={{ width: 10, height: 10, background: '#f59e0b', borderRadius: 2 }} /> Media
+                  <span style={{ width: 10, height: 10, background: '#EC9B09', borderRadius: 2 }} /> Media
                 </span>
               </div>
             )}
@@ -664,8 +664,8 @@ export function HouseRanking() {
                 ))
               ) : isStackedAlertas ? (
                 <>
-                  <Bar dataKey="high" stackId="alertas" fill="#ef4444" name="high" />
-                  <Bar dataKey="medium" stackId="alertas" fill="#f59e0b" name="medium" radius={[0, 4, 4, 0]} />
+                  <Bar dataKey="high" stackId="alertas" fill="#B3261E" name="high" />
+                  <Bar dataKey="medium" stackId="alertas" fill="#EC9B09" name="medium" radius={[0, 4, 4, 0]} />
                 </>
               ) : (
                 <Bar dataKey="value" radius={[0, 4, 4, 0]}>

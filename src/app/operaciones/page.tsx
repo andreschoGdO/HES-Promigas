@@ -15,7 +15,7 @@ export default function OperacionesPage() {
       module="operations"
       title="Construcción"
       description="Visita previa, alistamiento de inventario, instalación con contratista, puesta en marcha y legalización."
-      color="#f59e0b"
+      color="#EC9B09"
       userEmail={userEmail}
     />
   );

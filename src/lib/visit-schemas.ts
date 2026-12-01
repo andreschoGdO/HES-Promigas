@@ -7,7 +7,9 @@
  * "Acta de Visita Previa y Prefactibilidad" — FO:Prefactibilidad
  */
 
-export type VisitType = 'previa' | 'instalacion' | 'emergencia' | 'normalizacion' | 'abastecimiento' | 'comisionamiento';
+/** `om` = Operación y Mantenimiento: el acta de mantenimiento. La clave ya existía en la base
+ *  (migración 62) para el historial de O&M del CRM, que la crea solo con notas. */
+export type VisitType = 'previa' | 'instalacion' | 'emergencia' | 'normalizacion' | 'abastecimiento' | 'comisionamiento' | 'om';
 /** `signature`: firma dibujada en pantalla; se guarda como data-URL PNG en form_data[key]. */
 export type FieldType = 'text' | 'textarea' | 'number' | 'select' | 'date' | 'time' | 'checkbox' | 'radio' | 'tel' | 'email' | 'serial_list' | 'signature';
 
@@ -95,10 +97,10 @@ export const VISIT_SCHEMAS: VisitTypeSchema[] = [
   // ───────── VISITA PREVIA Y PREFACTIBILIDAD ─────────
   {
     type: 'previa',
-    label: 'Acta de Visita Previa y Prefactibilidad',
-    shortLabel: 'Visita Previa',
+    label: 'Acta de visita técnica',
+    shortLabel: 'Visita técnica',
     description: 'Inspección y diagnóstico del sitio previo a la instalación.',
-    color: '#07c5a8',
+    color: '#0F94A0',
     formCode: 'FO:Prefactibilidad',
     casaIsFreeText: true,
     photoCategories: ['Fachada de la casa', 'Medidor eléctrico', 'Tablero de distribución', 'Proyección ubicación de equipos', 'Tipo de cubierta', 'Cerchas identificadas', 'Vistas aéreas', 'Otro'],
@@ -108,6 +110,7 @@ export const VISIT_SCHEMAS: VisitTypeSchema[] = [
         fields: [
           { key: 'nombre_conjunto', label: 'Nombre del conjunto', type: 'text', required: true },
           { key: 'quien_recibe_visita', label: 'Quién recibe la visita', type: 'text', required: true },
+          { key: 'rol_quien_recibe', label: 'Calidad en la que recibe la visita', type: 'select', options: ['Propietario', 'Arrendatario', 'Familiar', 'Administrador', 'Otro'] },
           { key: 'ciudad', label: 'Ciudad', type: 'text', required: true },
           { key: 'direccion', label: 'Dirección', type: 'textarea', required: true },
           { key: 'coordenadas', label: 'Coordenadas (lat, lng)', type: 'text', placeholder: '3.3197, -76.5443' },
@@ -123,7 +126,8 @@ export const VISIT_SCHEMAS: VisitTypeSchema[] = [
           { key: 'consumo_mes_3', label: 'Consumo Mes 3', type: 'number', inputMode: 'decimal', unit: 'kWh' },
           { key: 'consumo_mes_4', label: 'Consumo Mes 4', type: 'number', inputMode: 'decimal', unit: 'kWh' },
           { key: 'consumo_mes_5', label: 'Consumo Mes 5', type: 'number', inputMode: 'decimal', unit: 'kWh' },
-          { key: 'consumo_mes_6', label: 'Consumo Mes 6', type: 'number', inputMode: 'decimal', unit: 'kWh' },
+          { key: 'consumo_mes_6', label: 'Consumo Mes 6', type: 'number', inputMode: 'decimal', unit: 'kWh', help: 'El Mes 6 es el más reciente.' },
+          { key: 'fecha_ultima_factura', label: 'Fecha de la última factura (Mes 6)', type: 'date', help: 'Con esta fecha el acta rotula cada mes del gráfico de consumo. Si se deja vacía, se toma el mes anterior a la visita.' },
           { key: 'operador_red', label: 'Operador de Red (OR)', type: 'select', options: ['EMCALI', 'CELSIA', 'ENEL Codensa', 'AIR-E', 'Afinia', 'Electricaribe', 'EPM', 'Otro'] },
           { key: 'numero_contrato_or', label: 'Número de contrato (OR)', type: 'text' },
           { key: 'capacidad_transformador_kva', label: 'Capacidad del transformador', type: 'number', inputMode: 'decimal', unit: 'kVA' },
@@ -154,6 +158,23 @@ export const VISIT_SCHEMAS: VisitTypeSchema[] = [
         ],
       },
       {
+        // El acta la muestra como "Calidad de la señal móvil en la vivienda".
+        // La calidad (excelente / buena / regular / deficiente) se calcula de los dBm.
+        title: 'Señal móvil medida en sitio',
+        fields: [
+          { key: 'senal_1_operador', label: 'Medición 1 — Operador', type: 'select', options: ['Claro', 'Movistar', 'Tigo', 'WOM', 'Otro'] },
+          { key: 'senal_1_tecnologia', label: 'Medición 1 — Tecnología', type: 'select', options: ['4G', '5G', '3G', '2G'] },
+          { key: 'senal_1_dbm', label: 'Medición 1 — Intensidad', type: 'number', inputMode: 'decimal', unit: 'dBm', placeholder: '-95', help: 'Valor negativo, tal como lo muestra el teléfono (ej. -95).' },
+          { key: 'senal_2_operador', label: 'Medición 2 — Operador', type: 'select', options: ['Claro', 'Movistar', 'Tigo', 'WOM', 'Otro'] },
+          { key: 'senal_2_tecnologia', label: 'Medición 2 — Tecnología', type: 'select', options: ['4G', '5G', '3G', '2G'] },
+          { key: 'senal_2_dbm', label: 'Medición 2 — Intensidad', type: 'number', inputMode: 'decimal', unit: 'dBm', placeholder: '-95', help: 'Valor negativo, tal como lo muestra el teléfono (ej. -95).' },
+          { key: 'senal_3_operador', label: 'Medición 3 — Operador', type: 'select', options: ['Claro', 'Movistar', 'Tigo', 'WOM', 'Otro'] },
+          { key: 'senal_3_tecnologia', label: 'Medición 3 — Tecnología', type: 'select', options: ['4G', '5G', '3G', '2G'] },
+          { key: 'senal_3_dbm', label: 'Medición 3 — Intensidad', type: 'number', inputMode: 'decimal', unit: 'dBm', placeholder: '-95', help: 'Valor negativo, tal como lo muestra el teléfono (ej. -95).' },
+          { key: 'senal_hora', label: 'Hora de la medición', type: 'time' },
+        ],
+      },
+      {
         title: 'IV. Mediciones eléctricas',
         fields: [
           { key: 'tension_l1_n_v', label: 'Tensión L1–N', type: 'number', inputMode: 'decimal', unit: 'V' },
@@ -171,9 +192,12 @@ export const VISIT_SCHEMAS: VisitTypeSchema[] = [
         ],
       },
       {
-        title: 'VI. Observaciones',
+        title: 'VI. Hallazgos y recomendaciones',
         fields: [
-          { key: 'observaciones', label: 'Observaciones', type: 'textarea' },
+          // La clave sigue siendo `observaciones` para no perder las actas ya guardadas.
+          { key: 'observaciones', label: 'Hallazgos de la visita', type: 'textarea' },
+          { key: 'recomendaciones_instalacion', label: 'Recomendaciones antes de la instalación', type: 'textarea', help: 'Sale en el recuadro de resultado del acta. Dejar vacío si no hay.' },
+          { key: 'accion_requerida', label: 'Acción requerida antes de la instalación', type: 'textarea', help: 'Lo que el cliente debe hacer antes de instalar. Dejar vacío si no hay.' },
         ],
       },
       {
@@ -201,7 +225,7 @@ export const VISIT_SCHEMAS: VisitTypeSchema[] = [
     label: 'Acta de Visita de Instalación',
     shortLabel: 'Instalación',
     description: 'Registro de la instalación física del sistema solar.',
-    color: '#10b981',
+    color: '#004526',
     formCode: 'FO:Instalacion',
     casaIsFreeText: false,
     photoCategories: ['Inversor instalado', 'Paneles instalados', 'Tablero conectado', 'Gateway Pulsar', 'Medidor solar', 'Medidor red', 'Batería', 'Otro'],
@@ -212,6 +236,27 @@ export const VISIT_SCHEMAS: VisitTypeSchema[] = [
           { key: 'fecha_inicio_obra', label: 'Fecha inicio de obra', type: 'date', required: true },
           { key: 'fecha_fin_obra', label: 'Fecha fin de obra', type: 'date', required: true },
           { key: 'cliente_presente', label: 'Cliente presente', type: 'radio', options: ['Sí', 'No'] },
+          { key: 'ciudad', label: 'Ciudad', type: 'text', help: 'Sale en los datos de la vivienda del acta.' },
+        ],
+      },
+      {
+        // Sale en el acta como "Electrodomésticos de tu vivienda", solo si se marca alguno.
+        title: 'Electrodomésticos de la vivienda',
+        fields: [
+          { key: 'elec_nevera', label: 'Nevera', type: 'checkbox' },
+          { key: 'elec_lavadora', label: 'Lavadora', type: 'checkbox' },
+          { key: 'elec_secadora', label: 'Secadora de ropa', type: 'checkbox' },
+          { key: 'elec_aire', label: 'Aire acondicionado', type: 'checkbox' },
+          { key: 'elec_aire_cantidad', label: 'Cantidad de aires acondicionados', type: 'number', inputMode: 'numeric' },
+          { key: 'elec_ducha', label: 'Ducha eléctrica o calentador de agua', type: 'checkbox' },
+          { key: 'elec_estufa', label: 'Estufa eléctrica o de inducción', type: 'checkbox' },
+          { key: 'elec_horno', label: 'Horno eléctrico', type: 'checkbox' },
+          { key: 'elec_microondas', label: 'Microondas', type: 'checkbox' },
+          { key: 'elec_bomba', label: 'Bomba de agua (motobomba)', type: 'checkbox' },
+          { key: 'elec_televisor', label: 'Televisor', type: 'checkbox' },
+          { key: 'elec_computador', label: 'Computador', type: 'checkbox' },
+          { key: 'elec_cargador_ve', label: 'Cargador de vehículo eléctrico', type: 'checkbox' },
+          { key: 'elec_otros', label: 'Otros electrodomésticos de alto consumo', type: 'text' },
         ],
       },
       {
@@ -296,21 +341,21 @@ export const VISIT_SCHEMAS: VisitTypeSchema[] = [
   // ───────── VISITA DE EMERGENCIA ─────────
   {
     type: 'emergencia',
-    label: 'Acta de Visita de Emergencia',
-    shortLabel: 'Emergencia',
+    label: 'Acta de atención técnica',
+    shortLabel: 'Atención técnica',
     description: 'Atención a fallas, paradas o requerimientos urgentes.',
-    color: '#ef4444',
+    color: '#B3261E',
     formCode: 'FO:Emergencia',
     casaIsFreeText: false,
     photoCategories: ['Equipo afectado', 'Daño visible', 'Antes de intervención', 'Durante intervención', 'Después de intervención', 'Repuestos usados', 'Otro'],
     sections: [
       {
-        title: 'I. Motivo del llamado',
+        title: 'I. Motivo del reporte',
         fields: [
           { key: 'reportado_por', label: 'Reportado por', type: 'text' },
           { key: 'fecha_reporte', label: 'Fecha del reporte', type: 'date' },
           { key: 'hora_reporte', label: 'Hora del reporte', type: 'time' },
-          { key: 'urgencia', label: 'Nivel de urgencia', type: 'select', options: ['Alta - sistema fuera', 'Media - operativo con falla', 'Baja - consulta'] },
+          { key: 'urgencia', label: 'Prioridad', type: 'select', options: ['Alta - sistema fuera', 'Media - operativo con falla', 'Baja - consulta'] },
           { key: 'descripcion_falla', label: 'Descripción del problema reportado', type: 'textarea', required: true },
         ],
       },
@@ -339,6 +384,7 @@ export const VISIT_SCHEMAS: VisitTypeSchema[] = [
           { key: 'descripcion_repuesto', label: 'Detalle del repuesto necesario', type: 'textarea' },
           { key: 'fecha_seguimiento', label: 'Fecha próximo seguimiento', type: 'date' },
           { key: 'lectura_post_intervencion', label: 'Lectura o estado post-intervención', type: 'textarea' },
+          { key: 'resumen_cliente', label: 'Resumen para el cliente (opcional)', type: 'textarea', help: 'Una o dos frases en lenguaje sencillo. Salen en el recuadro de resultado del acta, después del estado.' },
           { key: 'firma_cliente', label: 'Cliente firmó conformidad', type: 'checkbox' },
           { key: 'quien_realiza_visita', label: 'Quien realiza la visita', type: 'text', required: true },
         ],
@@ -362,7 +408,7 @@ export const VISIT_SCHEMAS: VisitTypeSchema[] = [
     label: 'Acta de Visita de Normalización',
     shortLabel: 'Normalización',
     description: 'Revisión y ajustes para dejar el sistema en condiciones óptimas según norma.',
-    color: '#f59e0b',
+    color: '#EC9B09',
     formCode: 'FO:Normalizacion',
     casaIsFreeText: false,
     photoCategories: ['Estado inicial', 'Estado final', 'Cambios aplicados', 'Rotulación', 'Documentación entregada', 'Lectura medidor solar', 'Lectura medidor red', 'Otro'],
@@ -370,6 +416,7 @@ export const VISIT_SCHEMAS: VisitTypeSchema[] = [
       {
         title: 'I. Razón de la normalización',
         fields: [
+          { key: 'nombre_cliente', label: 'Nombre del cliente', type: 'text' },
           { key: 'motivo', label: 'Motivo principal', type: 'select', options: ['Auditoría de calidad', 'Cumplimiento norma RETIE', 'Resolución CREG penalización', 'Cambio comercializador', 'Solicitud cliente', 'Otro'], required: true },
           { key: 'motivo_detalle', label: 'Detalle del motivo', type: 'textarea' },
           { key: 'documento_referencia', label: 'Documento de referencia (oficio, OC, etc.)', type: 'text' },
@@ -439,7 +486,7 @@ export const VISIT_SCHEMAS: VisitTypeSchema[] = [
     label: 'Checklist de Abastecimiento y Herramientas',
     shortLabel: 'Abastecimiento',
     description: 'Verificación de materiales, equipos y herramientas en sitio antes de arrancar la obra.',
-    color: '#8b5cf6',
+    color: '#3507DC',
     formCode: 'FO:Abastecimiento',
     casaIsFreeText: true,
     photoCategories: ['Materiales y equipos entregados', 'Inversor', 'Baterías y BMS', 'Estructura y accesorios', 'Tablero SSFV', 'Herramientas y equipo de altura', 'Sitio / cubierta', 'Otro'],
@@ -534,10 +581,10 @@ export const VISIT_SCHEMAS: VisitTypeSchema[] = [
   // 45 campos item_*_cumple — no hay que sumarlos a mano.
   {
     type: 'comisionamiento',
-    label: 'Formato de Comisionamiento',
-    shortLabel: 'Comisionamiento',
+    label: 'Acta de puesta en marcha',
+    shortLabel: 'Puesta en marcha',
     description: 'Verificación técnica, funcional y de seguridad previa a la puesta en operación del sistema.',
-    color: '#0891b2',
+    color: '#0B6F78',
     formCode: 'FO:Comisionamiento',
     casaIsFreeText: true,
     photoCategories: [
@@ -691,6 +738,101 @@ export const VISIT_SCHEMAS: VisitTypeSchema[] = [
           ...firmaFields('elaboro', 'Elaboró / Realizó el comisionamiento', true),
           ...firmaFields('reviso', 'Revisó / Aprobó'),
           ...firmaFields('recibio', 'Recibió (usuario)'),
+        ],
+      },
+    ],
+  },
+
+  // ───────── MANTENIMIENTO (tipo `om`) ─────────
+  // Mantenimiento preventivo: lavado de paneles, torque de borneras,
+  // termografía y puntos calientes, revisión de equipos y monitoreo.
+  {
+    type: 'om',
+    label: 'Acta de mantenimiento',
+    shortLabel: 'Mantenimiento',
+    description: 'Mantenimiento preventivo: lavado de paneles, torque de conexiones y termografía.',
+    color: '#0f94a0',
+    formCode: 'FO:Mantenimiento',
+    casaIsFreeText: false,
+    photoCategories: ['Paneles antes del lavado', 'Paneles después del lavado', 'Torque de borneras', 'Termografía del tablero', 'Termografía del inversor', 'Termografía de conexiones', 'Punto caliente', 'Otro'],
+    sections: [
+      {
+        title: 'I. Datos del mantenimiento',
+        fields: [
+          { key: 'nombre_cliente', label: 'Nombre del cliente', type: 'text' },
+          { key: 'ciudad', label: 'Ciudad', type: 'text' },
+          { key: 'tipo_mantenimiento', label: 'Tipo de mantenimiento', type: 'select', options: ['Preventivo programado', 'Correctivo', 'Por garantía', 'Otro'], required: true },
+          { key: 'cliente_presente', label: 'Cliente presente', type: 'radio', options: ['Sí', 'No'] },
+          { key: 'sistema_operando_llegada', label: 'El sistema estaba operando al llegar', type: 'radio', options: ['Sí', 'No'] },
+          { key: 'alarmas_llegada', label: 'Alarmas o avisos al llegar', type: 'text', placeholder: 'Ninguno' },
+        ],
+      },
+      {
+        title: 'II. Lavado y revisión de paneles',
+        fields: [
+          { key: 'lavado_paneles_ok', label: 'Lavado de paneles realizado', type: 'checkbox' },
+          { key: 'metodo_lavado', label: 'Método de lavado', type: 'select', options: ['Agua y cepillo suave', 'Agua desmineralizada', 'Agua a baja presión', 'En seco', 'Otro'] },
+          { key: 'paneles_lavados', label: 'Cantidad de paneles lavados', type: 'number', inputMode: 'numeric' },
+          { key: 'estado_paneles', label: 'Estado de los paneles', type: 'select', options: ['Excelente', 'Bueno', 'Regular', 'Malo'] },
+          { key: 'paneles_con_dano', label: 'Paneles con daño visible', type: 'number', inputMode: 'numeric' },
+          { key: 'estructura_anclajes_ok', label: 'Estructura y anclajes revisados', type: 'checkbox' },
+          { key: 'observaciones_paneles', label: 'Observaciones de los paneles', type: 'textarea' },
+        ],
+      },
+      {
+        title: 'III. Conexiones y torque',
+        fields: [
+          { key: 'torque_inversor_ok', label: 'Torque de borneras del inversor verificado', type: 'checkbox' },
+          { key: 'torque_tablero_ok', label: 'Torque de borneras del tablero SSFV verificado', type: 'checkbox' },
+          { key: 'torque_baterias_ok', label: 'Torque de bornes de baterías verificado', type: 'checkbox' },
+          { key: 'torque_aplicado', label: 'Torque aplicado', type: 'text', placeholder: 'Ej: 2,5 N·m en tablero; 4 N·m en inversor' },
+          { key: 'conectores_mc4_ok', label: 'Conectores MC4 revisados', type: 'checkbox' },
+          { key: 'cableado_ok', label: 'Cableado y canalizaciones en buen estado', type: 'checkbox' },
+          { key: 'puesta_tierra_ok', label: 'Puesta a tierra verificada', type: 'checkbox' },
+          { key: 'observaciones_conexiones', label: 'Observaciones de las conexiones', type: 'textarea' },
+        ],
+      },
+      {
+        title: 'IV. Termografía y puntos calientes',
+        fields: [
+          { key: 'termografia_ok', label: 'Termografía realizada', type: 'checkbox' },
+          { key: 'temp_tablero_c', label: 'Temperatura máxima en tablero', type: 'number', inputMode: 'decimal', unit: '°C' },
+          { key: 'temp_inversor_c', label: 'Temperatura máxima en inversor', type: 'number', inputMode: 'decimal', unit: '°C' },
+          { key: 'temp_conexiones_c', label: 'Temperatura máxima en conexiones', type: 'number', inputMode: 'decimal', unit: '°C' },
+          { key: 'temp_baterias_c', label: 'Temperatura máxima en baterías', type: 'number', inputMode: 'decimal', unit: '°C' },
+          { key: 'temp_ambiente_c', label: 'Temperatura ambiente', type: 'number', inputMode: 'decimal', unit: '°C' },
+          { key: 'puntos_calientes', label: 'Se encontraron puntos calientes', type: 'radio', options: ['Sí', 'No'] },
+          { key: 'puntos_calientes_detalle', label: 'Ubicación y detalle de los puntos calientes', type: 'textarea' },
+        ],
+      },
+      {
+        title: 'V. Equipos y monitoreo',
+        fields: [
+          { key: 'ventilacion_inversor_ok', label: 'Ventilación y filtros del inversor limpios', type: 'checkbox' },
+          { key: 'firmware_revisado', label: 'Firmware revisado', type: 'checkbox' },
+          { key: 'estado_baterias', label: 'Estado de las baterías', type: 'select', options: ['Excelente', 'Bueno', 'Regular', 'Malo', 'No tiene baterías'] },
+          { key: 'soc_baterias_pct', label: 'Carga de las baterías (SOC)', type: 'number', inputMode: 'decimal', unit: '%' },
+          { key: 'gateway_online', label: 'Gateway en línea', type: 'checkbox' },
+          { key: 'medidores_ok', label: 'Medidores comunicando', type: 'checkbox' },
+          { key: 'potencia_generacion_kw', label: 'Potencia de generación medida', type: 'number', inputMode: 'decimal', unit: 'kW' },
+          { key: 'lectura_solar_kwh', label: 'Lectura medidor solar', type: 'number', inputMode: 'decimal', unit: 'kWh' },
+        ],
+      },
+      {
+        title: 'VI. Resultado',
+        fields: [
+          { key: 'resultado', label: 'Resultado del mantenimiento', type: 'radio', options: ['En buen estado', 'Con hallazgos por corregir', 'Requiere atención técnica'], required: true },
+          { key: 'hallazgos', label: 'Hallazgos', type: 'textarea' },
+          { key: 'acciones_pendientes', label: 'Pendientes por cerrar', type: 'textarea' },
+          { key: 'fecha_proximo_mantenimiento', label: 'Próximo mantenimiento sugerido', type: 'date' },
+          { key: 'quien_realiza_visita', label: 'Quien realiza la visita', type: 'text', required: true },
+        ],
+      },
+      {
+        title: 'Firmas',
+        fields: [
+          ...firmaFields('tecnico', 'Técnico', true),
+          ...firmaFields('cliente', 'Cliente / Responsable en sitio'),
         ],
       },
     ],

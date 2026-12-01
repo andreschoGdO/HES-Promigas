@@ -4,7 +4,7 @@ import { useEffect, useState, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { createBrowserClient } from '@supabase/ssr';
-import { Sun, LogIn, UserPlus, AlertCircle, CheckCircle2, Eye, EyeOff } from 'lucide-react';
+import { LogIn, UserPlus, AlertCircle, CheckCircle2, Eye, EyeOff } from 'lucide-react';
 import { getRoleFromEmail } from '@/lib/user-role';
 
 type Mode = 'signin' | 'signup';
@@ -91,14 +91,14 @@ function LoginInner() {
   };
 
   return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 100, display: 'grid', placeItems: 'center', padding: '24px', background: 'var(--bg-base)', overflowY: 'auto' }}>
-      <div className="glass-panel" style={{ width: '100%', maxWidth: 440, padding: '32px 28px' }}>
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, marginBottom: 22 }}>
-          <div style={{ color: 'var(--accent)' }}>
-            <Sun size={40} strokeWidth={2.5} fill="currentColor" />
-          </div>
-          <h1 style={{ margin: 0, fontSize: '1.35rem', fontWeight: 700, letterSpacing: '-0.5px' }}>SUNNY APP</h1>
-          <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '0.78rem', textAlign: 'center' }}>HES Promigas · Monitoreo solar</p>
+    <div className="acceso">
+      <div style={{ width: '100%', maxWidth: 440 }}>
+      <div className="acceso-tarjeta">
+        <div className="acceso-cabecera">
+          {/* Fondo claro → logo a color */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="acceso-logo" src="/marca/sunny-color.png" alt="Sunny, powered by Promigas" />
+          <h1 className="eti" style={{ margin: 0 }}>HES Promigas · Monitoreo solar</h1>
         </div>
 
         {/* Tabs */}
@@ -138,7 +138,7 @@ function LoginInner() {
               <LogIn size={16} /> {submitting ? 'Entrando...' : 'Entrar'}
             </button>
             <div style={{ textAlign: 'center', marginTop: 4 }}>
-              <Link href="/auth/forgot-password" style={{ fontSize: '0.78rem', color: 'var(--accent)', textDecoration: 'none' }}>
+              <Link href="/auth/forgot-password" style={{ fontSize: '0.78rem', color: 'var(--accent-text)', textDecoration: 'none' }}>
                 ¿Olvidaste tu contraseña?
               </Link>
             </div>
@@ -190,6 +190,8 @@ function LoginInner() {
         <p style={{ marginTop: 18, fontSize: '0.7rem', color: 'var(--text-muted)', textAlign: 'center', lineHeight: 1.5 }}>
           Acceso administrativo para <strong>@gdo.com.co</strong> y <strong>@promigas.com</strong>. Contratistas con otros dominios solo verán <strong>Visitas en Campo</strong>.
         </p>
+      </div>
+      <p className="acceso-pie">Sunny · Powered by Promigas</p>
       </div>
     </div>
   );

@@ -26,7 +26,7 @@ export function StatCard({ label, value, hint, tag, detalle, detalleSecundario }
     <div className="stat-card" title={nativeTitle} style={{ position: 'relative' }}>
       <div className="stat-label">{label}</div>
       <div className="stat-value">{value}</div>
-      <div style={{ fontSize: '0.72rem', color: 'var(--accent)', fontWeight: 600 }}>{hint}</div>
+      <div style={{ fontSize: '0.72rem', color: 'var(--accent-text)', fontWeight: 600 }}>{hint}</div>
       {tag && (
         <div style={{
           marginTop: 4,

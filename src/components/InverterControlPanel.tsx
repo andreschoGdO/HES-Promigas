@@ -184,14 +184,14 @@ export function InverterControlPanel({ devices }: { devices: DeviceOption[] }) {
     }
   };
 
-  const statusColor = (s: string) => ({ success: '#10b981', sent: '#3b82f6', mocked: '#f59e0b', failed: '#ef4444', pending: '#94a3b8' }[s] ?? '#94a3b8');
+  const statusColor = (s: string) => ({ success: '#004526', sent: '#748FFA', mocked: '#EC9B09', failed: '#B3261E', pending: '#86857E' }[s] ?? '#86857E');
 
   const badge = (ok: boolean) => (
     <span style={{
       padding: '2px 8px', borderRadius: 10, fontSize: '0.68rem', fontWeight: 700,
       textTransform: 'uppercase', letterSpacing: '0.03em',
-      background: (ok ? '#10b981' : '#f59e0b') + '25',
-      color: ok ? '#10b981' : '#f59e0b',
+      background: (ok ? '#004526' : '#EC9B09') + '25',
+      color: ok ? '#004526' : '#EC9B09',
     }}>{ok ? 'Configurado' : 'Falta'}</span>
   );
 
@@ -277,7 +277,7 @@ export function InverterControlPanel({ devices }: { devices: DeviceOption[] }) {
               </div>
               <div>
                 <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>cos φ ahora</div>
-                <div style={{ fontSize: '1.2rem', fontWeight: 700, marginTop: 4, color: (instantStatus?.cos_phi_now ?? 1) < 0.9 ? '#ef4444' : 'var(--text-primary)' }}>
+                <div style={{ fontSize: '1.2rem', fontWeight: 700, marginTop: 4, color: (instantStatus?.cos_phi_now ?? 1) < 0.9 ? '#B3261E' : 'var(--text-primary)' }}>
                   {instantStatus?.cos_phi_now != null ? instantStatus.cos_phi_now.toFixed(3) : '—'}
                 </div>
               </div>
@@ -291,7 +291,7 @@ export function InverterControlPanel({ devices }: { devices: DeviceOption[] }) {
               </div>
               <div>
                 <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Estado</div>
-                <div style={{ fontSize: '0.95rem', fontWeight: 600, marginTop: 4, color: isOnline ? '#10b981' : '#ef4444' }}>
+                <div style={{ fontSize: '0.95rem', fontWeight: 600, marginTop: 4, color: isOnline ? '#004526' : '#B3261E' }}>
                   {isOnline ? 'En Línea' : 'Sin Conexión'}
                 </div>
                 <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)', marginTop: 2 }}>
@@ -324,7 +324,7 @@ export function InverterControlPanel({ devices }: { devices: DeviceOption[] }) {
               {linkSaving ? 'Guardando…' : 'Guardar'}
             </button>
           </div>
-          {linkMsg && <div style={{ marginTop: 8, fontSize: '0.78rem', color: linkMsg.startsWith('✅') ? '#10b981' : '#ef4444' }}>{linkMsg}</div>}
+          {linkMsg && <div style={{ marginTop: 8, fontSize: '0.78rem', color: linkMsg.startsWith('✅') ? '#004526' : '#B3261E' }}>{linkMsg}</div>}
         </div>
       )}
 
@@ -393,17 +393,17 @@ export function InverterControlPanel({ devices }: { devices: DeviceOption[] }) {
                 const actMeta = CONTROL_ACTIONS.find((a) => a.key === c.action);
                 return (
                   <tr key={c.id}>
-                    <td style={{ fontFamily: 'ui-monospace, monospace', fontSize: '0.72rem' }}>{new Date(c.sent_at).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' })}</td>
+                    <td style={{ fontFamily: 'var(--fuente-mono)', fontSize: '0.72rem' }}>{new Date(c.sent_at).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' })}</td>
                     <td><strong>{c.casa}</strong></td>
                     <td style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>{c.marca} · {c.inverter_name}</td>
                     <td style={{ fontSize: '0.78rem' }}>{actMeta?.label ?? c.action}</td>
-                    <td style={{ fontFamily: 'ui-monospace, monospace', fontWeight: 600 }}>{c.target_value} {c.target_unit}</td>
-                    <td style={{ fontFamily: 'ui-monospace, monospace', fontSize: '0.78rem', color: 'var(--text-muted)' }}>{c.cos_phi_at_send?.toFixed(3) ?? '—'}</td>
+                    <td style={{ fontFamily: 'var(--fuente-mono)', fontWeight: 600 }}>{c.target_value} {c.target_unit}</td>
+                    <td style={{ fontFamily: 'var(--fuente-mono)', fontSize: '0.78rem', color: 'var(--text-muted)' }}>{c.cos_phi_at_send?.toFixed(3) ?? '—'}</td>
                     <td>
                       <span style={{ padding: '2px 10px', borderRadius: 12, background: statusColor(c.status) + '20', color: statusColor(c.status), fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase' }}>
                         {c.status}
                       </span>
-                      {c.error_message && <div style={{ fontSize: '0.7rem', color: '#ef4444', marginTop: 2 }}>{c.error_message}</div>}
+                      {c.error_message && <div style={{ fontSize: '0.7rem', color: '#B3261E', marginTop: 2 }}>{c.error_message}</div>}
                     </td>
                     <td style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{c.sent_by}</td>
                   </tr>

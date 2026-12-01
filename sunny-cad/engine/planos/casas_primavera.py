@@ -107,7 +107,11 @@ ROT_MAPA_DEG = -10.0  # el "arriba" del mapa apunta al azimut 10° (supuesto)
 CONJUNTO = {
     "titulo": "PRADO VERDE PRIMAVERA", "mapa": "primavera_mapa.png", "mapa_px": (414, 550),
     "json": "primavera.json", "supuestos": SUPUESTOS,
+    "techo": "dos_cubiertas",
 }  # fmt: skip
+# Cubierta según las fotos de obra (usuario): una fila de hasta 9 módulos verticales en la cubierta
+# baja y otra de hasta 7 en la alta; el tanque en una esquina de la alta y los aires en los bordes.
+FONDO_BAJA = 2900.0  # fondo de la cubierta baja (norte-sur), supuesto
 # Autotransformador Victron 120/240 V 50 A (ficha del usuario): 460 × 214 × 110 mm, IP21
 AUTOTRANSF = "Autotransformador Victron 120/240 V 50 A"
 
@@ -219,6 +223,8 @@ def geometria(casa: str) -> dict[str, Any]:
         g[k] = rect(*_C60[k])
     g["bajante_dc"] = pt(_C60["bajante_dc"])
     g["bajante_ac"] = pt(_C60["bajante_ac"])
+    if CONJUNTO.get("techo") == "dos_cubiertas":
+        _techo_fotos(g)
     if en_losa1():
         eq = equipos_losa1(g)
         for k in ("baterias", "inversor", "tablero", "auto", "medidor"):
@@ -236,6 +242,61 @@ def geometria(casa: str) -> dict[str, Any]:
         g["bajante_dc"] = mapa(px1 - 90, py1 - 90)
         g["bajante_ac"] = mapa(px1 + PC_PATIO["x_in"], PC_PATIO["y"])
     return g
+
+
+def _a_mapa(geo):
+    return affinity.rotate(geo, ROT_MAPA_DEG, origin=(0, 0))
+
+
+def _techo_fotos(g) -> None:
+    """Cubiertas según las fotos de obra: el rectángulo de las dos cubiertas (≈ 69 m², como la
+    medición en Maps) partido en la baja (sur) y la alta (norte, sin el balcón); el tanque en la
+    esquina de la alta opuesta al balcón y los aires en el borde norte, fuera de las filas."""
+    u = _local(g["cubierta"]).union(_local(g["cubierta_alta"]))
+    ux0, uy0, ux1, uy1 = u.bounds
+    bal = _local(g["balcon"])
+    bx0, _by0, bx1, _by1 = bal.bounds
+    baja = box(ux0, uy0, ux1, uy0 + FONDO_BAJA)
+    alta = box(ux0, uy0 + FONDO_BAJA, ux1, uy1).difference(bal.buffer(1))
+    balcon_este = (bx0 + bx1) / 2 > (ux0 + ux1) / 2
+    xt = ux0 + 750 if balcon_este else ux1 - 750
+    tanque = Point(xt, uy1 - 640).buffer(570)  # en la franja norte, detrás de la fila
+    xa = ux0 + 1700 if balcon_este else ux1 - 2600
+    aa = [box(xa + i * 900, uy1 - 450, xa + i * 900 + 800, uy1 - 150) for i in range(3)]
+    g["cubierta"], g["cubierta_alta"] = _a_mapa(baja), _a_mapa(alta)
+    g["tanque"] = _a_mapa(tanque)
+    g["aa"] = [_a_mapa(a) for a in aa]
+    g["_libre_alta"] = (bx0 - 150, ux1 - 150) if not balcon_este else (ux0 + 150, bx0 - 150)
+
+
+def colocar_dos_cubiertas(g, n: int):
+    """Una fila de módulos verticales en la cubierta baja (hasta llenarla) y el resto en una fila
+    en la cubierta alta (fotos de obra). Devuelve (módulos, azimut, faltantes)."""
+    w, d, sep = ANCHO_MOD, LARGO_MOD * COS10, 20.0
+    baja, alta = _local(g["cubierta"]), _local(g["cubierta_alta"])
+    tanque = _local(g["tanque"])
+    x0, y0, x1, _y1 = baja.bounds
+    cap_b = int((x1 - x0 - 2 * RETIRO_OPT + sep) // (w + sep))
+    nb = min(n, cap_b)
+    largo = nb * w + (nb - 1) * sep
+    xs = x0 + (x1 - x0 - largo) / 2
+    mods = [box(xs + i * (w + sep), y0 + RETIRO_OPT, xs + i * (w + sep) + w, y0 + RETIRO_OPT + d)
+            for i in range(nb)]  # fmt: skip
+    resto = n - nb
+    if resto:
+        ax0, ay0, ax1, _ay1 = alta.bounds
+        la, lb = g.get("_libre_alta", (ax0 + RETIRO_OPT, ax1 - RETIRO_OPT))
+        la, lb = max(la, ax0 + RETIRO_OPT), min(lb, ax1 - RETIRO_OPT)
+        ya = ay0 + RETIRO_OPT
+        x, fila = la, []
+        while x + w <= lb and len(fila) < resto:
+            b = box(x, ya, x + w, ya + d)
+            if alta.contains(b) and not b.intersects(tanque.buffer(50)):
+                fila.append(b)
+            x += w + sep
+        mods += fila
+    faltan = n - len(mods)
+    return [_a_mapa(m_) for m_ in mods], (180.0 - ROT_MAPA_DEG) % 360, faltan
 
 
 def colocar_modulos(cubierta: Polygon, obstaculos, n: int, retiro=400.0, sep=5.0):
@@ -1771,7 +1832,11 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
     g["_reubicar_aa"] = reubicar
     obst = [g["tanque"], *([] if reubicar else g["aa"])]
     n_previsto = d["modulos"]
-    mods, az = colocar_optimo(g, obst, n_previsto, maximo=True)
+    if CONJUNTO.get("techo") == "dos_cubiertas":
+        g["_reubicar_aa"] = reubicar = False
+        mods, az, _faltan = colocar_dos_cubiertas(g, n_previsto)
+    else:
+        mods, az = colocar_optimo(g, obst, n_previsto, maximo=True)
     if len(mods) < n_previsto:
         d = ajustar_modulos(d, len(mods))
     horiz = any(md.bounds[2] - md.bounds[0] > 1800 for md in mods)

@@ -25,6 +25,7 @@ CONJUNTO = {
     "mapa": "pradoverde_viviendas.webp",
     "mapa_px": (934, 509),
     "json": "pradoverde.json",
+    "techo": None,
     "equipos": "losa1",
     "fotos": [
         ("pradoverde110_muro.jpg", "Muro de equipos (rojo)", (900, 1600)),

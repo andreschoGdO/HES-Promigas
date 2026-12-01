@@ -134,7 +134,7 @@ Tomadas de un layout de referencia (Revit, Cali, HP3-15KL2 + BHF 3 módulos) y f
   Casa 110 (manzana I): equipos sobre la losa del 1° piso contra el muro del volumen alto; DC baja
   por ese muro; AC cruza la ventana de la esquina; autotransformador y medidor al otro lado (interior)
   y baja al tablero de la cocina (modo `equipos: losa1`).
-- Primavera: todas las casas con la tipología casa 60; módulos optimizados en la cubierta baja y la alta
-  (solo verticales/portrait como en obra, filas seguidas cada 2,3 m, retiro 0,15 m): máximo 7 sin mover el
-  tanque ni los aires. "d381" del Excel es la casa 381. Casas 405, 75, 81 y 31: se reubican los aires
-  (usuario) y caben 9 como máximo; 75, 81 y 31 quedan con 9 (previstos 10, 16 y 13), anotado en el plano.
+- Primavera: todas las casas con la tipología casa 60, techo en dos cubiertas (usuario): una fila de hasta
+  9 módulos verticales/portrait en la cubierta baja (fondo 2,9 m) y una fila de hasta 7 en la alta; el
+  tanque en una esquina de la alta y los aires en su borde norte (posiciones supuestas), sin reubicar
+  nada. Todas quedan con los módulos previstos (81 = 16, 31 = 13). "d381" del Excel es la casa 381.

@@ -31,6 +31,15 @@ def test_strings_deye() -> None:
     assert pvsyst.proponer_strings(3, M, INV["deye15kw"], 20) is None
 
 
+def test_primavera_mas_de_9_en_dos_strings() -> None:
+    # Primavera (usuario): 9 módulos en un string; 10 o más en dos
+    lim = pvsyst.max_serie("Primavera")
+    assert lim == 9 and pvsyst.max_serie("Prado verde") == pvsyst.MAX_SERIE_PREFERIDA
+    assert pvsyst.proponer_strings(9, M, INV["deye15kw"], 18, lim).strings == [9]
+    assert pvsyst.proponer_strings(10, M, INV["deye15kw"], 18, lim).strings == [5, 5]
+    assert pvsyst.proponer_strings(10, M, INV["deye15kw"], 18).strings == [10]
+
+
 def test_plan_desde_casas() -> None:
     casas = [
         {

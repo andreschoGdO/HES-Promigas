@@ -178,12 +178,21 @@ def verificar(longitudes: list[int], m: Modulo, inv: Inversor, tmin: float) -> O
 # Más de este número de módulos se reparten en varios strings aunque la tensión lo permita
 # (usuario: los strings de 14 y 16 módulos de Livoltek se dividen en dos).
 MAX_SERIE_PREFERIDA = 10
+# Por conjunto (usuario): en Primavera, más de 9 módulos van en dos strings
+MAX_SERIE_PROYECTO = {"PRIMAVERA": 9}
 
 
-def proponer_strings(n: int, m: Modulo, inv: Inversor, tmin: float) -> Opcion | None:
+def max_serie(proyecto: str) -> int:
+    p = str(proyecto).upper()
+    return next((v for k, v in MAX_SERIE_PROYECTO.items() if k in p), MAX_SERIE_PREFERIDA)
+
+
+def proponer_strings(
+    n: int, m: Modulo, inv: Inversor, tmin: float, max_serie: int = MAX_SERIE_PREFERIDA
+) -> Opcion | None:
     """Menor número de strings (uno por MPPT) que cumple, con longitudes lo más parejas posible
     y sin pasar de MAX_SERIE_PREFERIDA módulos por string cuando hay MPPT libres."""
-    k_min = min(inv.n_mppt, -(-n // MAX_SERIE_PREFERIDA))
+    k_min = min(inv.n_mppt, -(-n // max_serie))
     for k in range(k_min, inv.n_mppt + 1):
         op = proponer_strings_k(n, k, m, inv, tmin)
         if op:
@@ -259,7 +268,9 @@ def plan(casas: list[dict[str, Any]], modulo: Modulo) -> tuple[list[dict], list[
         if inv is None:
             obs.append(f"inversor desconocido: {c['inversor']}")
         else:
-            op = proponer_strings(c["modulos"], modulo, inv, sitio["tmin_c"] or 10.0)
+            op = proponer_strings(
+                c["modulos"], modulo, inv, sitio["tmin_c"] or 10.0, max_serie(c["proyecto"])
+            )
             if op is None:
                 obs.append("ninguna configuración de strings cumple")
             else:

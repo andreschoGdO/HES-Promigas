@@ -279,12 +279,13 @@ def colocar_modulos(cubierta: Polygon, obstaculos, n: int, retiro=400.0, sep=5.0
     raise ValueError(f"no caben {n} módulos en la cubierta")
 
 
-PASO_VERT, PASO_HORIZ = 2500.0, 1300.0  # filas seguidas (usuario): verticales / horizontales
-RETIRO_OPT = 250.0
+PASO_VERT = 2300.0  # filas de módulos verticales seguidas, casi pegadas (fotos de obra, usuario)
+RETIRO_OPT = 150.0  # al borde de la cubierta (fotos de obra)
 
 
 def _reticula(area: Polygon, obstaculos, w: float, d: float, paso: float, sep=20.0):
-    """Mayor cantidad de módulos (w × d en planta) en filas cada `paso` dentro del área útil."""
+    """Mayor cantidad de módulos (w × d en planta) en filas rectas cada `paso` dentro del área
+    útil; cada fila toma el arranque que más módulos le deja."""
     from shapely.prepared import prep
 
     util = area.buffer(-RETIRO_OPT, join_style=2)
@@ -295,46 +296,58 @@ def _reticula(area: Polygon, obstaculos, w: float, d: float, paso: float, sep=20
     pu = prep(util)
     x0, y0, x1, y1 = util.bounds
     mejor: list = []
-    for ox in range(0, int(w + sep), max(1, int((w + sep) / 20))):
-        for oy in range(0, int(paso), 100):
-            mods, y = [], y0 + oy
-            while y + d <= y1:
-                x = x0 + ox
+    for oy in range(0, int(paso), 50):
+        mods, y = [], y0 + oy
+        while y + d <= y1:
+            fila: list = []
+            for ox in range(0, int(w + sep), 40):
+                f, x = [], x0 + ox
                 while x + w <= x1:
                     b = box(x, y, x + w, y + d)
                     if pu.contains(b):
-                        mods.append(b)
+                        f.append(b)
                     x += w + sep
-                y += paso
-            if len(mods) > len(mejor):
-                mejor = mods
+                if len(f) > len(fila):
+                    fila = f
+            mods += fila
+            y += paso
+        if len(mods) > len(mejor):
+            mejor = mods
     return mejor
+
+
+def _angulos(g) -> list[float]:
+    """Direcciones de fila: norte, la de la vivienda y las de los bordes de la cubierta."""
+    pts = list(g["cubierta"].exterior.coords)
+    out = {0.0, ROT_MAPA_DEG}
+    for a, b in zip(pts[:-1], pts[1:], strict=True):
+        th = (math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])) + 90) % 180 - 90
+        if abs(th) <= 20:
+            out.add(round(th, 1))
+    return sorted(out, key=abs)
 
 
 def colocar_optimo(g, obstaculos, n: int, maximo: bool = False):
     """Módulos en la cubierta baja y la alta optimizando el espacio (usuario): primero una
-    hilera vertical alineada; si no cabe, la mejor combinación de módulos verticales u
-    horizontales en filas seguidas en cada cubierta. Devuelve (módulos, azimut)."""
+    hilera alineada; si no cabe, filas seguidas de módulos verticales (portrait, como en las
+    fotos de obra) en cada cubierta. Devuelve (módulos, azimut)."""
     try:
         return colocar_alineado(g["cubierta"], obstaculos, n)
     except ValueError:
         pass
-    d_v, d_h = LARGO_MOD * COS10, ANCHO_MOD * COS10
-    tipos = ((ANCHO_MOD, d_v, PASO_VERT), (LARGO_MOD, d_h, PASO_HORIZ))
+    tipo = (ANCHO_MOD, LARGO_MOD * COS10, PASO_VERT)
     mejor = None
-    for th in (0.0, ROT_MAPA_DEG):  # retícula al norte o alineada con la vivienda
+    for th in _angulos(g):
 
         def rot(geo, th=th):
             return affinity.rotate(geo, -th, origin=(0, 0))
 
         obs = [rot(o) for o in obstaculos]
-        bajas = [_reticula(rot(g["cubierta"]), obs, *t) for t in tipos]
-        altas = [_reticula(rot(g["cubierta_alta"]), obs, *t) for t in tipos]
-        for baja in bajas:
-            for alta in altas:
-                clave = (min(len(baja) + len(alta), n), -len(alta), th == 0.0)
-                if mejor is None or clave > mejor[0]:
-                    mejor = (clave, baja, alta, th)
+        baja = _reticula(rot(g["cubierta"]), obs, *tipo)
+        alta = _reticula(rot(g["cubierta_alta"]), obs, *tipo)
+        clave = (min(len(baja) + len(alta), n), -len(alta), -abs(th))
+        if mejor is None or clave > mejor[0]:
+            mejor = (clave, baja, alta, th)
     _clave, baja, alta, th = mejor
     if len(baja) + len(alta) < n:
         if not maximo:
@@ -1784,8 +1797,9 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
         f"inversor {d['inversor_modelo']}.",
     ]
     if len(mods) < n_previsto:
+        cond = " reubicando los aires" if reubicar else ""
         notas_base.append(f"Previstos {n_previsto} módulos; en la cubierta de la casa tipo caben "
-                          f"{len(mods)} (reubicando los aires): ajustar el sistema.")  # fmt: skip
+                          f"{len(mods)} verticales{cond}: ajustar el sistema.")  # fmt: skip
     if reubicar:
         notas_base.append("Reubicar las condensadoras de aire acondicionado de la cubierta "
                           "(ubicación en obra).")  # fmt: skip

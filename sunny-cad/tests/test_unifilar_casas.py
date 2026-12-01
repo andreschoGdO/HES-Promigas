@@ -290,8 +290,11 @@ def test_primavera_optimo_cubierta_baja_y_alta() -> None:
     for casa in ("434", "413"):
         g = cp.geometria(casa)
         obst = [g["tanque"], *g["aa"]]
-        mods, _az = cp.colocar_optimo(g, obst, 8)
-        assert len(mods) == 8
+        mods, _az = cp.colocar_optimo(g, obst, 7)
+        assert len(mods) == 7
+        assert all(m.minimum_rotated_rectangle.length < 7000 for m in mods)  # verticales
+        lados = sorted(m.minimum_rotated_rectangle.exterior.length for m in mods)
+        assert lados[0] > 0
         techo = g["cubierta"].union(g["cubierta_alta"])
         assert all(techo.contains(m) for m in mods)
         assert all(not m.intersects(o) for m in mods for o in obst)

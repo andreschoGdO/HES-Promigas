@@ -192,6 +192,54 @@ def equipos_callejon(g) -> dict[str, tuple]:
     }
 
 
+Z_AC_IN = 2450.0  # AC por el interior del 1° piso, bajo el techo (supuesto)
+
+
+def marco_balcon(g) -> dict[str, float]:
+    """Referencias del balcón en el marco local: muro hacia el volumen alto (xi_), sentido hacia el
+    patio (sx), muro del fondo (by0, el de la casa), fachada al patio (x_f) y la cocina en el centro
+    de la casa (x_pc, y_pc). Vale con y sin espejo."""
+    bx0, by0, bx1, _by1 = _local(g["balcon"]).bounds
+    px0, _p0, px1, _p1 = _local(g["patio"]).bounds
+    cx0, cy0, cx1, cy1 = _local(g["cubierta"]).union(_local(g["cubierta_alta"])).bounds
+    este = (px0 + px1) / 2 > (bx0 + bx1) / 2
+    sx = 1.0 if este else -1.0
+    return {"xi": bx0 if este else bx1, "sx": sx, "by0": by0,
+            "x_f": (px0 if este else px1) + sx * 74, "x_pc": (cx0 + cx1) / 2,
+            "y_pc": (cy0 + cy1) / 2}  # fmt: skip
+
+
+def equipos_balcon(g) -> dict[str, tuple]:
+    """Equipos del balcón (usuario): inversor y baterías en el muro del fondo (el de la casa, donde
+    baja la DC) y tablero FV en el muro lateral hacia el volumen alto. Cajas esquemáticas."""
+    f = marco_balcon(g)
+    xi, sx, by0 = f["xi"], f["sx"], f["by0"]
+    zp = Z_PISO
+
+    def xr(a, b):
+        u, v = sorted((xi + sx * a, xi + sx * b))
+        return u, v
+
+    return {
+        "tablero": (*xr(6, 206), by0 + 351, by0 + 751, zp + 800, zp + 1600),
+        "inversor": (*xr(400, 800), by0, by0 + 240, zp + 1100, zp + 1650),
+        "baterias": (*xr(900, 1751), by0, by0 + 220, zp, zp + 900),
+    }
+
+
+def vista_casa() -> str:
+    """Observador de las vistas 3D: sureste con el callejón; noreste (con espejo) o noroeste (sin
+    espejo) para ver el balcón y el patio."""
+    if en_callejon():
+        return "SE"
+    return "NE" if CASA_MODO.get("espejo", True) else "NO"
+
+
+def en_balcon() -> bool:
+    """Equipos en el balcón del 2° piso (plano tipo, sin otro modo)."""
+    return not (en_patio() or en_losa1() or en_callejon())
+
+
 def en_patio() -> bool:
     """Equipos en la pared del patio (nivel 1) en vez del balcón del 2° piso (Prado Verde)."""
     return CONJUNTO.get("equipos") == "patio"
@@ -239,6 +287,7 @@ def geometria(casa: str) -> dict[str, Any]:
     info = CASAS[casa]
     e = info["espejo"]
     CASA_MODO["equipos"] = info.get("equipos")
+    CASA_MODO["espejo"] = e
 
     def pol(pts):
         p = Polygon([_a_mm(q, e) for q in pts])
@@ -262,6 +311,18 @@ def geometria(casa: str) -> dict[str, Any]:
     g["bajante_ac"] = pt(_C60["bajante_ac"])
     if CONJUNTO.get("techo") == "dos_cubiertas":
         _techo_fotos(g)
+    if en_balcon():
+        f = marco_balcon(g)
+        for k, (x0, x1, y0, y1, *_z) in equipos_balcon(g).items():
+            g[k] = affinity.rotate(box(x0, y0, x1, y1), ROT_MAPA_DEG, origin=(0, 0))
+
+        def mapa_b(x, y):
+            q = affinity.rotate(Point(x, y), ROT_MAPA_DEG, origin=(0, 0))
+            return (q.x, q.y)
+
+        g["bajante_dc"] = mapa_b(f["xi"] + f["sx"] * 931, f["by0"] + 61)
+        g["bajante_ac"] = mapa_b(f["x_f"], f["by0"] + 61)
+        g["pc"] = mapa_b(f["x_pc"], f["y_pc"])
     if en_losa1():
         eq = equipos_losa1(g)
         for k in ("baterias", "inversor", "tablero", "auto", "medidor"):
@@ -956,10 +1017,12 @@ def _vista(area, pts3d, desde="NE"):
             return ((x - y) * c30, (x + y) * s30 + z)
         if desde == "SO":  # observador al suroeste
             return ((x - y) * c30, (x + y) * s30 + z)
+        if desde == "NO":  # observador al noroeste (casas sin espejo: balcón y patio al oeste)
+            return ((x + y) * c30, (x - y) * s30 + z)
         return ((x + y) * c30, (y - x) * s30 + z)  # observador al sureste
 
     def prof(x, y, z):
-        base = {"NE": -(x + y), "SO": x + y}.get(desde, y - x)
+        base = {"NE": -(x + y), "SO": x + y, "NO": x - y}.get(desde, y - x)
         return base - 2.5 * z
 
     us = [proy(*q) for q in pts3d]
@@ -1034,40 +1097,51 @@ def rutas3d(g, mods):
     """Rutas DC y AC en 3D (mm, marco de la vivienda), adosadas a cubierta, muros y piso."""
     loc_mods = [_local(m_) for m_ in mods]
     zp = Z_PISO
+    f = marco_balcon(g)
+    eqb = equipos_balcon(g)
+    xi, sx, by0 = f["xi"], f["sx"], f["by0"]
+    yd = by0 + 61  # eje de las tuberías sobre el muro del fondo del balcón
     lleg = _local(Point(g["bajante_dc"]))
     cerca = min(loc_mods, key=lambda m_: m_.distance(lleg))
-    bx0, by0, bx1, by1 = cerca.bounds
-    xs = min(max(lleg.x, bx0 + 200), bx1 - 200)  # salida alineada con la bajante si se puede
-    norte = abs(by1 - lleg.y) < abs(by0 - lleg.y)
-    ys = by1 + 150 if norte else by0 - 150
+    bx0, by0m, bx1, by1 = cerca.bounds
+    lim = sorted((xi + sx * 331, xi + sx * 1531))
+    xb = min(max((bx0 + bx1) / 2, lim[0]), lim[1])  # bajante alineada con la salida del arreglo
+    norte = abs(by1 - lleg.y) < abs(by0m - lleg.y)
+    ys = by1 + 150 if norte else by0m - 150
     z_sal = _z_modulo(Z_CUB) + (DESNIVEL if norte else 0)
     zr = Z_CUB + 80  # coraza apoyada sobre la cubierta
-    xb = min(max(xs, 9300), 10500)  # bajante alineada con la salida del arreglo
+    inv, tab = eqb["inversor"], eqb["tablero"]
+    xiv = (inv[0] + inv[1]) / 2
     dc = _fusionar([
         (xb, ys, z_sal), (xb, ys, zr),
-        (xb, -2440, zr),  # por la cubierta y cruza el pretil hacia el balcón
-        (xb, -2440, zp + 2300), (9030, -2440, zp + 2300),  # baja por el muro frontal
-        (9030, -680, zp + 2300), (9535, -680, zp + 2300), (9535, -680, zp + 1650),
+        (xb, yd, zr),  # por la cubierta y cruza el pretil hacia el balcón
+        (xb, yd, zp + 1950),  # baja por el muro del fondo del balcón
+        (xiv + sx * 100, yd, zp + 1950), (xiv + sx * 100, yd, inv[5]),  # al inversor
     ])  # fmt: skip
+    xt, yt = (tab[0] + tab[1]) / 2, (tab[2] + tab[3]) / 2
+    xf = f["x_f"]
     ac = _fusionar([
-        (9075, -1950, zp + 800), (9075, -1950, zp + 150), (9075, -2440, zp + 150),
-        (10930, -2440, zp + 150),  # por el piso del balcón hasta la fachada
-        (10930, -2440, 1700),  # baja por fachada, atraviesa la cubierta del patio
+        (xt, yt, zp + 800), (xt, yt, zp + 150), (xt, yd, zp + 150),
+        (xf, yd, zp + 150),  # por el piso del balcón hasta la fachada
+        (xf, yd, Z_AC_IN),  # baja por fachada, atraviesa la cubierta del patio
+        (f["x_pc"], yd, Z_AC_IN),  # pasamuro y por el interior hacia el centro de la casa
+        (f["x_pc"], f["y_pc"], Z_AC_IN), (f["x_pc"], f["y_pc"], 1900),  # cocina: tablero P.C.
     ])  # fmt: skip
     desc_dc = [
         "Salida del arreglo (caja de paso) a la cubierta",
         "Sobre la cubierta hasta el borde del balcón",
-        "Baja por el muro frontal del balcón",
-        "Horizontal, adosada al muro frontal",
-        "Horizontal, adosada al muro lateral",
+        "Baja por el muro del fondo del balcón",
         "Horizontal hasta la vertical del inversor",
         "Baja a la entrada DC del inversor",
     ]
     desc_ac = [
         "Baja del tablero FV al piso del balcón",
         "Por el piso, junto al muro lateral",
-        "Por el piso, junto al muro frontal, a la fachada",
-        "Baja por fachada, pase en cubierta del patio, tablero P.C.",
+        "Por el piso, junto al muro del fondo, a la fachada",
+        "Baja por fachada, pase en cubierta del patio",
+        "Pasamuro y por el interior hacia el centro",
+        "Hacia la cocina (centro de la casa)",
+        "Baja al tablero de distribución (P.C.)",
     ]
     if en_patio():
         dc, ac, desc_dc, desc_ac = _rutas_patio(g, loc_mods)
@@ -1241,7 +1315,7 @@ def _rutas_patio(g, loc_mods):
     return dc, ac, desc_dc, desc_ac
 
 
-def cajas_torres(caja, b, familia: str) -> list[tuple[tuple, int]]:
+def cajas_torres(caja, b, familia: str, desde_alto: bool = True) -> list[tuple[tuple, int]]:
     """Divide la caja de baterías (x0, x1, y0, y1, z0, z1) en una caja por torre, a lo largo del
     muro y desde su extremo (torre 1). DEYE GB-L: módulo de 540 mm de ancho y 220 mm de alto (ficha)
     más el BMS arriba (esquemático, un módulo); Livoltek: torres esquemáticas."""
@@ -1253,9 +1327,10 @@ def cajas_torres(caja, b, familia: str) -> list[tuple[tuple, int]]:
     w, gap = (540.0 if deye else 425.0), 60.0
     eje_x = (x1 - x0) >= (y1 - y0)
     hi = x1 if eje_x else y1
+    lo = x0 if eje_x else y0
     out = []
     for i, n in enumerate(t):
-        a = hi - (i + 1) * w - i * gap
+        a = hi - (i + 1) * w - i * gap if desde_alto else lo + i * (w + gap)
         zt = z0 + (n + 1) * 220 if deye else z1
         out.append(((a, a + w, y0, y1, z0, zt) if eje_x else (x0, x1, a, a + w, z0, zt), n))
     return out
@@ -1309,7 +1384,6 @@ def _escena3d(lam, P, prof, g, mods, R) -> None:
     for _pr, pts, capa, rel in sorted(caras, key=lambda c_: -c_[0]):
         lam.polilinea(pts, capa, cerrada=True, relleno=rel)
     _estructura3d(lam, P, prof, _filas([_local(m_) for m_ in mods]), Z_CUB)
-    zp = Z_PISO
     if en_losa1():
         eq = equipos_losa1(g)
         for k, col, capa in (("baterias", "#e9c4ea", "EQUIPO"), ("inversor", "#dbe9f6", "AC"),
@@ -1357,15 +1431,23 @@ def _escena3d(lam, P, prof, g, mods, R) -> None:
         xa, ya, _za = R["ac"][-1]
         caja3d(lam, P, (xa - 100, xa + 100, ya - 260, ya + 260, 1100, 1900), "#ffffff", "EQUIPO")
     else:
-        caja3d(lam, P, (9339, 9731, -800, -560, zp + 1100, zp + 1650), "#dbe9f6", "AC")
-        for cj, _n in cajas_torres((9894, 10745, -760, -560, zp, zp + 900), g.get("_bat", {}),
-                                   g.get("_familia", "")):  # fmt: skip
+        eqb = equipos_balcon(g)
+        fb = marco_balcon(g)
+        caja3d(lam, P, eqb["inversor"], "#dbe9f6", "AC")
+        for cj, _n in cajas_torres(eqb["baterias"], g.get("_bat", {}), g.get("_familia", ""),
+                                   fb["sx"] > 0):  # fmt: skip
             caja3d(lam, P, cj, "#e9c4ea", "EQUIPO")
-        caja3d(lam, P, (8975, 9175, -2150, -1750, zp + 800, zp + 1600), "#d9d9d9", "EQUIPO")
-        tubo3d(lam, P, R["dc"], 1.7 * R.get("f", 1), "#e74c3c", "DC", abrazadera_mm=1500)
-        tubo3d(lam, P, R["ac"], 2.1 * R.get("f", 1), "#2e86de", "AC", abrazadera_mm=1500)
-        lam.circulo(P(10930, -2440, Z_PATIO), 1.5 * R.get("f", 1), "ROJO", relleno="#c00000")
-        caja3d(lam, P, (10860, 10960, -2700, -2180, 900, 1700), "#ffffff", "EQUIPO")
+        caja3d(lam, P, eqb["tablero"], "#d9d9d9", "EQUIPO")
+        f_ = R.get("f", 1)
+        tubo3d(lam, P, R["dc"], 1.7 * f_, "#e74c3c", "DC", abrazadera_mm=1500)
+        k_in = next(i_ for i_, q in enumerate(R["ac"]) if abs(q[2] - Z_AC_IN) < 1)
+        tubo3d(lam, P, R["ac"][: k_in + 1], 2.1 * f_, "#2e86de", "AC", abrazadera_mm=1500)
+        lam.polilinea([P(*q) for q in R["ac"][k_in:]], "AC", trazo="discontinuo")  # interior
+        lam.circulo(P(fb["x_f"], fb["by0"] + 61, Z_PATIO), 1.5 * f_, "ROJO", relleno="#c00000")
+        xa, ya, _za = R["ac"][-1]  # tablero P.C. dentro de la casa (en punteado)
+        cara = [(xa, ya - 260, 1100), (xa, ya + 260, 1100), (xa, ya + 260, 1900),
+                (xa, ya - 260, 1900)]  # fmt: skip
+        lam.polilinea([P(*q) for q in cara], "EQUIPO", cerrada=True, trazo="discontinuo")
     x_, y_, _z = R["dc"][0]
     caja3d(lam, P, (x_ - 60, x_ + 60, y_ - 60, y_ + 60, _z - 60, _z + 60), "#f4f4f4", "EQUIPO")
 
@@ -1380,7 +1462,7 @@ def isometrico(lam, area, g, mods, d) -> None:
     if en_callejon():  # el callejón está al sur: vista desde el sureste
         yw_, s__, _a, _b = _callejon(g)
         marco += [(x, yw_ + s__ * ANCHO_CALLEJON, 0) for x in (minx, maxx)]
-    VISTA["desde"] = "SE" if en_callejon() else "NE"
+    VISTA["desde"] = vista_casa()
     P, prof, _k = _vista((x0 + 5, y0 + 5, w - 10, h - 10), marco, desde=VISTA["desde"])
     _escena3d(lam, P, prof, g, mods, R)
     dc, ac = R["dc"], R["ac"]
@@ -1448,20 +1530,25 @@ def isometrico(lam, area, g, mods, d) -> None:
         ]
     else:
         rot = None
-    rot = rot or [
-        (P(*dc[0]), f"Arreglo FV · caja de paso, salida {nombres_string(d)}", -1),
-        (P(*dc[2]), 'DC: coraza 1" por cubierta y muro del balcón', -1),
-        (P(9535, -680, zp + 1650), "Inversor (balcón 2° piso)", -1),
-        (
-            P(9075, -1950, zp + 1200),
-            "SmartGuard + autotransformador" if es_huawei(d) else "Tablero FV",
-            -1,
-        ),
-        (P(10300, -650, zp + 600), "Baterías", 1),
-        (P(*ac[2]), 'AC: IMC 2" adosada al piso del balcón', 1),
-        (P(10930, -2440, Z_PATIO), "Pase en cubierta del patio", 1),
-        (P(10960, -2440, 1300), "Tablero P.C. · 1° piso (punto de conexión)", 1),
-    ]
+    if rot is None:
+        eqb = equipos_balcon(g)
+
+        def cb(k, dz=0):
+            x0_, x1_, y0_, y1_, z0_, z1_ = eqb[k]
+            return P((x0_ + x1_) / 2, y1_, (z0_ + z1_) / 2 + dz)
+
+        fb = marco_balcon(g)
+        xa, ya, _za = ac[-1]
+        rot = [
+            (P(*dc[0]), f"Arreglo FV · caja de paso, salida {nombres_string(d)}", -1),
+            (P(*dc[2]), 'DC: coraza 1" por cubierta y muro del fondo del balcón', -1),
+            (cb("inversor"), "Inversor (muro del fondo del balcón)", -1),
+            (cb("tablero"), "SmartGuard + autotransformador" if es_huawei(d) else "Tablero FV", -1),
+            (cb("baterias"), "Baterías", 1),
+            (P(fb["x_f"], fb["by0"] + 61, zp + 150), 'AC: IMC 2" adosada al piso del balcón', 1),
+            (P(fb["x_f"], fb["by0"] + 61, Z_PATIO), "Pase en cubierta del patio", 1),
+            (P(xa, ya, 1500), "Tablero P.C. · cocina, centro de la casa (1° piso)", 1),
+        ]
     for lado, xcol in ((-1, x0 + 52), (1, x0 + w - 62)):
         items = sorted(((p_, t) for p_, t, s in rot if s == lado), key=lambda it: -it[0][1])
         y_prev = None
@@ -1655,7 +1742,7 @@ def detalle_ruta3d(lam, area, g, mods, cual: str) -> None:
     def escena(lam_, P, prof, f):
         _escena3d(lam_, P, prof, g, mods, {**R, "f": f})
 
-    VISTA["desde"] = "SE" if en_callejon() else "NE"
+    VISTA["desde"] = vista_casa()
 
     def vista(area_, pts):
         return _vista(area_, pts, desde=VISTA["desde"])
@@ -1852,8 +1939,9 @@ def caja3d(lam, P, caja, color, capa) -> None:
         return "#{:02x}{:02x}{:02x}".format(*(min(255, int(v * f)) for v in (r, g_, b)))
 
     yc = y0 if VISTA["desde"] == "SE" else y1  # cara hacia el observador (sur o norte)
+    xc = x0 if VISTA["desde"] == "NO" else x1  # (oeste o este)
     caras = [
-        ([(x1, y0, z0), (x1, y1, z0), (x1, y1, z1), (x1, y0, z1)], 0.85),  # cara +x
+        ([(xc, y0, z0), (xc, y1, z0), (xc, y1, z1), (xc, y0, z1)], 0.85),  # cara ±x
         ([(x0, yc, z0), (x1, yc, z0), (x1, yc, z1), (x0, yc, z1)], 0.95),  # cara ±y
         ([(x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)], 1.08),  # tapa
     ]
@@ -1917,8 +2005,8 @@ def detalle_equipos(lam, x, y, d, fam_txt) -> None:
     lam.rect(x, y, 110, 62, "CUBIERTA", relleno="#fbf6ee")
     lam.rect(x, y - 1.5, 110, 1.5, "CUBIERTA", relleno="#bdbdbd")  # piso del balcón
     lam.linea((x + 52, y), (x + 52, y + 62), "CUBIERTA", trazo="discontinuo")
-    lam.texto((x + 26, y + 58), "PARED LATERAL DE BALCÓN", 1.4, "NOTA", "centro")
-    lam.texto((x + 81, y + 58), "PARED FRONTAL DE BALCÓN", 1.4, "NOTA", "centro")
+    lam.texto((x + 26, y + 58), "MURO DEL FONDO DEL BALCÓN", 1.4, "NOTA", "centro")
+    lam.texto((x + 81, y + 58), "PARED LATERAL DEL BALCÓN", 1.4, "NOTA", "centro")
     # Equipos
     lam.rect(x + 14, y + 30, 20, 12, "AC", relleno="#e9eef3")
     lam.texto((x + 24, y + 44), "INVERSOR", 1.5, "TEXTO", "centro", negrita=True)
@@ -2093,15 +2181,19 @@ def detalle_punto_conexion(lam, x, y) -> None:
     lam.texto((x + 46, y + 56), "Balcón 2° piso", 1.3, "NOTA")
     tubo(
         lam, [(x + 60, y + 78), (x + 60, y + 66), (x + 38, y + 66), (x + 38, y + 50),
-              (x + 30, y + 50), (x + 30, y + 22)],
+              (x + 30, y + 50), (x + 30, y + 38)],
         2.6, "AC", ac, abrazaderas=7, uniones=15,
     )  # fmt: skip
     caja_paso(lam, (x + 60, y + 66), 3.2)
     lam.circulo((x + 30, y + 45), 1.2, "ROJO", relleno="#c00000")
-    lam.rect(x + 25, y + 8, 10, 14, "EQUIPO", relleno="#ffffff")
+    lam.rect(x - 16, y + 34.5, 2.2, 5, "CUBIERTA", relleno="#d9d4cb")  # muro interior (pasamuro)
+    lam.polilinea([(x + 30, y + 38), (x - 22, y + 38), (x - 22, y + 22)], "AC", trazo="discontinuo")
+    lam.rect(x - 27, y + 8, 10, 14, "EQUIPO", relleno="#ffffff")
     for k in range(4):
-        lam.linea((x + 27, y + 11 + k * 2.4), (x + 33, y + 11 + k * 2.4), "NOTA")
-    lam.texto((x + 30, y + 4.5), "TABLERO P.C. · 1° PISO", 1.4, "TEXTO", "centro", negrita=True)
+        lam.linea((x - 25, y + 11 + k * 2.4), (x - 19, y + 11 + k * 2.4), "NOTA")
+    lam.texto((x - 22, y + 4.5), "TABLERO P.C. · COCINA", 1.4, "TEXTO", "centro", negrita=True)
+    _caja_texto(lam, (x - 10, y + 32), ["Pasamuro y por el interior,", "bajo el techo, hasta la",
+                "cocina (centro de la casa)"], h=1.2)  # fmt: skip
     _caja_texto(lam, (x + 64, y + 80), ["Viene del tablero FV (balcón)", 'Tubería IMC 2"'], h=1.2)
     _caja_texto(lam, (x + 64, y + 70), ["Caja de paso 10x10 cm IP66"], h=1.2)
     _guia(lam, (x + 61.6, y + 66), (x + 64, y + 68))
@@ -2110,7 +2202,7 @@ def detalle_punto_conexion(lam, x, y) -> None:
     _caja_texto(lam, (x + 48, y + 34), ["Pase en cubierta", "existente del patio"], h=1.2)
     _guia(lam, (x + 31, y + 45), (x + 48, y + 31))
     _caja_texto(
-        lam, (x - 8, y + 36),
+        lam, (x - 8, y + 62),
         ["Por la misma tubería va el", "alimentador hacia el tablero", "agrupador y el que regresa",
          "al tablero de distribución"],
         capa="ROJO", h=1.2, alinear="der",
@@ -2512,7 +2604,7 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
         ("Pasamuro a la cocina y por el interior hasta el P.C. (hoja 5)" if en_callejon()
          else "Cruza la ventana: autotransformador, medidor y tablero de la cocina" if en_losa1()
          else "Por la fachada del patio y entra al tablero de la cocina" if en_patio()
-         else f"Baja {L['ac_bajante']:.1f} m por fachada al 1° piso (↓)"),
+         else "Baja por fachada, pasamuro e interior a la cocina (P.C.)"),
         f"Longitud total AC: {L['ac_total']:.1f} m",
     ], h=1.25)  # fmt: skip
     bajada = (

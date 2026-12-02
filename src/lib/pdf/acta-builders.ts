@@ -422,6 +422,14 @@ class _Armador {
       const calidad = real >= -85 ? 'excelente' : real >= -100 ? 'buena' : real >= -110 ? 'regular' : 'deficiente';
       senales.push(KvItem(unir([s(`senal_${i}_operador`), s(`senal_${i}_tecnologia`)]), `${numero(txt(real))} dBm · ${calidad}`));
     }
+    const internet: KvItem[] = [];
+    for (const [key, label, unidad] of [
+      ['senal_bajada_mbps', 'Internet móvil: bajada', 'Mbps'],
+      ['senal_subida_mbps', 'Internet móvil: subida', 'Mbps'],
+      ['senal_latencia_ms', 'Internet móvil: latencia', 'ms'],
+    ] as const) {
+      if (aDouble(d[key]) !== null) internet.push(kv(label, conUnidad(d[key], unidad)));
+    }
     const horaSenal = horaCampo(d['senal_hora']);
 
     const cubierta = s('tipo_cubierta') === 'Losa concreto' ? 'Losa de concreto' : s('tipo_cubierta');
@@ -532,16 +540,18 @@ class _Armador {
           kv('Distancia tablero – inversor', conUnidad(d['distancia_tablero_inversor'], 'm'), { fem: true }),
           kv('Operador con mejor señal', s('operador_telefonia_mejor_senal')),
         ]),
-        ...(senales.length > 0
+        ...(senales.length > 0 || internet.length > 0
           ? [
               LabelB('Calidad de la señal móvil en la vivienda'),
               ParaB(
-                'Se verificó la intensidad de señal de los operadores móviles disponibles para identificar cuál ofrece ' +
-                  'mejores condiciones de conectividad en el lugar donde se instalarán los equipos. Medición realizada el ' +
-                  `${horaSenal.length === 0 ? `${fecha}.` : `${fecha} a las ${horaSenal}`}`,
+                (senales.length > 0
+                  ? 'Se verificó la intensidad de señal de los operadores móviles disponibles para identificar cuál ofrece ' +
+                    'mejores condiciones de conectividad en el lugar donde se instalarán los equipos. '
+                  : 'Se midió la velocidad del internet móvil en el lugar donde se instalarán los equipos. ') +
+                  `Medición realizada el ${horaSenal.length === 0 ? `${fecha}.` : `${fecha} a las ${horaSenal}`}`,
                 ParaStyle.contexto,
               ),
-              KvB(senales),
+              KvB([...senales, ...internet]),
             ]
           : []),
         LabelB('Resultados de las mediciones eléctricas'),

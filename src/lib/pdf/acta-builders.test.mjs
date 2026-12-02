@@ -33,6 +33,27 @@ const dato = (doc, label) => {
   return undefined;
 };
 
+describe('visita técnica: internet móvil medido en sitio', () => {
+  it('la sección de señal trae bajada, subida y latencia, sin obligatorios', () => {
+    const sec = findSchema('previa').sections.find((s) => s.title === 'Señal móvil medida en sitio');
+    const claves = sec.fields.map((f) => f.key);
+    for (const k of ['senal_bajada_mbps', 'senal_subida_mbps', 'senal_latencia_ms']) assert.ok(claves.includes(k), k);
+    assert.ok(sec.fields.every((f) => !f.required));
+  });
+
+  it('solo con la prueba de internet sale el apartado con velocidades y latencia', () => {
+    const d = armar('previa', { senal_bajada_mbps: '23.4', senal_subida_mbps: '8', senal_latencia_ms: '51', senal_hora: '10:30' });
+    assert.ok(labels(d).includes('Calidad de la señal móvil en la vivienda'));
+    assert.equal(dato(d, 'Internet móvil: bajada').value, '23,4 Mbps');
+    assert.equal(dato(d, 'Internet móvil: subida').value, '8 Mbps');
+    assert.equal(dato(d, 'Internet móvil: latencia').value, '51 ms');
+  });
+
+  it('sin prueba de internet ni dBm no sale el apartado', () => {
+    assert.ok(!labels(armar('previa', {})).includes('Calidad de la señal móvil en la vivienda'));
+  });
+});
+
 describe('visita técnica: electrodomésticos y vehículo eléctrico', () => {
   it('el formulario trae la sección sin número, después de la señal móvil y sin campos obligatorios', () => {
     const titulos = findSchema('previa').sections.map((s) => s.title);

@@ -171,6 +171,11 @@ export const VISIT_SCHEMAS: VisitTypeSchema[] = [
           { key: 'senal_3_tecnologia', label: 'Medición 3 — Tecnología', type: 'select', options: ['4G', '5G', '3G', '2G'] },
           { key: 'senal_3_dbm', label: 'Medición 3 — Intensidad', type: 'number', inputMode: 'decimal', unit: 'dBm', placeholder: '-95', help: 'Valor negativo, tal como lo muestra el teléfono (ej. -95).' },
           { key: 'senal_hora', label: 'Hora de la medición', type: 'time' },
+          // Las llena el botón "Medir internet desde este celular" (prueba contra nuestro servidor);
+          // se pueden corregir a mano. El navegador no puede leer operador ni dBm.
+          { key: 'senal_bajada_mbps', label: 'Internet móvil — Bajada', type: 'number', inputMode: 'decimal', unit: 'Mbps', help: 'Lo llena el botón "Medir internet desde este celular".' },
+          { key: 'senal_subida_mbps', label: 'Internet móvil — Subida', type: 'number', inputMode: 'decimal', unit: 'Mbps', help: 'Lo llena el botón "Medir internet desde este celular".' },
+          { key: 'senal_latencia_ms', label: 'Internet móvil — Latencia', type: 'number', inputMode: 'numeric', unit: 'ms', help: 'Lo llena el botón "Medir internet desde este celular".' },
         ],
       },
       {

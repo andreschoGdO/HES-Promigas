@@ -59,3 +59,44 @@ describe('proyección de equipos', () => {
     assert.ok(svg.startsWith('<svg') && svg.endsWith('</svg>'));
   });
 });
+
+describe('proyección: foto realista y anotación', async () => {
+  const { promptRealista, svgLimpio, esUrlRealistaPermitida, SISTEMA, SISTEMA_ANOTAR, AVISO_IA_MEDIDAS } = await import('./plano.ts');
+
+  it('las reglas de Sunny están en las instrucciones del plano y de la anotación', () => {
+    assert.match(SISTEMA, /tablero FV/);
+    assert.match(SISTEMA, /DC solo llega al\s+inversor/);
+    assert.match(SISTEMA_ANOTAR, /nombre: medida/);
+  });
+
+  it('la instrucción realista pide el número exacto de baterías, el tablero, la zona organizada y tubos conectados', () => {
+    const p = promptRealista({ inversor_modelo: 'Deye 15 kW', baterias_cantidad: 4 });
+    assert.match(p, /exactly 4 identical/);
+    assert.match(p, /PV protection board/);
+    assert.match(p, /ORGANIZE THE ZONE/);
+    assert.match(p, /DC goes only to the inverter/);
+    assert.match(p, /no run ends in mid-air/);
+    assert.ok(!p.includes('Additional instruction'));
+  });
+
+  it('sin baterías no pide torre ni el tubo de baterías, y agrega el ajuste del técnico', () => {
+    const p = promptRealista({ inversor_modelo: 'Deye', baterias_cantidad: 0 }, 'quita la matera');
+    assert.match(p, /no battery tower/);
+    assert.ok(!p.includes('2. Batteries'));
+    assert.match(p, /Additional instruction from the technician: quita la matera/);
+  });
+
+  it('la anotación limpia pone las etiquetas en los costados y lleva el aviso', () => {
+    const svg = svgLimpio(plano, 1176, 1568);
+    assert.ok(svg.includes('Bajante DC 17,0 m'));
+    assert.ok(svg.includes(AVISO_IA_MEDIDAS));
+    assert.ok(!svg.includes('stroke-dasharray'));
+  });
+
+  it('solo se guardan fotos realistas del CDN de Higgsfield', () => {
+    assert.ok(esUrlRealistaPermitida('https://d3u0tzju9qaucj.cloudfront.net/a/b.png'));
+    assert.ok(!esUrlRealistaPermitida('https://evil.cloudfront.net/a.png'));
+    assert.ok(!esUrlRealistaPermitida('http://d3u0tzju9qaucj.cloudfront.net/a.png'));
+    assert.ok(!esUrlRealistaPermitida('nota'));
+  });
+});

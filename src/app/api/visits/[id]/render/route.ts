@@ -42,14 +42,17 @@ const Body = z.object({
 
 const dataUrl = (png: Buffer) => `data:image/png;base64,${png.toString('base64')}`;
 
-async function guardarFoto(visitId: string, png: Buffer, description: string, email: string | null) {
+async function guardarFoto(visitId: string, imagen: Buffer, description: string, email: string | null) {
+  // JPEG: las fotos realistas en PNG pesan unos 10 MB, demasiado para el acta y el PDF.
+  const sharp = (await import('sharp')).default;
+  const jpg = await sharp(imagen).jpeg({ quality: 88 }).toBuffer();
   const photoId = crypto.randomUUID();
-  const storagePath = `visits/${visitId}/${photoId}.png`;
-  const { error: upErr } = await supabaseAdmin.storage.from('visit-photos').upload(storagePath, png, { contentType: 'image/png' });
+  const storagePath = `visits/${visitId}/${photoId}.jpg`;
+  const { error: upErr } = await supabaseAdmin.storage.from('visit-photos').upload(storagePath, jpg, { contentType: 'image/jpeg' });
   if (upErr) throw new Error(upErr.message);
   const { data: photo, error: dbErr } = await supabaseAdmin
     .from('field_visit_photos')
-    .insert({ id: photoId, visit_id: visitId, storage_path: storagePath, filename: `${photoId}.png`, description, size_bytes: png.length, uploaded_by: email })
+    .insert({ id: photoId, visit_id: visitId, storage_path: storagePath, filename: `${photoId}.jpg`, description, size_bytes: jpg.length, uploaded_by: email })
     .select('*')
     .single();
   if (dbErr) throw dbErr;
@@ -111,8 +114,7 @@ export async function POST(request: Request, context: RouteContext) {
         if (!r.ok) return NextResponse.json({ error: 'La foto realista ya no está disponible; genérala de nuevo' }, { status: 404 });
         const realista = await prepararFoto(Buffer.from(await r.arrayBuffer()));
         const sufijo = descripcionFoto(body.ajuste).split(' — ')[1];
-        const sharp = (await import('sharp')).default;
-        photos.push(await guardarFoto(visitId, await sharp(realista.buf).png().toBuffer(), `${PREFIJO_REALISTA} — ${sufijo}`, email));
+        photos.push(await guardarFoto(visitId, realista.buf, `${PREFIJO_REALISTA} — ${sufijo}`, email));
         photos.push(await guardarFoto(visitId, await componerLimpio(realista, body.realistaAprobada.anotaciones), `${descripcionFoto(body.ajuste)} (nombres y medidas)`, email));
       } else {
         photos.push(await guardarFoto(visitId, await componer(preparada, body.plano), descripcionFoto(body.ajuste), email));

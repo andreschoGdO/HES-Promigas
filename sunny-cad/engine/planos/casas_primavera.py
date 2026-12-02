@@ -2234,6 +2234,12 @@ def materiales_obra(d, L) -> list[tuple]:
         ("", f'Unión IMC {tub}', "und", math.ceil(lnu * r / 3), ""),
         ("", f'Abrazadera IMC {tub} (c/ 1,5 m)', "und", math.ceil(lnu / 1.5) + 2, ""),
         ("", "Caja de paso 10x10 cm IP66 (AC)", "und", 2, ""),
+        *([("", "Canaleta con división (como el ejemplo de obra)", "m",
+            m_(L["canaleta_m"]), "Interior hasta el P.C.; tamaño por llenado"),
+           ("", "Accesorios de canaleta (ángulos, uniones, tapa final)", "und",
+            L.get("canaleta_acc", 6), ""),
+           ("", "Pasamuro sellado (patio → interior)", "und", 1, "")]
+          if L.get("canaleta_m") else []),
         ("", 'Tubería 1½" inversor - tablero FV', "m", 2, ""),
         *([("", "Huawei SmartGuard-63A-S0 (tablero común)", "und", 1, "Según unifilar"),
             ("", AUTOTRANSF, "und", 1, "460×214×110 mm, IP21"),

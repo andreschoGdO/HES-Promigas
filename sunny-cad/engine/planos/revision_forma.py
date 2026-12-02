@@ -171,7 +171,7 @@ def main(argv: list[str] | None = None) -> int:
           for c in ("434", "54", "75", "389", "413", "d381", "81", "405", "423", "31")],
         ("casas_pradoverde", [x, "--casa", "110", *f]),
         *[("casas_doral", [x, "--casa", c, *f])
-          for c in ("D9", "H27", "H5", "I10", "I11", "I16", "L37")],
+          for c in ("D9", "H27", "H5", "I10", "I11", "I16", "L37", "H28")],
         ("casas_pance", [x, "--casa", "16", *f]),
         *[("casas_porton", [x, "--casa", c, *f]) for c in ("28", "25")],
         *[("casas_paraiso", [x, "--casa", c, *f]) for c in ("19", "20")],

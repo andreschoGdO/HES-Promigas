@@ -218,6 +218,17 @@ const _electro: [string, string][] = [
   ['elec_cargador_ve', 'Cargador de vehículo eléctrico'],
 ];
 
+/** Electrodomésticos del acta de visita técnica: mismas claves de la instalación, más el
+ *  congelador; el carro eléctrico va aparte, en "Carga del vehículo eléctrico". */
+const _electroVisita: [string, string][] = [
+  ['elec_nevera', 'Nevera'],
+  ['elec_congelador', 'Congelador adicional'],
+  ..._electro.filter(([key]) => key !== 'elec_nevera' && key !== 'elec_cargador_ve'),
+];
+
+/** Tipo de aire acondicionado como se escribe después de la cantidad ("Sí · 2 unidades · inverter"). */
+const _tipoAire: Record<string, string> = { 'Fijo (convencional)': 'fijo', Inverter: 'inverter' };
+
 const _esRender = (t: string): boolean => t.startsWith('Render de instalación') || t.startsWith('Render con cotas');
 
 const _oNull = (x: string): string | null => (x.length === 0 ? null : x);
@@ -496,8 +507,10 @@ class _Armador {
           kv('Capacidad del transformador', conUnidad(d['capacidad_transformador_kva'], 'kVA'), { fem: true }),
           kv('Nivel de tensión', conUnidad(d['nivel_tension_v'], 'V')),
         ]),
+        ...this.electrodomesticos(_electroVisita),
         LabelB('Información proporcionada durante la visita'),
         KvB([kv('Vehículo eléctrico', s('vehiculo_electrico')), kv('Proyecta aumentar su consumo', s('proyectan_aumentar_consumos'))]),
+        ...this.vehiculoElectrico(),
         SectionB('03', 'Condiciones del techo y espacio disponible para los equipos'),
         KvB([
           kv('Tipo de cubierta', cubierta),
@@ -847,13 +860,14 @@ class _Armador {
     });
   }
 
-  /** Casilla de verificación como Sí / No en texto. */
-  /** Electrodomésticos de la vivienda (acta de instalación). No sale si no se marcó ninguno. */
-  electrodomesticos(): Block[] {
+  /** Electrodomésticos de la vivienda (actas de instalación y de visita técnica). No sale si no se
+   *  marcó ninguno. */
+  electrodomesticos(lista: [string, string][] = _electro): Block[] {
     const { d } = this;
-    const hay = _electro.some(([key]) => d[key] === true) || this.tiene('elec_otros');
+    const hay = lista.some(([key]) => d[key] === true) || this.tiene('elec_otros');
     if (!hay) return [];
     const aires = numero(d['elec_aire_cantidad']);
+    const tipoAire = _tipoAire[this.s('elec_aire_tipo')] ?? '';
     return [
       LabelB('Electrodomésticos de tu vivienda'),
       ParaB(
@@ -861,15 +875,44 @@ class _Armador {
         ParaStyle.contexto,
       ),
       KvB([
-        ..._electro.map(([key, label]) =>
-          key === 'elec_aire' && d[key] === true && aires.length > 0
-            ? KvItem(label, `Sí · ${aires} ${aires === '1' ? 'unidad' : 'unidades'}`)
+        ...lista.map(([key, label]) =>
+          key === 'elec_aire' && d[key] === true && (aires.length > 0 || tipoAire.length > 0)
+            ? KvItem(
+                label,
+                ['Sí', aires.length > 0 ? `${aires} ${aires === '1' ? 'unidad' : 'unidades'}` : '', tipoAire]
+                  .filter((x) => x.length > 0)
+                  .join(' · '),
+              )
             : this.casilla(label, key),
         ),
         ...(this.tiene('elec_otros') ? [KvItem('Otros', this.s('elec_otros'), { full: true })] : []),
       ]),
     ];
   }
+
+  /** Carga del carro eléctrico (acta de visita técnica). Sale solo si tiene carro eléctrico y se
+   *  registró algún dato de la carga. */
+  vehiculoElectrico(): Block[] {
+    const { d } = this;
+    const s = (key: string) => this.s(key);
+    const claves = ['ve_tipo_cargador', 've_potencia_cargador_kw', 've_horario_carga'];
+    if (s('vehiculo_electrico') !== 'Sí' || !claves.some((k) => this.tiene(k))) return [];
+    const horario = s('ve_horario_carga');
+    return [
+      LabelB('Carga del vehículo eléctrico'),
+      ParaB(
+        'Cargar un carro eléctrico en la vivienda aumenta su consumo de energía. Estos datos ayudan a dimensionar el servicio.',
+        ParaStyle.contexto,
+      ),
+      KvB([
+        this.kv('Tipo de cargador', s('ve_tipo_cargador')),
+        this.kv('Potencia del cargador', conUnidad(d['ve_potencia_cargador_kw'], 'kW'), { fem: true }),
+        this.kv('Horario habitual de carga', horario === 'Día' ? 'De día' : horario === 'Noche' ? 'De noche' : horario),
+      ]),
+    ];
+  }
+
+  /** Casilla de verificación como Sí / No en texto. */
 
   casilla(label: string, key: string): KvItem {
     return KvItem(label, this.d[key] === true || this.s(key) === 'Sí' ? 'Sí' : 'No');

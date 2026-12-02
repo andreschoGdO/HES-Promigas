@@ -146,7 +146,6 @@ export const VISIT_SCHEMAS: VisitTypeSchema[] = [
           { key: 'area_propuesta_cubierta_m2', label: 'Área propuesta en cubierta', type: 'number', inputMode: 'decimal', unit: 'm²' },
           { key: 'presencia_sombras', label: 'Presencia de sombras', type: 'radio', options: ['Sí', 'No'] },
           { key: 'orientacion_cardinal_cubierta', label: 'Orientación cardinal de la cubierta', type: 'select', options: ['Norte', 'Sur', 'Este', 'Oeste', 'NE', 'NO', 'SE', 'SO'] },
-          { key: 'vehiculo_electrico', label: 'Vehículo eléctrico', type: 'radio', options: ['Sí', 'No'] },
           { key: 'distancia_cubierta_inversor', label: 'Distancia de cubierta al inversor', type: 'number', inputMode: 'decimal', unit: 'm' },
           { key: 'sistema_puesta_tierra', label: 'Sistema de puesta a tierra', type: 'radio', options: ['Sí', 'No'] },
           { key: 'distancia_tablero_inversor', label: 'Distancia tablero al inversor', type: 'number', inputMode: 'decimal', unit: 'm' },
@@ -172,6 +171,35 @@ export const VISIT_SCHEMAS: VisitTypeSchema[] = [
           { key: 'senal_3_tecnologia', label: 'Medición 3 — Tecnología', type: 'select', options: ['4G', '5G', '3G', '2G'] },
           { key: 'senal_3_dbm', label: 'Medición 3 — Intensidad', type: 'number', inputMode: 'decimal', unit: 'dBm', placeholder: '-95', help: 'Valor negativo, tal como lo muestra el teléfono (ej. -95).' },
           { key: 'senal_hora', label: 'Hora de la medición', type: 'time' },
+        ],
+      },
+      {
+        // Mismas claves `elec_*` del acta de instalación, para comparar los datos de las dos actas.
+        // `vehiculo_electrico` es la clave que ya tenían las actas guardadas (antes estaba en la III).
+        // Sin número romano, como "Señal móvil medida en sitio". Ningún campo es obligatorio.
+        // Sale en el acta dentro de "Información de tu vivienda y servicio de energía", solo lo
+        // que se haya diligenciado.
+        title: 'Electrodomésticos y vehículo eléctrico',
+        fields: [
+          { key: 'elec_nevera', label: 'Nevera', type: 'checkbox' },
+          { key: 'elec_congelador', label: 'Congelador adicional', type: 'checkbox' },
+          { key: 'elec_lavadora', label: 'Lavadora', type: 'checkbox' },
+          { key: 'elec_secadora', label: 'Secadora de ropa', type: 'checkbox' },
+          { key: 'elec_aire', label: 'Aire acondicionado', type: 'checkbox' },
+          { key: 'elec_aire_cantidad', label: 'Cantidad de aires acondicionados', type: 'number', inputMode: 'numeric' },
+          { key: 'elec_aire_tipo', label: 'Tipo de aire acondicionado', type: 'select', options: ['Fijo (convencional)', 'Inverter', 'No sabe'] },
+          { key: 'elec_ducha', label: 'Ducha eléctrica o calentador de agua', type: 'checkbox' },
+          { key: 'elec_estufa', label: 'Estufa eléctrica o de inducción', type: 'checkbox' },
+          { key: 'elec_horno', label: 'Horno eléctrico', type: 'checkbox' },
+          { key: 'elec_microondas', label: 'Microondas', type: 'checkbox' },
+          { key: 'elec_bomba', label: 'Bomba de agua (motobomba)', type: 'checkbox' },
+          { key: 'elec_televisor', label: 'Televisor', type: 'checkbox' },
+          { key: 'elec_computador', label: 'Computador', type: 'checkbox' },
+          { key: 'elec_otros', label: 'Otros electrodomésticos de alto consumo', type: 'text' },
+          { key: 'vehiculo_electrico', label: '¿Tiene carro eléctrico?', type: 'radio', options: ['Sí', 'No'] },
+          { key: 've_tipo_cargador', label: 'Tipo de cargador del carro', type: 'select', options: ['Enchufe normal de 120 V', 'Cargador de pared nivel 2', 'No sabe'], help: 'Solo si tiene carro eléctrico.' },
+          { key: 've_potencia_cargador_kw', label: 'Potencia del cargador', type: 'number', inputMode: 'decimal', unit: 'kW', help: 'Solo si tiene carro eléctrico y se conoce.' },
+          { key: 've_horario_carga', label: 'Horario habitual de carga', type: 'radio', options: ['Noche', 'Día', 'Variable'], help: 'Solo si tiene carro eléctrico.' },
         ],
       },
       {

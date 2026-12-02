@@ -104,3 +104,30 @@ describe('visita técnica: electrodomésticos y vehículo eléctrico', () => {
     assert.equal(dato(armar('instalacion', { elec_aire: true }), 'Aire acondicionado').value, 'Sí');
   });
 });
+
+describe('anexo: proyección de equipos', () => {
+  const foto = (titulo) => ({ titulo, bytes: new Uint8Array([1]), comentario: null });
+  const anexo = (fotos) =>
+    armarActa(
+      { visit_type: 'previa', casa: 'Casa 55', visit_date: '2026-11-25', technician_name: 'Ana', form_data: {}, lat: null, lng: null },
+      fotos,
+      { schema: findSchema('previa') },
+    ).anexo;
+
+  it('solo sale la imagen con cotas, a ancho completo; la foto realista limpia no va al acta', () => {
+    const a = anexo([
+      foto('Fachada de la casa'),
+      foto('Render de instalación — propuesta'),
+      foto('Render con cotas — nombres y medidas'),
+    ]);
+    assert.equal(a.fotos.length, 2);
+    const render = a.fotos.find((f) => f.title === 'Ubicación proyectada de los equipos');
+    assert.ok(render);
+    assert.equal(render.anchoCompleto, true);
+    assert.equal(a.fotos.find((f) => f.title === 'Fachada de la casa').anchoCompleto, false);
+  });
+
+  it('si solo hay la foto realista limpia, no queda anexo de proyección', () => {
+    assert.equal(anexo([foto('Render de instalación — propuesta')]), null);
+  });
+});

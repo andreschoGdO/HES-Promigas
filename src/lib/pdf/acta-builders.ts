@@ -230,6 +230,8 @@ const _electroVisita: [string, string][] = [
 const _tipoAire: Record<string, string> = { 'Fijo (convencional)': 'fijo', Inverter: 'inverter' };
 
 const _esRender = (t: string): boolean => t.startsWith('Render de instalación') || t.startsWith('Render con cotas');
+/** De la proyección de equipos el acta muestra solo la imagen con cotas; la foto realista limpia queda en la visita. */
+const _esRenderSinCotas = (t: string): boolean => t.startsWith('Render de instalación');
 
 const _oNull = (x: string): string | null => (x.length === 0 ? null : x);
 
@@ -344,15 +346,17 @@ class _Armador {
     intro?: string;
     titulos?: Record<string, string>;
   }): Annex | null {
-    if (this.fotos.length === 0) return null;
+    const fotos = this.fotos.filter((f) => !_esRenderSinCotas(f.titulo));
+    if (fotos.length === 0) return null;
     let i = 0;
     return Annex({
       chip,
       titulo,
       subtitulo,
       intro,
-      fotos: this.fotos.map((f) =>
+      fotos: fotos.map((f) =>
         PhotoItem({
+          anchoCompleto: _esRender(f.titulo),
           key: `foto${i++}`,
           bytes: f.bytes,
           title: Object.prototype.hasOwnProperty.call(titulos, f.titulo)

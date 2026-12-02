@@ -369,6 +369,12 @@ export class ActaCanvas {
     return this._decode(key, bytes) !== null;
   }
 
+  /** Tamaño natural en píxeles, o null si no se puede leer. */
+  imageSize(key: string, bytes: Uint8Array): { w: number; h: number } | null {
+    const img = this._decode(key, bytes);
+    return img === null ? null : { w: img.w, h: img.h };
+  }
+
   /** Imagen estirada al recuadro (firmas). */
   image(key: string, bytes: Uint8Array, x: number, y: number, w: number, h: number): boolean {
     const img = this._decode(key, bytes);

@@ -7,6 +7,7 @@ import { VISIT_SCHEMAS, findSchema, parseSignatureValue, type VisitType, type Vi
 import { generateVisitPDF, type VisitPDFData, type VisitPhoto } from '@/lib/visit-pdf';
 import ConstructionLog from '@/components/ConstructionLog';
 import PruebaInternet from '@/components/PruebaInternet';
+import ProyeccionEquipos from '@/components/ProyeccionEquipos';
 import { compressImageIfNeeded } from '@/lib/image-compress';
 
 const VISIT_ICONS: Record<VisitType, typeof FileText> = {
@@ -933,6 +934,13 @@ function VisitForm({ visitId, schema: schemaProp, userEmail, onBack, loadOnMount
 
       {/* Fotos */}
       <CollapsibleSection title={`Registro fotográfico (${photos.length})`} open={openSections['__fotos'] ?? true} onToggle={() => toggleSection('__fotos')}>
+        {visit.visit_type === 'previa' && (
+          <ProyeccionEquipos
+            visitId={visit.id}
+            fotos={photos}
+            onGuardada={(photo) => setPhotos((prev) => [...prev, photo as Photo])}
+          />
+        )}
         {/* Checklist visual de categorías esperadas */}
         {schema.photoCategories.filter((c) => c !== 'Otro').length > 0 && (() => {
           const covered = new Set(photos.map((p) => (p.description ?? '').trim()).filter(Boolean));

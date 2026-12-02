@@ -1,11 +1,14 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import Anthropic from '@anthropic-ai/sdk';
 import { supabaseAdmin } from '@/lib/supabase-admin';
 import { requireUser, isUuid } from '@/lib/api-auth';
 import { checkVisitAccess } from '@/lib/api-access';
 import { Equipos, Plano, datosParaClaude, descripcionFoto } from '@/lib/proyeccion/plano';
-import { PlanoIncompleto, PlanoRechazado, componer, pedirPlano, prepararFoto } from '@/lib/proyeccion/generar';
+
+// sharp y el SDK de Anthropic se cargan dentro del handler: si una librería nativa no
+// carga en el servidor, la ruta responde un JSON con el motivo en vez de caerse al importar.
+const cargarGenerador = () => import('@/lib/proyeccion/generar');
+const cargarSdk = () => import('@anthropic-ai/sdk').then((m) => m.default);
 
 // Claude tarda unos 70 s por plano.
 export const maxDuration = 300;
@@ -58,6 +61,7 @@ export async function POST(request: Request, context: RouteContext) {
       .maybeSingle();
     if (!foto) return NextResponse.json({ error: 'Foto no encontrada en esta visita' }, { status: 404 });
 
+    const { prepararFoto, componer, pedirPlano } = await cargarGenerador();
     const { data: blob, error: dlErr } = await supabaseAdmin.storage.from('visit-photos').download(foto.storage_path);
     if (dlErr || !blob) return NextResponse.json({ error: 'No se pudo leer la foto' }, { status: 404 });
     const preparada = await prepararFoto(Buffer.from(await blob.arrayBuffer()));
@@ -107,11 +111,13 @@ export async function POST(request: Request, context: RouteContext) {
       segundos: r.segundos,
     });
   } catch (err) {
-    if (err instanceof PlanoRechazado) return NextResponse.json({ error: 'El modelo rechazó la solicitud', detalle: err.message }, { status: 409 });
-    if (err instanceof PlanoIncompleto) return NextResponse.json({ error: err.message }, { status: 502 });
-    if (err instanceof Anthropic.RateLimitError) return NextResponse.json({ error: 'Límite de uso alcanzado; intenta en unos minutos' }, { status: 429 });
-    if (err instanceof Anthropic.AuthenticationError) return NextResponse.json({ error: 'Clave de API inválida' }, { status: 503 });
-    if (err instanceof Anthropic.APIError) return NextResponse.json({ error: `Error del modelo (${err.status})` }, { status: 502 });
+    const { PlanoIncompleto, PlanoRechazado } = await cargarGenerador().catch(() => ({ PlanoIncompleto: null, PlanoRechazado: null }));
+    const Anthropic = await cargarSdk().catch(() => null);
+    if (PlanoRechazado && err instanceof PlanoRechazado) return NextResponse.json({ error: 'El modelo rechazó la solicitud', detalle: err.message }, { status: 409 });
+    if (PlanoIncompleto && err instanceof PlanoIncompleto) return NextResponse.json({ error: err.message }, { status: 502 });
+    if (Anthropic && err instanceof Anthropic.RateLimitError) return NextResponse.json({ error: 'Límite de uso alcanzado; intenta en unos minutos' }, { status: 429 });
+    if (Anthropic && err instanceof Anthropic.AuthenticationError) return NextResponse.json({ error: 'Clave de API inválida' }, { status: 503 });
+    if (Anthropic && err instanceof Anthropic.APIError) return NextResponse.json({ error: `Error del modelo (${err.status})` }, { status: 502 });
     return NextResponse.json({ error: err instanceof Error ? err.message : 'Error' }, { status: 500 });
   }
 }

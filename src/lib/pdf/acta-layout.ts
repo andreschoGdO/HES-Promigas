@@ -12,6 +12,7 @@ import { ActaCanvas, TextAlign } from './acta-canvas';
 import {
   type ActaDoc,
   type Annex,
+  type PhotoItem,
   type Block,
   type BulletsB,
   type CalloutB,
@@ -1195,8 +1196,19 @@ class _Layout {
     const ws = [156.75, 157.5, 156.75];
     const eTit = _E(ActaFont.semibold, 8, _navy, { pitch: 10.5 });
     const eCom = _E(ActaFont.regular, 7.4, _gris, { pitch: 11.06 });
-    for (let i = 0; i < a.fotos.length; i += 3) {
-      const fila = a.fotos.slice(i, Math.min(Math.max(i + 3, 0), a.fotos.length));
+    // Filas de hasta tres fotos; una foto a ancho completo va sola en su fila.
+    const filas: (typeof a.fotos)[] = [];
+    for (const f of a.fotos) {
+      const ultima = filas[filas.length - 1];
+      if (f.anchoCompleto) filas.push([f]);
+      else if (ultima !== undefined && ultima.length < 3 && !ultima[0].anchoCompleto) ultima.push(f);
+      else filas.push([f]);
+    }
+    for (const fila of filas) {
+      if (fila[0].anchoCompleto) {
+        top = this._fotoAnchoCompleto(fila[0], top, eTit, eCom);
+        continue;
+      }
       // Alto de la fila: la foto más su texto más largo.
       const textos: [string[], string[]][] = fila.map((f) => [
         this._wrap(eTit, f.title, 156.75),
@@ -1225,6 +1237,35 @@ class _Layout {
       top = top + 124.5 + altoTexto + 18.19;
     }
     return primera;
+  }
+
+  /** Foto a todo el ancho del texto, con su proporción (sin recortar), y su título debajo. Devuelve el nuevo top. */
+  private _fotoAnchoCompleto(f: PhotoItem, top: number, eTit: ReturnType<typeof _E>, eCom: ReturnType<typeof _E>): number {
+    const c = this.c;
+    const w = _w;
+    const tam = f.bytes === null ? null : c.imageSize(f.key, f.bytes);
+    // Alto según la proporción de la imagen, sin pasar de lo que cabe en una página interior.
+    const altoMax = 600;
+    let h = tam === null ? 280 : (w * tam.h) / tam.w;
+    let ancho = w;
+    if (h > altoMax) {
+      ancho = (w * altoMax) / h;
+      h = altoMax;
+    }
+    const x = _x0 + (w - ancho) / 2;
+    const t = this._wrap(eTit, f.title, w);
+    const cm = (f.comment ?? '').length === 0 ? [] : this._wrap(eCom, f.comment!, w);
+    const altoTexto = 13.5 + (t.length - 1) * 10.5 + (cm.length === 0 ? 0 : 10.5 + (cm.length - 1) * 11.06);
+    if (!this._fits(top + h + altoTexto + 3)) {
+      c.addPage();
+      top = _top;
+    }
+    top = _snap(top);
+    c.roundRect(x, top, ancho, h, _radio, _caja);
+    if (f.bytes === null || !c.imageCover(f.key, f.bytes, x, top, ancho, h, _radio)) this.missing++;
+    const bt = this._lines(eTit, t, _x0, top + h + 13.5);
+    if (cm.length > 0) this._lines(eCom, cm, _x0, bt + 10.5);
+    return top + h + altoTexto + 18.19;
   }
 
   // ───────────────────────── encabezado y pie de página ─────────────────────────

@@ -343,12 +343,15 @@ export interface PhotoItem {
   bytes: Uint8Array | null;
   title: string;
   comment: string | null;
+  /** Ocupa todo el ancho de la página, sin recortar (proyección de equipos). */
+  anchoCompleto: boolean;
 }
-export const PhotoItem = (o: { key: string; bytes?: Uint8Array | null; title: string; comment?: string | null }): PhotoItem => ({
+export const PhotoItem = (o: { key: string; bytes?: Uint8Array | null; title: string; comment?: string | null; anchoCompleto?: boolean }): PhotoItem => ({
   key: o.key,
   bytes: o.bytes ?? null,
   title: o.title,
   comment: o.comment ?? null,
+  anchoCompleto: o.anchoCompleto ?? false,
 });
 
 /** Anexo fotográfico (página propia). */

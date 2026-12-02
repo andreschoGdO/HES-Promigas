@@ -279,7 +279,7 @@ def geometria(casa: str) -> dict[str, Any]:
         g["callejon"] = affinity.rotate(box(cx0, yw + s_ * ANCHO_CALLEJON, cx1, yw),
                                         ROT_MAPA_DEG, origin=(0, 0))  # fmt: skip
         xp = _x_pase(g)
-        g["bajante_dc"] = mapa_(min(xp + 900, cx1 - 400), yw + s_ * 90)
+        g["bajante_dc"] = mapa_(cx1 + 90, yw - s_ * 75)
         g["bajante_ac"] = mapa_(xp, yw)
     if en_patio():
         for k, (x0, x1, y0, y1, *_z) in equipos_patio(g).items():
@@ -1091,15 +1091,15 @@ def _x_pase(g) -> float:
 
 
 def _rutas_callejon(g, loc_mods):
-    """DC: de la cubierta al borde sur, baja por la fachada al este de los equipos, atraviesa la
-    cubierta del callejón y va por el muro, bajo ella, hasta el inversor. AC: del tablero FV por el
-    muro hasta el pasamuro a la cocina (el inversor se une a ese tramo)."""
+    """DC: por la cubierta junto al borde sur hasta la esquina sureste, baja por esa esquina sin
+    perforar la cubierta del callejón (usuario), la dobla bajo ella y va por el muro hasta el
+    inversor. AC: del tablero FV por el muro hasta el pasamuro a la cocina (el inversor se une)."""
     eq = equipos_callejon(g)
     yw, s_, x0, x1 = _callejon(g)
     yf = yw + s_ * 90  # eje de las tuberías sobre el muro del callejón
     xp = _x_pase(g)
-    xb = min(xp + 900, x1 - 400)  # bajante DC, a la derecha del pasamuro
-    cerca = min(loc_mods, key=lambda m_: m_.distance(Point(xb, yw)))
+    xb = x1 + 90  # bajante DC por la cara este, en la esquina sureste de la casa
+    cerca = min(loc_mods, key=lambda m_: m_.distance(Point(x1, yw)))
     bx0, by0, bx1, _by1 = cerca.bounds
     xs = (bx0 + bx1) / 2
     ye = yw - s_ * 75  # entre la fila y el borde sur de la cubierta
@@ -1108,9 +1108,10 @@ def _rutas_callejon(g, loc_mods):
     xi = (inv[0] + inv[1]) / 2
     dc = _fusionar([
         (xs, ye, _z_modulo(Z_CUB)), (xs, ye, zr),  # caja de paso, borde bajo de la fila
-        (xb, ye, zr),  # junto al borde sur de la cubierta
-        (xb, yf, zr),  # cruza el borde hacia la fachada
-        (xb, yf, Z_DC_C),  # baja por la fachada y atraviesa la cubierta del callejón
+        (x1 - 150, ye, zr),  # junto al borde sur de la cubierta hasta la esquina
+        (xb, ye, zr),  # cruza el borde este
+        (xb, ye, Z_DC_C),  # baja por la esquina, fuera de la cubierta del callejón
+        (xb, yf, Z_DC_C),  # dobla la esquina bajo la cubierta del callejón
         (xi + 100, yf, Z_DC_C), (xi + 100, yf, inv[5]),  # por el muro hasta el inversor
     ])  # fmt: skip
     xt = (tab[0] + tab[1]) / 2
@@ -1120,9 +1121,10 @@ def _rutas_callejon(g, loc_mods):
     ])  # fmt: skip
     desc_dc = [
         "Caja de paso del arreglo, baja a la cubierta",
-        "Junto al borde sur hasta la bajante",
-        "Cruza el borde hacia la fachada del callejón",
-        "Baja por la fachada y atraviesa la cubierta del callejón",
+        "Junto al borde sur hasta la esquina sureste",
+        "Cruza el borde este de la cubierta",
+        "Baja por la esquina sin perforar la cubierta del callejón",
+        "Dobla la esquina bajo la cubierta del callejón",
         "Por el muro, bajo la cubierta, hasta el inversor",
         "Baja a la entrada DC del inversor",
     ]
@@ -1334,8 +1336,6 @@ def _escena3d(lam, P, prof, g, mods, R) -> None:
         inv = eq["inversor"]
         xi_, yf_ = (inv[0] + inv[1]) / 2 - 100, R["ac"][0][1]
         tubo3d(lam, P, [(xi_, yf_, inv[5]), (xi_, yf_, Z_AC_C)], 1.7 * f_, "#2e86de", "AC")
-        xb_ = R["dc"][-3][0]
-        lam.circulo(P(xb_, yf_, Z_PATIO), 1.4 * f_, "ROJO", relleno="#ffffff")
         lam.circulo(P(_x_pase(g), yw, Z_AC_C), 1.4 * f_, "ROJO", relleno="#ffffff")
         lam.polilinea([P(x, y, Z_PATIO) for x, y in ((cx0, ya_), (cx1, ya_), (cx1, yw),
                        (cx0, yw))], "CUBIERTA", cerrada=True)  # cubierta del callejón  # fmt: skip
@@ -1429,10 +1429,13 @@ def isometrico(lam, area, g, mods, d) -> None:
             x0_, x1_, y0_, y1_, z0_, z1_ = eq[k]
             return P((x0_ + x1_) / 2, y0_ if s_ < 0 else y1_, (z0_ + z1_) / 2 + dz)
 
-        xb_ = dc[-3][0]
         rot = [
             (P(*dc[0]), f"Arreglo FV · caja de paso, salida {nombres_string(d)}", 1),
-            (P(xb_, yw + s_ * 90, Z_PATIO), 'DC: coraza 1" atraviesa la cubierta del callejón', 1),
+            (
+                P(cx1 + 90, yw - s_ * 75, Z_PATIO + 600),
+                'DC: coraza 1" baja por la esquina (sin perforar la cubierta)',
+                1,
+            ),
             (c_("tablero"), "Tablero FV", 1),
             (P(_x_pase(g), yw, Z_AC_C), 'AC: IMC 2" al pasamuro de la cocina', 1),
             (c_("inversor"), "Inversor (sobre las baterías)", -1),
@@ -2135,14 +2138,14 @@ def largo_cocina() -> float:
 
 
 def detalle_equipos_callejon(lam, x, y, d, g) -> None:
-    """Alzado del muro sur de la casa visto desde el callejón (el oeste a la izquierda), 1:50."""
-    k = 1 / 50
+    """Alzado del muro sur de la casa visto desde el callejón (el oeste a la izquierda), 1:70."""
+    k = 1 / 70
     eq = equipos_callejon(g)
     yw, s_, cx0, cx1 = _callejon(g)
     xm = (cx0 + cx1) / 2
     xp = _x_pase(g)
-    xb = min(xp + 900, cx1 - 400)
-    xa, xz = xm - 1700, xb + 600  # tramo del muro dibujado
+    xb = cx1 + 90  # bajante DC por la esquina sureste
+    xa, xz = xm - 1700, cx1  # tramo del muro dibujado, hasta la esquina
     z_top = Z_PATIO + 1300
     W = (xz - xa) * k
 
@@ -2180,27 +2183,27 @@ def detalle_equipos_callejon(lam, x, y, d, g) -> None:
             lam.texto((cx, cy - 1.4), t_, h_, "TEXTO", "centro")
     inv, tab = eq["inversor"], eq["tablero"]
     xi, xt = (inv[0] + inv[1]) / 2, (tab[0] + tab[1]) / 2
-    tubo(lam, [px(xb, z_top), px(xb, Z_DC_C), px(xi + 100, Z_DC_C), px(xi + 100, inv[5])], 1.1,
-         "DC", "#f6c9c4", abrazaderas=7)  # fmt: skip
+    tubo(lam, [px(xb + 60, z_top), px(xb + 60, Z_DC_C), px(xi + 100, Z_DC_C),
+               px(xi + 100, inv[5])], 1.1, "DC", "#f6c9c4", abrazaderas=7)  # fmt: skip
     tubo(lam, [px(xt, tab[5]), px(xt, Z_AC_C), px(xp, Z_AC_C)], 1.5, "AC", "#cfe0f5",
          abrazaderas=7, uniones=16)  # fmt: skip
     tubo(lam, [px(xi - 100, inv[5]), px(xi - 100, Z_AC_C), px(xt, Z_AC_C)], 1.2, "AC", "#cfe0f5")
     tubo(lam, [px(inv[0] + 60, 900), px(inv[0] + 60, inv[4])], 0.9, "DC", "#f6c9c4")
     caja_paso(lam, px(xt, Z_AC_C), 2.0)
-    pt, pm = px(xb, Z_PATIO + 50), px(xp, Z_AC_C)
-    lam.circulo(pt, 1.4, "ROJO", relleno="#ffffff")
+    pt, pm = px(xb + 60, Z_PATIO + 50), px(xp, Z_AC_C)
     lam.rect(pm[0] - 1.3, pm[1] - 1.3, 2.6, 2.6, "ROJO", relleno="#ffffff")
     lam.linea((pm[0] - 1.3, pm[1] - 1.3), (pm[0] + 1.3, pm[1] + 1.3), "ROJO")
     H = z_top * k
-    _caja_texto(lam, (x + W + 4, y + H), ['DC: coraza 1" desde la cubierta, baja',
-                "por la fachada sur", "Cable FV 2x4 mm² + 1N° 8 AWG Cu"], h=1.05)  # fmt: skip
-    _guia(lam, px(xb, z_top - 400), (x + W + 4, y + H - 2))
-    _caja_texto(lam, (x + W + 4, y + Z_PATIO * k + 4), ["Pase por la cubierta del callejón",
-                "(sellado)"], h=1.05)  # fmt: skip
-    _guia(lam, pt, (x + W + 4, y + Z_PATIO * k + 2))
-    _caja_texto(lam, (x + W + 4, y + Z_AC_C * k - 6), ["Pasamuro a la cocina:",
+    _caja_texto(lam, (x + W + 6, y + H), ['DC: coraza 1" desde la cubierta, baja',
+                "por la esquina sureste de la casa", "Cable FV 2x4 mm² + 1N° 8 AWG Cu"],
+                h=1.05)  # fmt: skip
+    _guia(lam, px(xb + 60, z_top - 400), (x + W + 6, y + H - 2))
+    _caja_texto(lam, (x + W + 6, y + Z_PATIO * k + 4), ["Pasa junto al borde de la cubierta",
+                "del callejón, sin perforarla"], h=1.05)  # fmt: skip
+    _guia(lam, pt, (x + W + 6, y + Z_PATIO * k + 2))
+    _caja_texto(lam, (x + W + 6, y + Z_AC_C * k - 8), ["Pasamuro a la cocina:",
                 "sigue por el interior hasta el P.C. (hoja 5)"], h=1.05)  # fmt: skip
-    _guia(lam, pm, (x + W + 4, y + Z_AC_C * k - 8))
+    _guia(lam, pm, (x + W + 6, y + Z_AC_C * k - 10))
     _caja_texto(lam, (x - 3, y + Z_AC_C * k + 6), ['AC: IMC 2" bajo la cubierta del callejón',
                 *texto_alim_ac(d)[:3]], h=1.05, alinear="der")  # fmt: skip
     _guia(lam, px(xi - 100, Z_AC_C), (x - 3, y + Z_AC_C * k + 4))
@@ -2495,7 +2498,7 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
         "RUTA DC (rojo)",
         'Coraza 1" adosada a la cubierta, soportes c/ 1,5 m',
         "Cable FV 2x4 mm² (+/-) + 1N° 8 AWG Cu verde",
-        (f"Baja {L['dc_vertical']:.1f} m por la fachada al callejón (↓)" if en_callejon()
+        (f"Baja {L['dc_vertical']:.1f} m por la esquina sureste (↓)" if en_callejon()
          else f"Baja {L['dc_vertical']:.1f} m por el muro a la losa del 1° piso (↓)" if en_losa1()
          else f"Baja {L['dc_vertical']:.1f} m por la fachada al patio, nivel 1 (↓)" if en_patio()
          else f"Baja {L['dc_vertical']:.1f} m por el muro del balcón (↓)"),
@@ -2513,7 +2516,7 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
         f"Longitud total AC: {L['ac_total']:.1f} m",
     ], h=1.25)  # fmt: skip
     bajada = (
-        "Baja por la fachada al callejón (1° piso)"
+        "Baja por la esquina sureste al callejón"
         if en_callejon()
         else "Baja por el muro a la losa del 1° piso"
         if en_losa1()
@@ -2535,7 +2538,7 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
     _titulo_vista(lam, 16, 248, 1, "Esquema 3D de rutas DC (rojo) y AC (azul)", "SIN ESCALA")
     if en_callejon():
         detalle_equipos_callejon(lam, 236, 164, d, g)
-        _titulo_vista(lam, 214, 248, 2, "Equipos en el callejón (1° piso)", "ESC 1:50")
+        _titulo_vista(lam, 214, 248, 2, "Equipos en el callejón (1° piso)", "ESC 1:70")
         detalle_pase_callejon(lam, 250, 72)
         _titulo_vista(lam, 214, 150, 3, "Pasamuro del callejón a la cocina (corte)", "ESC 1:20")
         extra = ["Alturas supuestas: piso 2,8 m, cubierta 5,6 m, cubierta del callejón 2,6 m."]

@@ -2,7 +2,7 @@
 import sharp from 'sharp';
 import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
-import { MAX_LADO, MODELO, Plano, SISTEMA, costoUsd, svgPlano } from './plano';
+import { MAX_LADO, MODELO, Plano, SISTEMA, SISTEMA_ANOTAR, costoUsd, svgLimpio, svgPlano } from './plano';
 
 export interface FotoPreparada {
   buf: Buffer;
@@ -29,6 +29,8 @@ export async function pedirPlano(
   datos: unknown,
   ajuste?: string,
   anterior?: Plano,
+  /** 'plano': ubica los equipos en la foto del sitio. 'anotar': localiza los equipos ya pintados en la foto realista. */
+  modo: 'plano' | 'anotar' = 'plano',
 ): Promise<{ plano: Plano; costoUsd: number; segundos: number }> {
   const client = new Anthropic();
   const contenido: Anthropic.Beta.BetaContentBlockParam[] = [
@@ -38,7 +40,12 @@ export async function pedirPlano(
   if (anterior) contenido.push({ type: 'text', text: `Plano anterior:\n${JSON.stringify(anterior)}` });
   contenido.push({
     type: 'text',
-    text: ajuste?.trim() ? `Corrige el plano anterior según esta indicación del técnico: ${ajuste.trim()}` : 'Genera el plano.',
+    text:
+      modo === 'anotar'
+        ? 'Anota los equipos y las acometidas de esta foto.'
+        : ajuste?.trim()
+          ? `Corrige el plano anterior según esta indicación del técnico: ${ajuste.trim()}`
+          : 'Genera el plano.',
   });
 
   const t0 = Date.now();
@@ -49,8 +56,8 @@ export async function pedirPlano(
     betas: ['server-side-fallback-2026-07-01'],
     fallbacks: 'default',
     thinking: { type: 'adaptive' },
-    output_config: { effort: 'high', format: betaZodOutputFormat(Plano) },
-    system: SISTEMA,
+    output_config: { effort: modo === 'anotar' ? 'medium' : 'high', format: betaZodOutputFormat(Plano) },
+    system: modo === 'anotar' ? SISTEMA_ANOTAR : SISTEMA,
     messages: [{ role: 'user', content: contenido }],
   });
   if (resp.stop_reason === 'refusal') throw new PlanoRechazado(resp.stop_details?.explanation ?? 'Solicitud rechazada');
@@ -65,6 +72,14 @@ export async function pedirPlano(
 export async function componer(foto: FotoPreparada, plano: Plano): Promise<Buffer> {
   return sharp(foto.buf)
     .composite([{ input: Buffer.from(svgPlano(plano, foto.ancho, foto.alto)), top: 0, left: 0 }])
+    .png()
+    .toBuffer();
+}
+
+/** Foto realista con nombres y medidas en los costados (estilo limpio). */
+export async function componerLimpio(foto: FotoPreparada, plano: Plano): Promise<Buffer> {
+  return sharp(foto.buf)
+    .composite([{ input: Buffer.from(svgLimpio(plano, foto.ancho, foto.alto)), top: 0, left: 0 }])
     .png()
     .toBuffer();
 }

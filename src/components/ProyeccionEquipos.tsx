@@ -9,9 +9,18 @@ interface FotoBase {
   description: string | null;
 }
 
+interface Realista {
+  url?: string;
+  anotaciones?: Plano;
+  preview?: string;
+  previewCotas?: string;
+  error?: string;
+}
+
 interface Vista {
   plano: Plano;
   preview: string;
+  realista?: Realista;
   costoUsd: number;
   segundos: number;
   ajuste?: string;
@@ -79,11 +88,16 @@ export default function ProyeccionEquipos({ visitId, fotos, onGuardada }: {
       const r = await fetch(`/api/visits/${visitId}/render`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ photoId, guardar: true, plano: vista.plano, ajuste: vista.ajuste }),
+        body: JSON.stringify({
+          photoId, guardar: true, plano: vista.plano, ajuste: vista.ajuste,
+          ...(vista.realista?.url && vista.realista.anotaciones
+            ? { realistaAprobada: { url: vista.realista.url, anotaciones: vista.realista.anotaciones } }
+            : {}),
+        }),
       });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error ?? `Error ${r.status}`);
-      onGuardada(j.photo);
+      for (const p of (j.photos ?? [j.photo])) onGuardada(p);
       setVista(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo guardar');
@@ -115,19 +129,29 @@ export default function ProyeccionEquipos({ visitId, fotos, onGuardada }: {
         <button type="button" className="primary-btn" onClick={() => generar(false)} disabled={ocupado}
           style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
           {estado === 'generando' && !vista ? <Loader2 size={16} style={{ animation: 'spin 1s linear infinite' }} /> : <Sparkles size={16} />}
-          {estado === 'generando' && !vista ? 'Generando… (cerca de 1 minuto)' : vista ? 'Generar de nuevo' : 'Generar proyección'}
+          {estado === 'generando' && !vista ? 'Generando… (unos 3 minutos)' : vista ? 'Generar de nuevo' : 'Generar proyección'}
         </button>
       </div>
       <p style={{ margin: '8px 0 0', color: 'var(--text-secondary)' }}>
         La IA ubica los equipos y las rutas sobre la foto y marca lo que hay que evitar. No borra objetos de la foto.
-        Cada generación cuesta unos US$0,14.
+        Genera el plano y una foto realista con nombres y medidas. Cada generación cuesta unos US$0,30.
       </p>
       {error && <p style={{ margin: '8px 0 0', color: 'var(--error)' }}>{error}</p>}
 
       {vista && (
         <div style={{ marginTop: 12 }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={vista.preview} alt="Vista previa de la proyección" style={{ width: '100%', borderRadius: 8, border: '1px solid var(--border)' }} />
+          {vista.realista?.previewCotas && (
+            <>
+              <div style={{ fontWeight: 600, margin: '4px 0' }}>Foto realista con nombres y medidas</div>
+              <img src={vista.realista.previewCotas} alt="Foto realista con nombres y medidas" style={{ width: '100%', borderRadius: 8, border: '1px solid var(--border)' }} />
+              <div style={{ fontWeight: 600, margin: '10px 0 4px' }}>Plano de ubicación</div>
+            </>
+          )}
+          {vista.realista?.error && (
+            <p style={{ margin: '4px 0 8px', color: 'var(--error)' }}>No se pudo generar la foto realista: {vista.realista.error}. Se guardará solo el plano.</p>
+          )}
+          <img src={vista.preview} alt="Plano de ubicación de los equipos" style={{ width: '100%', borderRadius: 8, border: '1px solid var(--border)' }} />
           <p style={{ margin: '6px 0', color: 'var(--text-muted)' }}>
             {vista.segundos} s · US${vista.costoUsd.toFixed(2)} · escala ≈ {Math.round(vista.plano.escala_px_por_metro)} px/m ({vista.plano.referencia_escala})
           </p>

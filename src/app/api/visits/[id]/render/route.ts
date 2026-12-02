@@ -3,39 +3,71 @@ import { z } from 'zod';
 import { supabaseAdmin } from '@/lib/supabase-admin';
 import { requireUser, isUuid } from '@/lib/api-auth';
 import { checkVisitAccess } from '@/lib/api-access';
-import { Equipos, Plano, datosParaClaude, descripcionFoto } from '@/lib/proyeccion/plano';
+import {
+  Equipos, Plano, PREFIJO_REALISTA, datosParaClaude, descripcionFoto, esUrlRealistaPermitida, promptRealista,
+} from '@/lib/proyeccion/plano';
 
-// sharp y el SDK de Anthropic se cargan dentro del handler: si una librería nativa no
-// carga en el servidor, la ruta responde un JSON con el motivo en vez de caerse al importar.
+// sharp y los SDK se cargan dentro del handler: si una librería no carga en el servidor,
+// la ruta responde un JSON con el motivo en vez de caerse al importar.
 const cargarGenerador = () => import('@/lib/proyeccion/generar');
+const cargarHiggsfield = () => import('@/lib/proyeccion/higgsfield');
 const cargarSdk = () => import('@anthropic-ai/sdk').then((m) => m.default);
 
-// Claude tarda unos 70 s por plano.
+// Plano (~60 s) + foto realista (~70 s) + anotación (~25 s).
 export const maxDuration = 300;
 
 interface RouteContext {
   params: Promise<{ id: string }>;
 }
 
+const Realista = z.object({
+  /** URL de la foto realista que devolvió la vista previa (CDN de Higgsfield). */
+  url: z.string().url(),
+  /** Equipos y acometidas localizados sobre la foto realista. */
+  anotaciones: Plano,
+});
+
 const Body = z.object({
   photoId: z.string(),
   equipos: Equipos.optional(),
   ajuste: z.string().max(500).optional(),
   planoAnterior: Plano.optional(),
-  /** true: guarda en el acta la imagen compuesta con `plano`, sin volver a llamar a Claude. */
+  /** false: solo el plano sobre la foto del sitio, sin foto realista. */
+  realista: z.boolean().optional(),
+  /** true: guarda en el acta lo aprobado en la vista previa, sin volver a llamar a los modelos. */
   guardar: z.boolean().optional(),
   plano: Plano.optional(),
+  realistaAprobada: Realista.optional(),
 });
+
+const dataUrl = (png: Buffer) => `data:image/png;base64,${png.toString('base64')}`;
+
+async function guardarFoto(visitId: string, png: Buffer, description: string, email: string | null) {
+  const photoId = crypto.randomUUID();
+  const storagePath = `visits/${visitId}/${photoId}.png`;
+  const { error: upErr } = await supabaseAdmin.storage.from('visit-photos').upload(storagePath, png, { contentType: 'image/png' });
+  if (upErr) throw new Error(upErr.message);
+  const { data: photo, error: dbErr } = await supabaseAdmin
+    .from('field_visit_photos')
+    .insert({ id: photoId, visit_id: visitId, storage_path: storagePath, filename: `${photoId}.png`, description, size_bytes: png.length, uploaded_by: email })
+    .select('*')
+    .single();
+  if (dbErr) throw dbErr;
+  const { data: signed } = await supabaseAdmin.storage.from('visit-photos').createSignedUrl(storagePath, 3600);
+  return { ...photo, url: signed?.signedUrl ?? null };
+}
 
 /**
  * POST /api/visits/[id]/render
- * Proyección de equipos sobre una foto del sitio. Dos pasos:
- *  1. Vista previa: { photoId, equipos, ajuste?, planoAnterior? } -> { plano, preview (data URL PNG), costoUsd, segundos }.
- *     Llama a Claude; no guarda nada.
- *  2. Guardar: { photoId, guardar: true, plano, ajuste? } -> { photo, plano }.
- *     Compone de nuevo con el plano aprobado y lo guarda como foto "Render con cotas — …". No llama a Claude.
- * Errores: 400 cuerpo inválido, 401 sin sesión, 404 visita o foto inexistente, 409 solicitud rechazada,
- * 422 faltan equipos, 429 límite de uso, 502 falla del modelo, 503 sin clave de API.
+ * Proyección de equipos sobre una foto del sitio. Ver docs/proyeccion-equipos.md.
+ *  1. Vista previa: { photoId, equipos, ajuste?, planoAnterior?, realista? } ->
+ *     { plano, preview, realista?: { url, anotaciones, preview, previewCotas, error? }, costoUsd, segundos }.
+ *     Claude ubica los equipos (plano); si hay HF_CREDENTIALS, Higgsfield pinta la foto realista con ese plano como
+ *     guía y Claude anota nombres y medidas sobre ella. No guarda nada.
+ *  2. Guardar: { photoId, guardar: true, plano, realistaAprobada?, ajuste? } -> { photos, photo, plano }.
+ *     Con foto realista guarda "Render de instalación — …" (limpia) y "Render con cotas — …" (con nombres y medidas);
+ *     sin ella guarda el plano como "Render con cotas — …". No llama a los modelos.
+ * Errores: 400 cuerpo inválido, 401, 404 visita o foto, 409 rechazo del modelo, 422 faltan equipos, 429, 502, 503.
  */
 export async function POST(request: Request, context: RouteContext) {
   try {
@@ -61,38 +93,34 @@ export async function POST(request: Request, context: RouteContext) {
       .maybeSingle();
     if (!foto) return NextResponse.json({ error: 'Foto no encontrada en esta visita' }, { status: 404 });
 
-    const { prepararFoto, componer, pedirPlano } = await cargarGenerador();
+    const { prepararFoto, componer, componerLimpio, pedirPlano } = await cargarGenerador();
     const { data: blob, error: dlErr } = await supabaseAdmin.storage.from('visit-photos').download(foto.storage_path);
     if (dlErr || !blob) return NextResponse.json({ error: 'No se pudo leer la foto' }, { status: 404 });
     const preparada = await prepararFoto(Buffer.from(await blob.arrayBuffer()));
+    const email = auth.user?.email ?? null;
 
-    // Paso 2: guardar el plano aprobado.
+    // Paso 2: guardar lo aprobado.
     if (body.guardar) {
       if (!body.plano) return NextResponse.json({ error: 'Falta el plano a guardar' }, { status: 400 });
-      const png = await componer(preparada, body.plano);
-      const photoId = crypto.randomUUID();
-      const storagePath = `visits/${visitId}/${photoId}.png`;
-      const { error: upErr } = await supabaseAdmin.storage.from('visit-photos').upload(storagePath, png, { contentType: 'image/png' });
-      if (upErr) return NextResponse.json({ error: upErr.message }, { status: 500 });
-      const { data: photo, error: dbErr } = await supabaseAdmin
-        .from('field_visit_photos')
-        .insert({
-          id: photoId,
-          visit_id: visitId,
-          storage_path: storagePath,
-          filename: `${photoId}.png`,
-          description: descripcionFoto(body.ajuste),
-          size_bytes: png.length,
-          uploaded_by: auth.user?.email ?? null,
-        })
-        .select('*')
-        .single();
-      if (dbErr) throw dbErr;
-      const { data: signed } = await supabaseAdmin.storage.from('visit-photos').createSignedUrl(storagePath, 3600);
-      return NextResponse.json({ photo: { ...photo, url: signed?.signedUrl ?? null }, plano: body.plano });
+      const photos = [];
+      if (body.realistaAprobada) {
+        if (!esUrlRealistaPermitida(body.realistaAprobada.url)) {
+          return NextResponse.json({ error: 'La foto realista no viene de Higgsfield' }, { status: 400 });
+        }
+        const r = await fetch(body.realistaAprobada.url);
+        if (!r.ok) return NextResponse.json({ error: 'La foto realista ya no está disponible; genérala de nuevo' }, { status: 404 });
+        const realista = await prepararFoto(Buffer.from(await r.arrayBuffer()));
+        const sufijo = descripcionFoto(body.ajuste).split(' — ')[1];
+        const sharp = (await import('sharp')).default;
+        photos.push(await guardarFoto(visitId, await sharp(realista.buf).png().toBuffer(), `${PREFIJO_REALISTA} — ${sufijo}`, email));
+        photos.push(await guardarFoto(visitId, await componerLimpio(realista, body.realistaAprobada.anotaciones), `${descripcionFoto(body.ajuste)} (nombres y medidas)`, email));
+      } else {
+        photos.push(await guardarFoto(visitId, await componer(preparada, body.plano), descripcionFoto(body.ajuste), email));
+      }
+      return NextResponse.json({ photos, photo: photos[photos.length - 1], plano: body.plano });
     }
 
-    // Paso 1: vista previa con Claude.
+    // Paso 1: vista previa.
     if (!body.equipos) {
       return NextResponse.json(
         { error: 'Faltan los equipos para proyectar', campos: ['equipos.inversor_modelo', 'equipos.baterias_cantidad'] },
@@ -101,14 +129,40 @@ export async function POST(request: Request, context: RouteContext) {
     }
     if (!process.env.ANTHROPIC_API_KEY) return NextResponse.json({ error: 'Falta configurar ANTHROPIC_API_KEY' }, { status: 503 });
 
+    const t0 = Date.now();
     const datos = datosParaClaude((visit.form_data ?? {}) as Record<string, unknown>, visit.casa ?? null, body.equipos);
     const r = await pedirPlano(preparada, datos, body.ajuste, body.planoAnterior);
-    const png = await componer(preparada, r.plano);
+    const guia = await componer(preparada, r.plano);
+    let costo = r.costoUsd;
+
+    let realista: Record<string, unknown> | undefined;
+    const hf = await cargarHiggsfield();
+    if (body.realista !== false && hf.hayHiggsfield()) {
+      try {
+        const url = await hf.generarRealista(preparada.buf, guia, promptRealista(body.equipos, body.ajuste), hf.aspectoCercano(preparada.ancho, preparada.alto));
+        costo += hf.COSTO_REALISTA_USD;
+        const img = await fetch(url);
+        const fotoRealista = await prepararFoto(Buffer.from(await img.arrayBuffer()));
+        const a = await pedirPlano(fotoRealista, datos, undefined, undefined, 'anotar');
+        costo += a.costoUsd;
+        realista = {
+          url,
+          anotaciones: a.plano,
+          preview: `data:image/jpeg;base64,${fotoRealista.buf.toString('base64')}`,
+          previewCotas: dataUrl(await componerLimpio(fotoRealista, a.plano)),
+        };
+      } catch (e) {
+        // La foto realista es un extra: si falla, se entrega el plano y se informa el motivo.
+        realista = { error: e instanceof Error ? e.message : 'No se pudo generar la foto realista' };
+      }
+    }
+
     return NextResponse.json({
       plano: r.plano,
-      preview: `data:image/png;base64,${png.toString('base64')}`,
-      costoUsd: r.costoUsd,
-      segundos: r.segundos,
+      preview: dataUrl(guia),
+      ...(realista ? { realista } : {}),
+      costoUsd: Math.round(costo * 1000) / 1000,
+      segundos: Math.round((Date.now() - t0) / 100) / 10,
     });
   } catch (err) {
     const { PlanoIncompleto, PlanoRechazado } = await cargarGenerador().catch(() => ({ PlanoIncompleto: null, PlanoRechazado: null }));

@@ -141,6 +141,8 @@ def torres_bateria(familia: str, n: int, bms: int) -> tuple[list[int], list[str]
         k = max(bms, -(-n // maximo))
         base, resto = divmod(n, k)
         t = [base + 1] * resto + [base] * (k - resto)
+        if familia.startswith("deye") and len(set(t)) > 1:  # usuario: torres iguales (3+3, 4+4)
+            avisos.append(f"{n} módulos GB-L no se reparten en torres iguales: {t}")
     # Livoltek: 1 BMS en la torre 1 y top cover en la 2; DEYE y Huawei: un BMS (o módulo de
     # potencia) por torre (usuario).
     bms_esperados = 1 if familia.startswith("livoltek") else len(t)

@@ -124,14 +124,15 @@ X_DC_P = X_T - 250  # bajante DC por la esquina este, pasa por el techo del pati
 X_PASE = 6700.0  # pasamuro del patio a la cocina, sobre el inversor
 # Canaleta interior (marco del muro de cocina y comedor: u a lo largo del muro, z altura), según
 # las fotos del usuario: bajo el techo de la cocina, baja junto al primer mueble, va a nivel de
-# piso por el comedor y sube junto al segundo mueble hasta el tablero (P.C.). Medidas supuestas.
-CANALETA = [(250.0, 2430.0), (3250.0, 2430.0), (3250.0, 60.0), (6550.0, 60.0), (6550.0, 1750.0),
-            (6800.0, 1750.0)]  # fmt: skip
+# piso por el comedor y sube por el costado derecho del segundo mueble hasta el tablero (P.C.).
+# Medidas supuestas.
+CANALETA = [(250.0, 2430.0), (3250.0, 2430.0), (3250.0, 60.0), (7720.0, 60.0), (7720.0, 1750.0),
+            (7300.0, 1750.0)]  # fmt: skip
 DESC_CANALETA = [
     "Desde el pasamuro, bajo el techo de la cocina",
     "Baja junto al primer mueble",
     "A nivel de piso por el comedor",
-    "Sube junto al segundo mueble",
+    "Sube por el costado derecho del segundo mueble",
     "Entra al tablero de distribución (P.C.)",
 ]
 
@@ -847,7 +848,7 @@ def render_interior(lam, area, d, L) -> None:
     x0, y0, w, h = area
     a_ = 0.55
     c30, s30 = math.cos(math.radians(32)), math.sin(math.radians(32))
-    U0, U1, Y1, ZT = -300.0, 7600.0, 2400.0, 2600.0
+    U0, U1, Y1, ZT = -300.0, 7950.0, 2400.0, 2600.0
     esq = [(u, yy, z) for u in (U0, U1) for yy in (0, Y1) for z in (0, ZT)]
 
     def proy(u, yy, z):
@@ -928,7 +929,7 @@ def render_interior(lam, area, d, L) -> None:
         (P(1700, 50, 2480), "Canaleta con división bajo el techo de la cocina", (8, 18)),
         (P(3250, 50, 1300), "Baja junto al primer mueble", (-58, -6)),
         (P(5000, 50, 60), "A nivel de piso (guardaescoba), detrás de los muebles", (-30, -18)),
-        (P(6550, 50, 1100), "Sube junto al segundo mueble", (-52, -22)),
+        (P(7720, 50, 1000), "Sube por el costado derecho del segundo mueble", (-60, -30)),
         (q, "Tablero de distribución (P.C.)", (14, 14)),
     ]
     for p_, t, (dx, dy) in rot:

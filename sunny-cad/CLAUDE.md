@@ -151,3 +151,9 @@ Tomadas de un layout de referencia (Revit, Cali, HP3-15KL2 + BHF 3 módulos) y f
   tanque en una esquina de la alta y los aires en su borde norte (posiciones supuestas), sin reubicar
   nada; ambas filas pegadas al lado del balcón (equipos), lo más cerca del inversor. Todas quedan
   con los módulos previstos (81 = 16, 31 = 13). "d381" del Excel es la casa 381.
+- Primavera 31 (modo `equipos: callejon`): el "patio" del plano tipo es el callejón lateral cubierto
+  (lado izquierdo visto de frente). Equipos a mitad del callejón, en el muro de la casa (1° piso);
+  vistos desde el callejón: baterías con el inversor encima a la izquierda y tablero FV a la derecha. DC
+  baja por la fachada junto al balcón, atraviesa la cubierta del callejón y va por el muro; AC en IMC
+  hasta un pasamuro a la cocina, bajo el techo hasta la columna, segundo pasamuro y baja al P.C.;
+  hoja 5 con la vista interior de la cocina.

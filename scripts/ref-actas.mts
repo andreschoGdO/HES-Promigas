@@ -535,6 +535,29 @@ generar(
   [],
 );
 
+generar(
+  '10',
+  acta('previa', {
+    ...datosPrevia(),
+    elec_nevera: true,
+    elec_congelador: true,
+    elec_lavadora: true,
+    elec_aire: true,
+    elec_aire_cantidad: '2',
+    elec_aire_tipo: 'Inverter',
+    elec_ducha: true,
+    elec_microondas: true,
+    elec_televisor: true,
+    elec_computador: true,
+    elec_otros: 'Jacuzzi con calentador eléctrico',
+    vehiculo_electrico: 'Sí',
+    ve_tipo_cargador: 'Cargador de pared nivel 2',
+    ve_potencia_cargador_kw: '7.4',
+    ve_horario_carga: 'Noche',
+  }),
+  fotosPrevia(),
+);
+
 if (solo.length === 0 || solo === '7') {
   const log = {
     id: 'b1',

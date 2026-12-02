@@ -1,0 +1,85 @@
+// Pruebas del armador de actas (acta-builders.ts): el apartado de electrodomésticos y
+// vehículo eléctrico del acta de visita técnica. Gemelo de los casos de
+// sunny_visitas/test/pdf_test.dart: un cambio aquí va también allá.
+//   npm test
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
+
+// Los módulos de `src/` se importan sin extensión (así los resuelve Next).
+registerHooks({
+  resolve(specifier, context, next) {
+    try {
+      return next(specifier, context);
+    } catch (e) {
+      if (/^\.{1,2}\//.test(specifier) && !/\.[cm]?[jt]s$/.test(specifier)) return next(`${specifier}.ts`, context);
+      throw e;
+    }
+  },
+});
+
+const { armarActa } = await import('./acta-builders.ts');
+const { findSchema } = await import('../visit-schemas.ts');
+
+const armar = (type, form_data) =>
+  armarActa(
+    { visit_type: type, casa: 'Casa 108 - Reserva de Pance', visit_date: '2026-11-20', technician_name: 'Ana', form_data, lat: null, lng: null },
+    [],
+    { schema: findSchema(type) },
+  );
+const labels = (doc) => doc.bloques.filter((b) => b.tipo === 'label').map((b) => b.text);
+const dato = (doc, label) => {
+  for (const b of doc.bloques) if (b.tipo === 'kv') for (const it of b.items) if (it.label === label) return it;
+  return undefined;
+};
+
+describe('visita técnica: electrodomésticos y vehículo eléctrico', () => {
+  it('el formulario trae la sección sin número, después de la señal móvil y sin campos obligatorios', () => {
+    const titulos = findSchema('previa').sections.map((s) => s.title);
+    const i = titulos.indexOf('Electrodomésticos y vehículo eléctrico');
+    assert.equal(titulos[i - 1], 'Señal móvil medida en sitio');
+    assert.equal(titulos[i + 1], 'IV. Mediciones eléctricas');
+    const sec = findSchema('previa').sections[i];
+    assert.ok(sec.fields.every((f) => !f.required));
+    assert.equal(sec.fields.filter((f) => f.key === 'vehiculo_electrico').length, 1);
+    assert.equal(findSchema('previa').sections.flatMap((s) => s.fields).filter((f) => f.key === 'vehiculo_electrico').length, 1);
+  });
+
+  it('un acta sin los campos nuevos sale igual: sin apartados nuevos', () => {
+    const d = armar('previa', { vehiculo_electrico: 'Sí' });
+    assert.ok(!labels(d).includes('Electrodomésticos de tu vivienda'));
+    assert.ok(!labels(d).includes('Carga del vehículo eléctrico'));
+    assert.equal(dato(d, 'Vehículo eléctrico').value, 'Sí');
+  });
+
+  it('con los campos llenos: electrodomésticos primero, luego el carro y su carga', () => {
+    const d = armar('previa', {
+      elec_nevera: true, elec_congelador: true, elec_aire: true, elec_aire_cantidad: '2', elec_aire_tipo: 'Inverter',
+      elec_otros: 'Jacuzzi', vehiculo_electrico: 'Sí', ve_tipo_cargador: 'Cargador de pared nivel 2',
+      ve_potencia_cargador_kw: '7.4', ve_horario_carga: 'Noche',
+    });
+    const l = labels(d);
+    const iE = l.indexOf('Electrodomésticos de tu vivienda');
+    const iI = l.indexOf('Información proporcionada durante la visita');
+    const iC = l.indexOf('Carga del vehículo eléctrico');
+    assert.ok(iE >= 0 && iE < iI && iI < iC);
+    assert.equal(dato(d, 'Congelador adicional').value, 'Sí');
+    assert.equal(dato(d, 'Lavadora').value, 'No');
+    assert.equal(dato(d, 'Aire acondicionado').value, 'Sí · 2 unidades · inverter');
+    assert.equal(dato(d, 'Cargador de vehículo eléctrico'), undefined);
+    assert.equal(dato(d, 'Otros').full, true);
+    assert.equal(dato(d, 'Tipo de cargador').value, 'Cargador de pared nivel 2');
+    assert.equal(dato(d, 'Potencia del cargador').value, '7,4 kW');
+    assert.equal(dato(d, 'Horario habitual de carga').value, 'De noche');
+  });
+
+  it('la carga del carro no sale si respondió que no', () => {
+    const d = armar('previa', { vehiculo_electrico: 'No', ve_horario_carga: 'Día' });
+    assert.ok(!labels(d).includes('Carga del vehículo eléctrico'));
+  });
+
+  it('instalación: el tipo de aire es opcional y no cambia lo que ya salía', () => {
+    assert.equal(dato(armar('instalacion', { elec_aire: true, elec_aire_cantidad: '4' }), 'Aire acondicionado').value, 'Sí · 4 unidades');
+    assert.equal(dato(armar('instalacion', { elec_aire: true }), 'Aire acondicionado').value, 'Sí');
+  });
+});

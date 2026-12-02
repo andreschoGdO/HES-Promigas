@@ -27,26 +27,24 @@ export default function PruebaInternet({ onResultado }: { onResultado: (r: Resul
   const fmt = (n: number | null, u: string) => (n === null ? '—' : `${String(n).replace('.', ',')} ${u}`);
 
   return (
-    <div className="mb-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm">
-      <button
-        type="button"
-        onClick={medir}
-        disabled={estado === 'midiendo'}
-        className="inline-flex items-center gap-2 rounded-md bg-emerald-700 px-3 py-2 font-medium text-white disabled:opacity-60"
-      >
-        {estado === 'midiendo' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wifi className="h-4 w-4" />}
+    <div style={{ marginBottom: 14, padding: 12, background: 'var(--bg-elevated)', border: '1px solid var(--border)', borderRadius: 10, fontSize: '0.85rem' }}>
+      <button type="button" className="primary-btn" onClick={medir} disabled={estado === 'midiendo'}
+        style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+        {estado === 'midiendo' ? <Loader2 size={16} style={{ animation: 'spin 1s linear infinite' }} /> : <Wifi size={16} />}
         {estado === 'midiendo' ? 'Midiendo… (unos 15 s)' : 'Medir internet desde este celular'}
       </button>
-      <p className="mt-2 text-slate-600">
+      <p style={{ margin: '8px 0 0', color: 'var(--text-secondary)' }}>
         Usa los datos móviles del celular, con el wifi apagado, en el lugar donde irán los equipos. Gasta unos 6 MB. Llena
         bajada, subida, latencia y hora. El operador y la intensidad en dBm se digitan: el navegador no puede leerlos.
       </p>
       {ultimo && (
-        <p className="mt-1 font-medium text-slate-800">
+        <p style={{ margin: '6px 0 0', fontWeight: 600, color: 'var(--text-primary)' }}>
           Bajada {fmt(ultimo.bajadaMbps, 'Mbps')} · Subida {fmt(ultimo.subidaMbps, 'Mbps')} · Latencia {fmt(ultimo.latenciaMs, 'ms')}
         </p>
       )}
-      {estado === 'error' && <p className="mt-1 text-red-700">No se pudo completar la medición. Revisa la conexión e intenta de nuevo.</p>}
+      {estado === 'error' && (
+        <p style={{ margin: '6px 0 0', color: 'var(--error)' }}>No se pudo completar la medición. Revisa la conexión e intenta de nuevo.</p>
+      )}
     </div>
   );
 }

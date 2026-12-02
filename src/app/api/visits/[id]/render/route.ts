@@ -1,0 +1,117 @@
+import { NextResponse } from 'next/server';
+import { z } from 'zod';
+import Anthropic from '@anthropic-ai/sdk';
+import { supabaseAdmin } from '@/lib/supabase-admin';
+import { requireUser, isUuid } from '@/lib/api-auth';
+import { checkVisitAccess } from '@/lib/api-access';
+import { Equipos, Plano, datosParaClaude, descripcionFoto } from '@/lib/proyeccion/plano';
+import { PlanoIncompleto, PlanoRechazado, componer, pedirPlano, prepararFoto } from '@/lib/proyeccion/generar';
+
+// Claude tarda unos 70 s por plano.
+export const maxDuration = 300;
+
+interface RouteContext {
+  params: Promise<{ id: string }>;
+}
+
+const Body = z.object({
+  photoId: z.string(),
+  equipos: Equipos.optional(),
+  ajuste: z.string().max(500).optional(),
+  planoAnterior: Plano.optional(),
+  /** true: guarda en el acta la imagen compuesta con `plano`, sin volver a llamar a Claude. */
+  guardar: z.boolean().optional(),
+  plano: Plano.optional(),
+});
+
+/**
+ * POST /api/visits/[id]/render
+ * Proyección de equipos sobre una foto del sitio. Dos pasos:
+ *  1. Vista previa: { photoId, equipos, ajuste?, planoAnterior? } -> { plano, preview (data URL PNG), costoUsd, segundos }.
+ *     Llama a Claude; no guarda nada.
+ *  2. Guardar: { photoId, guardar: true, plano, ajuste? } -> { photo, plano }.
+ *     Compone de nuevo con el plano aprobado y lo guarda como foto "Render con cotas — …". No llama a Claude.
+ * Errores: 400 cuerpo inválido, 401 sin sesión, 404 visita o foto inexistente, 409 solicitud rechazada,
+ * 422 faltan equipos, 429 límite de uso, 502 falla del modelo, 503 sin clave de API.
+ */
+export async function POST(request: Request, context: RouteContext) {
+  try {
+    const auth = await requireUser(request);
+    if ('response' in auth) return auth.response;
+    const { id: visitId } = await context.params;
+    if (!isUuid(visitId)) return NextResponse.json({ error: 'id inválido' }, { status: 400 });
+    const blocked = await checkVisitAccess(auth.user, visitId);
+    if (blocked) return blocked;
+
+    const parsed = Body.safeParse(await request.json().catch(() => null));
+    if (!parsed.success) return NextResponse.json({ error: 'Cuerpo inválido', detalle: parsed.error.issues }, { status: 400 });
+    const body = parsed.data;
+    if (!isUuid(body.photoId)) return NextResponse.json({ error: 'photoId inválido' }, { status: 400 });
+
+    const { data: visit } = await supabaseAdmin.from('field_visits').select('id, casa, form_data').eq('id', visitId).maybeSingle();
+    if (!visit) return NextResponse.json({ error: 'Visita no encontrada' }, { status: 404 });
+    const { data: foto } = await supabaseAdmin
+      .from('field_visit_photos')
+      .select('id, storage_path')
+      .eq('id', body.photoId)
+      .eq('visit_id', visitId)
+      .maybeSingle();
+    if (!foto) return NextResponse.json({ error: 'Foto no encontrada en esta visita' }, { status: 404 });
+
+    const { data: blob, error: dlErr } = await supabaseAdmin.storage.from('visit-photos').download(foto.storage_path);
+    if (dlErr || !blob) return NextResponse.json({ error: 'No se pudo leer la foto' }, { status: 404 });
+    const preparada = await prepararFoto(Buffer.from(await blob.arrayBuffer()));
+
+    // Paso 2: guardar el plano aprobado.
+    if (body.guardar) {
+      if (!body.plano) return NextResponse.json({ error: 'Falta el plano a guardar' }, { status: 400 });
+      const png = await componer(preparada, body.plano);
+      const photoId = crypto.randomUUID();
+      const storagePath = `visits/${visitId}/${photoId}.png`;
+      const { error: upErr } = await supabaseAdmin.storage.from('visit-photos').upload(storagePath, png, { contentType: 'image/png' });
+      if (upErr) return NextResponse.json({ error: upErr.message }, { status: 500 });
+      const { data: photo, error: dbErr } = await supabaseAdmin
+        .from('field_visit_photos')
+        .insert({
+          id: photoId,
+          visit_id: visitId,
+          storage_path: storagePath,
+          filename: `${photoId}.png`,
+          description: descripcionFoto(body.ajuste),
+          size_bytes: png.length,
+          uploaded_by: auth.user?.email ?? null,
+        })
+        .select('*')
+        .single();
+      if (dbErr) throw dbErr;
+      const { data: signed } = await supabaseAdmin.storage.from('visit-photos').createSignedUrl(storagePath, 3600);
+      return NextResponse.json({ photo: { ...photo, url: signed?.signedUrl ?? null }, plano: body.plano });
+    }
+
+    // Paso 1: vista previa con Claude.
+    if (!body.equipos) {
+      return NextResponse.json(
+        { error: 'Faltan los equipos para proyectar', campos: ['equipos.inversor_modelo', 'equipos.baterias_cantidad'] },
+        { status: 422 },
+      );
+    }
+    if (!process.env.ANTHROPIC_API_KEY) return NextResponse.json({ error: 'Falta configurar ANTHROPIC_API_KEY' }, { status: 503 });
+
+    const datos = datosParaClaude((visit.form_data ?? {}) as Record<string, unknown>, visit.casa ?? null, body.equipos);
+    const r = await pedirPlano(preparada, datos, body.ajuste, body.planoAnterior);
+    const png = await componer(preparada, r.plano);
+    return NextResponse.json({
+      plano: r.plano,
+      preview: `data:image/png;base64,${png.toString('base64')}`,
+      costoUsd: r.costoUsd,
+      segundos: r.segundos,
+    });
+  } catch (err) {
+    if (err instanceof PlanoRechazado) return NextResponse.json({ error: 'El modelo rechazó la solicitud', detalle: err.message }, { status: 409 });
+    if (err instanceof PlanoIncompleto) return NextResponse.json({ error: err.message }, { status: 502 });
+    if (err instanceof Anthropic.RateLimitError) return NextResponse.json({ error: 'Límite de uso alcanzado; intenta en unos minutos' }, { status: 429 });
+    if (err instanceof Anthropic.AuthenticationError) return NextResponse.json({ error: 'Clave de API inválida' }, { status: 503 });
+    if (err instanceof Anthropic.APIError) return NextResponse.json({ error: `Error del modelo (${err.status})` }, { status: 502 });
+    return NextResponse.json({ error: err instanceof Error ? err.message : 'Error' }, { status: 500 });
+  }
+}

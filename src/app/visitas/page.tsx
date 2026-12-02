@@ -6,6 +6,7 @@ import { ClipboardCheck, Hammer, Plus, Camera, Save, Trash2, ChevronRight, Chevr
 import { VISIT_SCHEMAS, findSchema, parseSignatureValue, type VisitType, type VisitTypeSchema, type VisitField, type SignatureValue } from '@/lib/visit-schemas';
 import { generateVisitPDF, type VisitPDFData, type VisitPhoto } from '@/lib/visit-pdf';
 import ConstructionLog from '@/components/ConstructionLog';
+import PruebaInternet from '@/components/PruebaInternet';
 import { compressImageIfNeeded } from '@/lib/image-compress';
 
 const VISIT_ICONS: Record<VisitType, typeof FileText> = {
@@ -898,6 +899,16 @@ function VisitForm({ visitId, schema: schemaProp, userEmail, onBack, loadOnMount
             title={sec.title}
             open={openSections[sec.title] ?? isInstalacionIdent}
             onToggle={() => toggleSection(sec.title)}>
+            {sec.fields.some((f) => f.key === 'senal_bajada_mbps') && (
+              <PruebaInternet
+                onResultado={(r, hora) => {
+                  if (r.bajadaMbps !== null) setField('senal_bajada_mbps', String(r.bajadaMbps));
+                  if (r.subidaMbps !== null) setField('senal_subida_mbps', String(r.subidaMbps));
+                  if (r.latenciaMs !== null) setField('senal_latencia_ms', String(r.latenciaMs));
+                  setField('senal_hora', hora);
+                }}
+              />
+            )}
             <FieldsGrid>
               {isInstalacionIdent ? (
                 // Orden pensado para no repetir info: identificación → fechas

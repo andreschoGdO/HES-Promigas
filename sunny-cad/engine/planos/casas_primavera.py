@@ -2401,9 +2401,10 @@ DESC_COCINA = [
 
 
 # Casa 423 (usuario): la misma cocina, pero la tubería va por el cielo falso hasta la columna y
-# baja al tablero (P.C.). Cielo falso a 2,45 m (supuesto); tubería sobre él, oculta.
+# baja al tablero (P.C.). Pasamuro en el extremo derecho del muro, junto a la esquina (usuario).
+# Cielo falso a 2,45 m (supuesto); tubería sobre él, oculta.
 Z_CIELO_F = 2450.0
-COCINA_CIELO = [(3500.0, 25.0, 2550.0), (60.0, 25.0, 2550.0), (60.0, 225.0, 2550.0),
+COCINA_CIELO = [(5250.0, 25.0, 2550.0), (60.0, 25.0, 2550.0), (60.0, 225.0, 2550.0),
                 (-430.0, 225.0, 2550.0), (-430.0, 225.0, 1950.0)]  # fmt: skip
 DESC_CIELO = [
     "Desde el pasamuro de entrada, por el cielo falso de la cocina",

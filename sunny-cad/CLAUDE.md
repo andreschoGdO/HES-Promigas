@@ -165,11 +165,11 @@ Tomadas de un layout de referencia (Revit, Cali, HP3-15KL2 + BHF 3 módulos) y f
   inversor; AC en IMC hasta el pasamuro a la cocina, bajo el techo hasta la columna, segundo
   pasamuro y baja al P.C.; hoja 5 con la vista interior de la cocina.
 - Primavera 423 (modo `equipos: patio1`, usuario): mismo modelo de la 31 (callejón cubierto al
-  costado sur). Patio descubierto; equipos contra el muro de la casa que da al patio, en su extremo
-  norte; desde la esquina del frente: baterías, tablero FV e inversor. DC por el borde de la cubierta
-  hacia el patio hasta antes del balcón y baja por ese muro directo al inversor; AC por el muro hasta
-  un pasamuro junto a los equipos, directo a la cocina, y baja al P.C. junto al medidor existente;
-  hoja 5 con la vista interior. Comparte `marco_muro` con la 31.
+  costado sur). Patio descubierto; equipos en el muro del frente del patio, el que forma la L con la
+  casa, desde la esquina: inversor, tablero FV y baterías. DC por el borde de la cubierta hacia el
+  patio hasta antes del balcón, baja por el muro de la casa, llega a la esquina de la L y sigue por el
+  muro del frente al inversor; AC por el muro del frente a la esquina y por el muro de la casa a un
+  pasamuro directo a la cocina, baja al P.C. junto al medidor existente; hoja 5 con la vista interior.
 - Torres de baterías en los dibujos (alzados y 3D): una caja por torre con sus módulos. Livoltek BHF:
   hasta 4 en una torre, más de 4 en 3 + 2 o 3 + 3. DEYE GB-L: hasta 4 por torre y torres iguales
   (3 + 3, 4 + 4); torre de 540 mm de ancho y 220 mm por módulo (ficha) + BMS esquemático.

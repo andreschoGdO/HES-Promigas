@@ -169,7 +169,8 @@ Tomadas de un layout de referencia (Revit, Cali, HP3-15KL2 + BHF 3 módulos) y f
   casa, desde la esquina: inversor, tablero FV y baterías. DC por el borde de la cubierta hacia el
   patio hasta antes del balcón, baja por el muro de la casa, llega a la esquina de la L y sigue por el
   muro del frente al inversor; AC por el muro del frente a la esquina y por el muro de la casa a un
-  pasamuro directo a la cocina, baja al P.C. junto al medidor existente; hoja 5 con la vista interior.
+  pasamuro a la cocina, por el cielo falso hasta la columna y baja al P.C.; hoja 5 con la
+  vista interior (como la 31).
 - Torres de baterías en los dibujos (alzados y 3D): una caja por torre con sus módulos. Livoltek BHF:
   hasta 4 en una torre, más de 4 en 3 + 2 o 3 + 3. DEYE GB-L: hasta 4 por torre y torres iguales
   (3 + 3, 4 + 4); torre de 540 mm de ancho y 220 mm por módulo (ficha) + BMS esquemático.

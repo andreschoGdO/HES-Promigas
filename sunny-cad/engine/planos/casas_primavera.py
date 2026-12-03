@@ -2400,17 +2400,21 @@ DESC_COCINA = [
 ]
 
 
-# Casa 423: el pasamuro entra directo a la cocina y la tubería baja al tablero (P.C.), junto al
-# medidor existente (croquis del usuario). Medidas supuestas.
-COCINA_DIRECTA = [(300.0, -150.0, Z_AC_C), (300.0, 25.0, Z_AC_C), (300.0, 25.0, 1700.0)]
-DESC_DIRECTA = [
-    "Pasamuro desde el patio a la cocina",
-    "Baja por el muro al tablero de distribución (P.C.)",
+# Casa 423 (usuario): la misma cocina, pero la tubería va por el cielo falso hasta la columna y
+# baja al tablero (P.C.). Cielo falso a 2,45 m (supuesto); tubería sobre él, oculta.
+Z_CIELO_F = 2450.0
+COCINA_CIELO = [(3500.0, 25.0, 2550.0), (60.0, 25.0, 2550.0), (60.0, 225.0, 2550.0),
+                (-430.0, 225.0, 2550.0), (-430.0, 225.0, 1950.0)]  # fmt: skip
+DESC_CIELO = [
+    "Desde el pasamuro de entrada, por el cielo falso de la cocina",
+    "Por el cielo falso hasta el muro de la columna",
+    "Pasamuro a través del muro (sobre el cielo falso)",
+    "Baja al tablero de distribución (P.C.)",
 ]
 
 
 def ruta_interior() -> tuple[list, list[str]]:
-    return (COCINA_RUTA, DESC_COCINA) if es_callejon() else (COCINA_DIRECTA, DESC_DIRECTA)
+    return (COCINA_RUTA, DESC_COCINA) if es_callejon() else (COCINA_CIELO, DESC_CIELO)
 
 
 def largo_cocina() -> float:
@@ -2565,7 +2569,7 @@ def detalle_pase_callejon(lam, x, y) -> None:
     _guia(lam, q, (q[0] + 4, q[1] - 10))
 
 
-def render_cocina(lam, area) -> None:
+def render_cocina(lam, area, cielo: bool = False) -> None:
     """Vista interior de la cocina con la tubería AC hasta el tablero (P.C.). Esquema según la
     foto del usuario; muebles y medidas supuestos, sin escala."""
     x0, y0, w, h = area
@@ -2624,99 +2628,34 @@ def render_cocina(lam, area) -> None:
     caja(pc, "#ffffff", "EQUIPO")
     q = P(-540, 225, 1600)
     lam.texto((q[0] + 1.2, q[1] + 2.5), "P.C.", 1.3, "ROJO", "centro", negrita=True)
-    tubo(lam, [P(*c_) for c_ in COCINA_RUTA], 1.4, "AC", "#cfe0f5", abrazaderas=8)
-    for c_, r_ in ((COCINA_RUTA[0], (0, -25, 0)), (COCINA_RUTA[2], (0, 0, 0))):
+    ruta = COCINA_CIELO if cielo else COCINA_RUTA
+    if cielo:  # cielo falso: la tubería va oculta sobre él (punteado) y baja visible al P.C.
+        for q0_, q1_ in (((U0, 0), (U1, 0)), ((U1, 0), (U1, Y1))):  # borde del cielo falso
+            lam.linea(P(*q0_, Z_CIELO_F), P(*q1_, Z_CIELO_F), "CUBIERTA")
+        lam.texto(P(U1 - 900, 0, Z_CIELO_F + 40), "cielo falso", 1.0, "NOTA")
+        lam.polilinea([P(*c_) for c_ in ruta[:-1]], "AC", trazo="discontinuo")
+        tubo(lam, [P(*c_) for c_ in ruta[-2:]], 1.4, "AC", "#cfe0f5", abrazaderas=3)
+    else:
+        tubo(lam, [P(*c_) for c_ in ruta], 1.4, "AC", "#cfe0f5", abrazaderas=8)
+    for c_, r_ in ((ruta[0], (0, -25, 0)), (ruta[2], (0, 0, 0))):
         pm = P(c_[0] + r_[0], c_[1] + r_[1], c_[2])
         lam.circulo(pm, 1.5, "ROJO", relleno="#e53935")
-    for i, (a, b) in enumerate(zip(COCINA_RUTA[:-1], COCINA_RUTA[1:], strict=True), 1):
+    for i, (a, b) in enumerate(zip(ruta[:-1], ruta[1:], strict=True), 1):
         cm = P(*((a[j] + b[j]) / 2 for j in range(3)))
         lam.circulo((cm[0], cm[1] - 3.2), 1.7, "AC", relleno="#ffffff")
         lam.texto((cm[0], cm[1] - 3.2), f"I{i}", 1.1, "AC", "centro", negrita=True)
     rot = [  # (punto, texto, desplazamiento de la caja en mm de papel)
-        (P(*COCINA_RUTA[0]), "Pasamuro desde el callejón (equipos)", (8, 14)),
-        (P(1800, 25, 2450), 'Tubería IMC 2" adosada bajo el techo', (-10, 22)),
-        (P(*COCINA_RUTA[2]), "Pasamuro a través del muro de la columna", (-50, 18)),
+        (P(*ruta[0]), f"Pasamuro desde el {lugar()} (equipos)", (8, 14)),
+        (
+            P(1800, 25, ruta[0][2]),
+            "Por el cielo falso (tubería oculta, punteado)"
+            if cielo
+            else 'Tubería IMC 2" adosada bajo el techo',
+            (-10, 22),
+        ),
+        (P(*ruta[2]), "Pasamuro a través del muro de la columna", (-50, 18)),
         (P(-430, 225, 2150), "Baja al tablero", (-30, -6)),
         (q, "Tablero de distribución (P.C.) · punto de conexión", (16, -34)),
-    ]
-    for p_, t, (dx, dy) in rot:
-        tx, ty = p_[0] + dx, p_[1] + dy
-        _guia(lam, p_, (tx, ty - 1.9))
-        _caja_texto(lam, (tx, ty), [t], h=1.15)
-    lam.texto((x0 + 2, y0 - 3), "Vista interior de la cocina. Muebles y medidas supuestos; esquema "
-              "sin escala.", 1.1, "NOTA")  # fmt: skip
-
-
-def render_cocina_directa(lam, area) -> None:
-    """Vista interior de la cocina de la casa 423: pasamuro desde el patio y baja directo al
-    tablero (P.C.), junto al medidor existente. Muebles y medidas supuestos, sin escala."""
-    x0, y0, w, h = area
-    a_ = 0.55
-    c30, s30 = math.cos(math.radians(32)), math.sin(math.radians(32))
-    U0, U1, Y1, ZT = -600.0, 4600.0, 2000.0, 2600.0
-    esq = [(u, yy, z) for u in (U0, U1) for yy in (0, Y1) for z in (0, ZT)]
-
-    def proy(u, yy, z):
-        return (u + a_ * yy * c30, z - a_ * yy * s30)
-
-    us, vs = zip(*(proy(*q) for q in esq), strict=True)
-    k = min(w / (max(us) - min(us)), h / (max(vs) - min(vs)))
-    ox = x0 + (w - (max(us) - min(us)) * k) / 2 - min(us) * k
-    oy = y0 + (h - (max(vs) - min(vs)) * k) / 2 - min(vs) * k
-
-    def P(u, yy, z):
-        p_ = proy(u, yy, z)
-        return (ox + p_[0] * k, oy + p_[1] * k)
-
-    def tono(hexa, f):
-        r, g_, b = (int(hexa[i : i + 2], 16) for i in (1, 3, 5))
-        return "#{:02x}{:02x}{:02x}".format(*(min(255, int(v * f)) for v in (r, g_, b)))
-
-    def caja(bx, col, capa="CUBIERTA"):
-        u0, u1, ya, yb, za, zb = bx
-        for pts, f in (
-            ([(u0, yb, za), (u1, yb, za), (u1, yb, zb), (u0, yb, zb)], 1.0),
-            ([(u0, ya, za), (u0, yb, za), (u0, yb, zb), (u0, ya, zb)], 0.84),
-            ([(u0, ya, zb), (u1, ya, zb), (u1, yb, zb), (u0, yb, zb)], 1.07),
-        ):
-            lam.polilinea([P(*q) for q in pts], capa, cerrada=True, relleno=tono(col, f))
-
-    def plano(pts, col, capa="CUBIERTA"):
-        lam.polilinea([P(*q) for q in pts], capa, cerrada=True, relleno=col)
-
-    plano([(U0, 0, 0), (U1, 0, 0), (U1, Y1, 0), (U0, Y1, 0)], "#ece7de")
-    plano([(U1, 0, 0), (U1, Y1, 0), (U1, Y1, ZT), (U1, 0, ZT)], "#eeeae3")
-    plano([(U0, 0, 0), (U1, 0, 0), (U1, 0, ZT), (U0, 0, ZT)], "#f4f3ef")  # muro hacia el patio
-    plano([(1500, 0, 920), (U1, 0, 920), (U1, 0, 1650), (1500, 0, 1650)], "#d9d9d6", "NOTA")
-    lam.linea(P(U0, 0, ZT), P(U1, 0, ZT), "CUBIERTA")
-    muebles = [
-        ((-300, 1300, 0, 300, 950, 1000), "#d7d3cb"),  # repisa bajo el tablero
-        ((1500, U1, 0, 350, 1650, 2350), "#f6f5f1"),  # muebles altos
-        ((1500, U1, 0, 600, 0, 880), "#f2f0ea"),  # muebles bajos
-        ((1500, U1, 0, 620, 880, 920), "#d7d3cb"),  # mesón
-    ]
-    for bx, col in sorted(muebles, key=lambda m_: (-m_[0][0], m_[0][3])):
-        caja(bx, col)
-    pc = (80, 520, 0, 130, 1100, 1700)  # tablero de distribución (P.C.)
-    caja(pc, "#ffffff", "EQUIPO")
-    q = P(300, 130, 1400)
-    lam.texto((q[0], q[1] + 2.5), "P.C.", 1.3, "ROJO", "centro", negrita=True)
-    med = (750, 1050, 0, 150, 1250, 1700)  # medidor existente (acometida)
-    caja(med, "#f3e9fb", "NOTA")
-    qm = P(900, 150, 1475)
-    lam.texto((qm[0], qm[1] + 2), "kWh", 1.0, "TEXTO", "centro")
-    tubo(lam, [P(*c_) for c_ in COCINA_DIRECTA[1:]], 1.4, "AC", "#cfe0f5", abrazaderas=4)
-    pm = P(*COCINA_DIRECTA[1])
-    lam.circulo(pm, 1.5, "ROJO", relleno="#e53935")
-    for i, (a, b) in enumerate(zip(COCINA_DIRECTA[:-1], COCINA_DIRECTA[1:], strict=True), 1):
-        cm = P(*((a[j] + b[j]) / 2 for j in range(3)))
-        lam.circulo((cm[0] + 4, cm[1]), 1.7, "AC", relleno="#ffffff")
-        lam.texto((cm[0] + 4, cm[1]), f"I{i}", 1.1, "AC", "centro", negrita=True)
-    rot = [  # (punto, texto, desplazamiento de la caja en mm de papel)
-        (pm, "Pasamuro desde el patio (equipos)", (8, 18)),
-        (P(300, 25, 1950), 'Tubería IMC 2" adosada al muro', (40, 10)),
-        (q, "Tablero de distribución (P.C.) · punto de conexión", (10, -34)),
-        (qm, "Medidor existente (acometida)", (30, -10)),
     ]
     for p_, t, (dx, dy) in rot:
         tx, ty = p_[0] + dx, p_[1] + dy
@@ -3012,10 +2951,7 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
                      total, plantilla)  # fmt: skip
         lam.texto((14, 258), f"LLEGADA AL TABLERO (P.C.) · {titulo_casa}", 3.0, "TEXTO",
                   negrita=True)  # fmt: skip
-        if es_callejon():
-            render_cocina(lam, (14, 66, 268, 172))
-        else:
-            render_cocina_directa(lam, (14, 66, 268, 172))
+        render_cocina(lam, (14, 66, 268, 172), cielo=not es_callejon())
         _titulo_vista(lam, 16, 248, 1, "Vista interior: cocina", "SIN ESCALA")
         _titulo_vista(lam, 292, 248, 2, "Tramos interiores", "")
         ruta_i, desc_i = ruta_interior()
@@ -3027,14 +2963,14 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
             *(["Entra por un pasamuro sobre los muebles altos, va bajo",
                "el techo hasta la columna, la atraviesa por un segundo",
                "pasamuro y baja al tablero de distribución (P.C.)."] if es_callejon() else
-              ["Entra por un pasamuro directo a la cocina y baja por el",
-               "muro al tablero de distribución (P.C.), junto al medidor",
-               "existente (acometida)."]),
+              ["Entra por un pasamuro a la cocina, va por el cielo falso",
+               "hasta la columna, la atraviesa y baja al tablero de",
+               "distribución (P.C.)."]),
         ], h=1.2, anchura=112)  # fmt: skip
         cerrar(lam, notas_base + [
             ("Recorrido interior según la foto del usuario; longitudes estimadas (confirmar)."
              if es_callejon() else
-             "Recorrido interior según el croquis del usuario; medidas supuestas (confirmar)."),
+             "Recorrido interior por cielo falso (usuario); medidas supuestas (confirmar)."),
         ])  # fmt: skip
     return out
 

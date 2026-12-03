@@ -153,8 +153,11 @@ Tomadas de un layout de referencia (Revit, Cali, HP3-15KL2 + BHF 3 módulos) y f
   con los módulos previstos (81 = 16, 31 = 13). "d381" del Excel es la casa 381.
 - Primavera, casas del centro (plano tipo, equipos en el balcón): inversor y baterías en el muro del
   fondo del balcón (el de la casa, donde baja la DC), tablero FV en el muro lateral hacia el volumen
-  alto; AC por el piso del balcón a la fachada, baja, pase en la cubierta del patio, pasamuro y por el
-  interior (bajo el techo) hasta el tablero P.C. en la cocina, en el centro de la casa (supuesto).
+  alto. DC baja por la esquina del balcón (muro del fondo) y llega por encima al inversor; AC por los
+  muros a 2,35 m sobre el piso del balcón, por encima de los equipos (el inversor sube a una caja de
+  paso), hasta la fachada, baja, pase en la cubierta del patio, pasamuro y por el interior (bajo el
+  techo) hasta el tablero P.C. en la cocina, en el centro de la casa (supuesto). Detalle 2 de la
+  hoja 3: alzado ESC 1:40 del muro del fondo y del lateral desplegado, con las cotas del 3D.
   Posiciones calculadas desde el balcón de cada casa (con o sin espejo); 3D desde el noreste (con
   espejo) o el noroeste (sin espejo).
 - Primavera 31 (modo `equipos: callejon`): callejón cubierto a lo largo del costado sur de la casa

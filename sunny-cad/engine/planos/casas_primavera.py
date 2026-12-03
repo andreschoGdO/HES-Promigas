@@ -1269,8 +1269,7 @@ def _rutas_callejon(g, loc_mods):
     if es_callejon():
         dc = _fusionar([
             P3(am, -75, _z_modulo(Z_CUB)), P3(am, -75, zr),  # caja de paso junto al borde
-            P3(ae - fin * 150, -75, zr),  # junto al borde hasta la esquina
-            P3(ae + fin * 90, -75, zr),  # cruza el borde del extremo
+            P3(ae + fin * 90, -75, zr),  # junto al borde y cruza el extremo
             P3(ae + fin * 90, -75, Z_DC_C),  # baja por la esquina, fuera de la cubierta
             P3(ae + fin * 90, 90, Z_DC_C),  # dobla la esquina bajo la cubierta
             P3(ai + fin * 100, 90, Z_DC_C), P3(ai + fin * 100, 90, inv[5]),  # al inversor
@@ -1305,8 +1304,7 @@ def _rutas_callejon(g, loc_mods):
     lg = lugar()
     desc_dc = [
         "Caja de paso del arreglo, baja a la cubierta",
-        "Junto al borde de la cubierta hasta la esquina",
-        "Cruza el borde del extremo",
+        "Junto al borde de la cubierta hasta la esquina y cruza el extremo",
         f"Baja por la esquina sin perforar la cubierta del {lg}",
         f"Dobla la esquina bajo la cubierta del {lg}",
         "Por el muro, bajo la cubierta, hasta el inversor",
@@ -1337,14 +1335,26 @@ def _rutas_callejon(g, loc_mods):
     return dc, ac, desc_dc, desc_ac
 
 
-def enlace_inversor(g) -> list[tuple]:
-    """Tramo AC del inversor al tramo del tablero FV (bajo la cubierta)."""
+def a_union_inversor(g) -> float:
+    """Dónde se une el tramo del inversor al tubo AC: sobre el inversor si el tubo principal
+    (del tablero al pasamuro) pasa por encima de él; si no, en el tablero."""
     fr = marco_muro(g)
     a = _a_equipos(g)
     ai = sum(a["inversor"]) / 2 - fr["fin"] * 100
     at = sum(a["tablero"]) / 2
+    ap = a_pase(g)
+    return ai if min(at, ap) <= ai <= max(at, ap) else at
+
+
+def enlace_inversor(g) -> list[tuple]:
+    """Tramo AC del inversor al tubo del tablero FV (bajo la cubierta), sin tubos en paralelo."""
+    fr = marco_muro(g)
+    a = _a_equipos(g)
+    ai = sum(a["inversor"]) / 2 - fr["fin"] * 100
     inv = equipos_callejon(g)["inversor"]
-    return [(*W(fr, ai, 90), inv[5]), (*W(fr, ai, 90), Z_AC_C), (*W(fr, at, 90), Z_AC_C)]
+    pts = [(*W(fr, ai, 90), inv[5]), (*W(fr, ai, 90), Z_AC_C)]
+    au = a_union_inversor(g)
+    return pts if abs(au - ai) < 1 else [*pts, (*W(fr, au, 90), Z_AC_C)]
 
 
 def _rutas_losa1(g, loc_mods):
@@ -1559,7 +1569,10 @@ def _escena3d(lam, P, prof, g, mods, R) -> None:
         f_ = R.get("f", 1)
         tubo3d(lam, P, R["dc"], 1.7 * f_, "#e74c3c", "DC", abrazadera_mm=1500)
         tubo3d(lam, P, R["ac"], 2.1 * f_, "#2e86de", "AC", abrazadera_mm=1500)
-        tubo3d(lam, P, enlace_inversor(g), 1.7 * f_, "#2e86de", "AC")
+        enl = enlace_inversor(g)
+        tubo3d(lam, P, enl, 1.7 * f_, "#2e86de", "AC")
+        xu, yu, zu = enl[-1]  # caja de paso donde se une el tramo del inversor
+        caja3d(lam, P, (xu - 70, xu + 70, yu - 70, yu + 70, zu - 70, zu + 70), "#f4f4f4", "EQUIPO")
         pp = W(fr, a_pase(g), 0) if es_callejon() else pase_423(g)
         lam.circulo(P(*pp, Z_AC_C), 1.4 * f_, "ROJO", relleno="#ffffff")
         if cub:  # cubierta del callejón en alambre
@@ -2475,9 +2488,12 @@ def detalle_equipos_callejon(lam, x, y, d, g) -> None:
                px(ai + fin * 100, inv[5])], 1.1, "DC", "#f6c9c4", abrazaderas=7)  # fmt: skip
     tubo(lam, [px(at, tab[5]), px(at, Z_AC_C), px(ap, Z_AC_C)], 1.5, "AC", "#cfe0f5",
          abrazaderas=7, uniones=16)  # fmt: skip
-    tubo(lam, [px(ai - fin * 100, inv[5]), px(ai - fin * 100, Z_AC_C), px(at, Z_AC_C)], 1.2,
-         "AC", "#cfe0f5")  # fmt: skip
-    caja_paso(lam, px(at, Z_AC_C), 2.0)
+    au = a_union_inversor(g)
+    enl = [px(ai - fin * 100, inv[5]), px(ai - fin * 100, Z_AC_C)]
+    if abs(au - (ai - fin * 100)) > 1:
+        enl.append(px(au, Z_AC_C))
+    tubo(lam, enl, 1.2, "AC", "#cfe0f5")
+    caja_paso(lam, px(au, Z_AC_C), 2.0)
     pt, pm = px(ab_, Z_PATIO + 50), px(ap, Z_AC_C)
     lam.rect(pm[0] - 1.3, pm[1] - 1.3, 2.6, 2.6, "ROJO", relleno="#ffffff")
     lam.linea((pm[0] - 1.3, pm[1] - 1.3), (pm[0] + 1.3, pm[1] + 1.3), "ROJO")

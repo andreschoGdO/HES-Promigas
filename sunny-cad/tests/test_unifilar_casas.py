@@ -192,6 +192,13 @@ def test_caja_bornas_segun_marca_y_torres() -> None:
     assert caja_bornas(d("deye15kw", [4, 4]))
 
 
+def test_meter_del_inversor_solo_livoltek() -> None:
+    from engine.planos.unifilar_casas import meter_inversor
+
+    assert meter_inversor({"familia": "livoltek15kw"})
+    assert not meter_inversor({"familia": "deye15kw"})
+
+
 def test_porton_rivera_teja_riel() -> None:
     from engine.planos import casas_porton as cp
 

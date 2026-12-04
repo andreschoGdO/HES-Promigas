@@ -666,18 +666,19 @@ def dibujar(lam: Lamina, d: dict[str, Any]) -> None:
     lam.rect(b1x - 1, y_carga2 - 6, 2.2, 12, "BARRA", relleno="#2a6fb5")
     for k, t in enumerate(["Bornas de barraje 2  100 A", "220 V", "5H (3F + N + T)", "60 Hz"]):
         lam.texto((b1x + 3, y_carga2 + 16 - k * 2.6), t, 1.6, "TEXTO")
-    # Medidor del inversor (METER)
-    _kwh(lam, b1x + 8, y_carga1 - 16, capa="AC")
-    lam.texto((b1x + 12.5, y_carga1 - 18.5), "METER", 1.3, "TEXTO", "centro")
-    lam.linea((b1x + 1, y_carga1 - 6), (b1x + 12.5, y_carga1 - 6), "UNIFILAR")
-    lam.linea((b1x + 12.5, y_carga1 - 6), (b1x + 12.5, y_carga1 - 10), "UNIFILAR")
-    lam.texto((b1x + 2, y_carga1 - 5), "3X10F+10N+12T Cu", 1.1, "TEXTO")
-    xm = centros["METER"]
-    lam.linea((xm, iy + 2), (xm, iy - 14), "CONTROL")
-    lam.linea((xm, iy - 14), (tx - 9, iy - 14), "CONTROL")
-    lam.linea((tx - 9, iy - 14), (tx - 9, y_carga1 - 13), "CONTROL")
-    lam.linea((tx - 9, y_carga1 - 13), (b1x + 8, y_carga1 - 13), "CONTROL")
-    lam.texto((xm + 2, iy - 16.5), "CABLE UTP CAT 6  L= 2 metros", 1.1, "TEXTO")
+    # Medidor del inversor (METER): solo Livoltek; DEYE no lo requiere (usuario)
+    if meter_inversor(d):
+        _kwh(lam, b1x + 8, y_carga1 - 16, capa="AC")
+        lam.texto((b1x + 12.5, y_carga1 - 18.5), "METER", 1.3, "TEXTO", "centro")
+        lam.linea((b1x + 1, y_carga1 - 6), (b1x + 12.5, y_carga1 - 6), "UNIFILAR")
+        lam.linea((b1x + 12.5, y_carga1 - 6), (b1x + 12.5, y_carga1 - 10), "UNIFILAR")
+        lam.texto((b1x + 2, y_carga1 - 5), "3X10F+10N+12T Cu", 1.1, "TEXTO")
+        xm = centros["METER"]
+        lam.linea((xm, iy + 2), (xm, iy - 14), "CONTROL")
+        lam.linea((xm, iy - 14), (tx - 9, iy - 14), "CONTROL")
+        lam.linea((tx - 9, iy - 14), (tx - 9, y_carga1 - 13), "CONTROL")
+        lam.linea((tx - 9, y_carga1 - 13), (b1x + 8, y_carga1 - 13), "CONTROL")
+        lam.texto((xm + 2, iy - 16.5), "CABLE UTP CAT 6  L= 2 metros", 1.1, "TEXTO")
     # Medidores 1 (red) y 2 (solar), contactor K1
     m1x, m2x = tx + 78, tx + 78
     kx = tx + tw - 18
@@ -891,12 +892,18 @@ def _convenciones(lam: Lamina) -> None:
 
 
 def caja_bornas(d: dict[str, Any]) -> bool:
-    """Caja con bornas entre inversor y baterías: Livoltek no; DEYE solo con dos o más torres."""
+    """Caja con bornas entre inversor y baterías (usuario): Livoltek no la lleva; DEYE solo con
+    dos o más torres (paralelo), con una torre no se requiere. Huawei sigue su guía."""
     if d["familia"].startswith("livoltek"):
         return False
     if d["familia"].startswith("deye"):
         return len(d["bat"]["torres"]) > 1
     return True
+
+
+def meter_inversor(d: dict[str, Any]) -> bool:
+    """Medidor del inversor (METER en el barraje 1, cable UTP al puerto METER): solo Livoltek."""
+    return d["familia"].startswith("livoltek")
 
 
 def _baterias(lam: Lamina, d: dict[str, Any], centros: dict[str, float], iy: float) -> None:

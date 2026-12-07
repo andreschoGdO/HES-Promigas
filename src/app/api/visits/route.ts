@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase-admin';
 import { linkVisitToInventory } from '@/lib/inventory-visit-link';
 import { requireUser, restrictedEmail, isUuid } from '@/lib/api-auth';
+import { findSchema } from '@/lib/visit-schemas';
+import { faltantesParaCompletar, mensajeFaltantes } from '@/lib/visit-validation';
 
 /**
  * GET /api/visits?type=&casa=&status=&from=&to=
@@ -78,6 +80,17 @@ export async function POST(request: Request) {
           return NextResponse.json({ error: 'no autorizado' }, { status: 403 });
         }
         return NextResponse.json({ visit: existing, inventoryLink: null, existing: true });
+      }
+    }
+
+    // Crear ya completada (la app sin conexión lo hace) exige lo mismo que completar
+    // con PATCH. Excepción: el registro rápido de O&M del CRM, que solo trae notas.
+    const registroRapidoOm = body.visit_type === 'om' && (!body.form_data || Object.keys(body.form_data).length === 0);
+    if (body.status === 'completed' && !registroRapidoOm) {
+      const schema = findSchema(body.visit_type);
+      const faltan = schema ? faltantesParaCompletar(schema, body) : [];
+      if (faltan.length > 0) {
+        return NextResponse.json({ error: mensajeFaltantes(faltan), faltantes: faltan }, { status: 422 });
       }
     }
 

@@ -5,6 +5,7 @@ import { createBrowserClient } from '@supabase/ssr';
 import { ClipboardCheck, Hammer, Plus, Camera, Save, Trash2, ChevronRight, ChevronDown, FileDown, ArrowLeft, X, MapPin, FileText, History, AlertOctagon, Settings2, Wrench, Pencil, ImagePlus, Check, ExternalLink, PackageCheck, Eraser, NotebookPen, ShieldCheck, FileCheck2 } from 'lucide-react';
 import { VISIT_SCHEMAS, findSchema, parseSignatureValue, type VisitType, type VisitTypeSchema, type VisitField, type SignatureValue } from '@/lib/visit-schemas';
 import { generateVisitPDF, type VisitPDFData, type VisitPhoto } from '@/lib/visit-pdf';
+import { faltantesParaCompletar, mensajeFaltantes } from '@/lib/visit-validation';
 import ConstructionLog from '@/components/ConstructionLog';
 import PruebaInternet from '@/components/PruebaInternet';
 import ProyeccionEquipos from '@/components/ProyeccionEquipos';
@@ -591,6 +592,13 @@ function VisitForm({ visitId, schema: schemaProp, userEmail, onBack, loadOnMount
 
   const save = async (finalize = false) => {
     if (!visit) return;
+    if (finalize) {
+      const faltan = faltantesParaCompletar(schema, visit);
+      if (faltan.length > 0) {
+        setMsg({ kind: 'error', text: `${mensajeFaltantes(faltan)} Guarda como borrador y complétala cuando tengas los datos.` });
+        return;
+      }
+    }
     setSaving(true); setMsg(null);
     try {
       // Comisionamiento: el resumen (conformes/no conformes/no aplica/%)
@@ -1035,6 +1043,10 @@ function VisitForm({ visitId, schema: schemaProp, userEmail, onBack, loadOnMount
 
       {/* Botones de acción al final del formulario (no sticky para no montarse sobre el contenido) */}
       <div style={{ padding: '18px 0 4px', marginTop: 18, borderTop: '1px solid var(--border)' }}>
+        {/* El aviso también aquí: quien pulsa "Marcar completada" está al final del formulario. */}
+        {msg && msg.kind === 'error' && (
+          <div className="alert-error" style={{ fontSize: '0.85rem', marginBottom: 10 }}>{msg.text}</div>
+        )}
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button onClick={onBack} className="secondary-btn" style={{ minWidth: 120, justifyContent: 'center', padding: '12px' }}>
             <ArrowLeft size={14} /> Volver

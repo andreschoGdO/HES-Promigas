@@ -117,6 +117,53 @@ export async function fetchImageBytes(url: string | null | undefined): Promise<U
   }
 }
 
+/**
+ * Lado mayor, en píxeles, con que entra cada foto al PDF. Una foto de la
+ * cuadrícula mide unos 155 pt de ancho: 1000 px sobran para verla nítida y el
+ * PDF pesa la cuarta parte (el acta más pesada bajaba de 8,4 a unos 2 MB). Las
+ * que van a todo el ancho (renders de la proyección) entran más grandes.
+ */
+export const LADO_FOTO_PDF = 1000;
+export const LADO_FOTO_PDF_ANCHO = 1600;
+const CALIDAD_FOTO_PDF = 0.75;
+
+/**
+ * Reduce una foto a `maxLado` y la vuelve JPEG para meterla al PDF. Si ya es
+ * pequeña o el navegador no la puede leer, devuelve los bytes tal cual.
+ */
+export async function reducirFotoParaPdf(bytes: Uint8Array | null, maxLado = LADO_FOTO_PDF): Promise<Uint8Array | null> {
+  if (!bytes || typeof createImageBitmap !== 'function' || typeof document === 'undefined') return bytes;
+  try {
+    const bmp = await createImageBitmap(new Blob([bytes as BlobPart]));
+    const escala = Math.min(1, maxLado / Math.max(bmp.width, bmp.height));
+    if (escala === 1 && bytes.length < 300 * 1024) {
+      bmp.close();
+      return bytes;
+    }
+    const w = Math.max(1, Math.round(bmp.width * escala));
+    const h = Math.max(1, Math.round(bmp.height * escala));
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      bmp.close();
+      return bytes;
+    }
+    // Fondo blanco: un PNG con transparencia saldría negro en JPEG.
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(bmp, 0, 0, w, h);
+    bmp.close();
+    const blob = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, 'image/jpeg', CALIDAD_FOTO_PDF));
+    if (!blob) return bytes;
+    const reducida = new Uint8Array(await blob.arrayBuffer());
+    return reducida.length < bytes.length ? reducida : bytes;
+  } catch {
+    return bytes;
+  }
+}
+
 /** Blob PDF a partir de los bytes. */
 export const pdfBlob = (bytes: Uint8Array): Blob => new Blob([bytes as BlobPart], { type: 'application/pdf' });
 
@@ -142,12 +189,14 @@ async function buildVisitPdf(visit: VisitPDFData, photos: VisitPhoto[]): Promise
     webPdfAssets(),
     Promise.all(
       photos.map(
-        async (p): Promise<ActaFoto> => ({
-          bytes: await fetchImageBytes(p.url),
+        async (p): Promise<ActaFoto> => {
           // La categoría elegida al tomar la foto es su título. Todavía no hay
           // un campo aparte para el comentario del técnico.
-          titulo: (p.description || p.filename || '').trim(),
-        }),
+          const titulo = (p.description || p.filename || '').trim();
+          const anchoCompleto = titulo.startsWith('Render');
+          const bytes = await reducirFotoParaPdf(await fetchImageBytes(p.url), anchoCompleto ? LADO_FOTO_PDF_ANCHO : LADO_FOTO_PDF);
+          return { bytes, titulo };
+        },
       ),
     ),
   ]);

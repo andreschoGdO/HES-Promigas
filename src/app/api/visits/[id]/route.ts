@@ -3,6 +3,8 @@ import { supabaseAdmin } from '@/lib/supabase-admin';
 import { linkVisitToInventory } from '@/lib/inventory-visit-link';
 import { requireUser, isStale } from '@/lib/api-auth';
 import { checkVisitAccess } from '@/lib/api-access';
+import { findSchema } from '@/lib/visit-schemas';
+import { esEstadoVisita, faltantesParaCompletar, mensajeFaltantes } from '@/lib/visit-validation';
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -71,6 +73,10 @@ export async function PATCH(request: Request, context: RouteContext) {
       if (k in body) updates[k] = body[k];
     }
 
+    if ('status' in body && !esEstadoVisita(body.status)) {
+      return NextResponse.json({ error: `Estado no válido: ${String(body.status)}` }, { status: 400 });
+    }
+
     const { data: prev } = await supabaseAdmin.from('field_visits').select('status, updated_at').eq('id', id).maybeSingle();
     if (!prev) return NextResponse.json({ error: 'no encontrado' }, { status: 404 });
     if (isStale(body.base_updated_at, prev.updated_at)) {
@@ -81,6 +87,23 @@ export async function PATCH(request: Request, context: RouteContext) {
 
     // Detectar transición a completed para disparar el enlace de inventario una sola vez
     const transitioningToCompleted = body.status === 'completed' && prev.status !== 'completed';
+
+    // Un acta solo pasa a completada con sus obligatorios y la firma de quien la hizo.
+    // Se valida lo que quedará guardado: lo que llega en el cuerpo sobre lo que ya hay.
+    if (transitioningToCompleted) {
+      const { data: actual } = await supabaseAdmin.from('field_visits').select('visit_type, casa, technician_name, form_data').eq('id', id).maybeSingle();
+      const schema = actual ? findSchema(actual.visit_type) : undefined;
+      if (actual && schema) {
+        const faltan = faltantesParaCompletar(schema, {
+          casa: 'casa' in body ? body.casa : actual.casa,
+          technician_name: 'technician_name' in body ? body.technician_name : actual.technician_name,
+          form_data: 'form_data' in body ? body.form_data : actual.form_data,
+        });
+        if (faltan.length > 0) {
+          return NextResponse.json({ error: mensajeFaltantes(faltan), faltantes: faltan }, { status: 422 });
+        }
+      }
+    }
     if (body.status === 'completed') updates.completed_at = new Date().toISOString();
 
     const { data, error } = await supabaseAdmin.from('field_visits').update(updates).eq('id', id).select('*').single();

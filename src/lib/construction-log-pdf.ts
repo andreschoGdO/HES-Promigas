@@ -10,7 +10,7 @@
 
 import { armarBitacora, type ActaFoto, type BitacoraJornada } from './pdf/acta-builders';
 import { type PdfAssets, webPdfAssets } from './pdf/acta-canvas';
-import { descargarPdf, fetchImageBytes, pdfBlob, renderActaDoc, type PdfResult } from './visit-pdf';
+import { descargarPdf, fetchImageBytes, pdfBlob, reducirFotoParaPdf, renderActaDoc, type PdfResult } from './visit-pdf';
 
 export interface ConstructionLogPDFData {
   id: string;
@@ -76,7 +76,7 @@ async function buildConstructionLogPdf(log: ConstructionLogPDFData, entries: Con
           fotos: await Promise.all(
             (entry.photos ?? []).map(
               async (p): Promise<ActaFoto> => ({
-                bytes: await fetchImageBytes(p.url),
+                bytes: await reducirFotoParaPdf(await fetchImageBytes(p.url)),
                 titulo: (p.category ?? p.description ?? p.filename ?? '').trim(),
               }),
             ),

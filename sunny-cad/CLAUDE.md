@@ -126,7 +126,9 @@ Tomadas de un layout de referencia (Revit, Cali, HP3-15KL2 + BHF 3 módulos) y f
 - Distancias lineales de obra de Cali (`engine/planos/distancias.py`, usuario): DC (módulos →
   inversor) y AC (tablero FV → punto de conexión) por casa. Reemplazan el trazado 3D en los textos de
   rutas y en materiales; las tablas de tramos muestran "TOTAL TRAZADO" y "LINEAL DE OBRA"; en los
-  unifilares van en el string (Coraza 1" L=) y en el alimentador al tablero existente (L=).
+  unifilares van en el string (Coraza 1" L=) y en el alimentador que se tiende hasta el punto de
+  conexión (el de la vivienda desde K1; en Huawei, del autotransformador al tablero). El alimentador
+  aguas arriba del medidor 1 es existente.
 - Pance Campestre 16 (`engine/planos/casas_pance.py`): cubierta tipo sándwich, módulos coplanares
   sobre mini riel (2 por junta, a 542 mm de los bordes, sobre cresta); equipos en la fachada oeste
   sobre la terraza del 2° piso; la AC baja por un buitrón a través de la claraboya del piso de la terraza (frente al listón de

@@ -199,10 +199,6 @@ def datos_casa(casa: dict[str, Any], fila_plan: dict[str, Any], biblioteca) -> d
         if p_ in proy and str(casa["casa"]) == c_:
             casa = {**casa, "casa": nombre}
     dist = distancias(casa["proyecto"], str(casa["casa"]))  # DC / AC lineales de obra (usuario)
-    if dist:
-        ap = list(fam["alim_principal"])
-        ap[3] = re.sub(r"L=\s*[\d.,]+ metros", texto_l(dist[1]), ap[3])
-        fam = {**fam, "alim_principal": ap}
     inv = biblioteca[fam["inversor"]]
     mod = biblioteca[MODULO_REF]
     n_bat, bms = int(casa["baterias"]), int(casa["bms"] or 1)
@@ -784,7 +780,8 @@ def dibujar(lam: Lamina, d: dict[str, Any]) -> None:
         1.05,
         "TIERRA",
     )
-    lam.texto((tx + tw + 3, y_ent - 13), fam["alim_principal"][3], 1.05, "TEXTO")
+    lam.texto((tx + tw + 3, y_ent - 13), "Alimentador existente (aguas arriba del medidor 1)"
+              if d.get("dist") else fam["alim_principal"][3], 1.05, "TEXTO")  # fmt: skip
     for k, t in enumerate(
         [
             "Se debe interrumpir el alimentador",
@@ -808,6 +805,9 @@ def dibujar(lam: Lamina, d: dict[str, Any]) -> None:
     viv = fam.get("alim_vivienda", "3N° 6 AWG (F) + 1N° 6 AWG (N) + 1N° 8 AWG (T) Cu")
     lam.texto((kx + 5, ty - 4.3), viv, 1.0, "TEXTO")
     lam.texto((kx + 5, ty - 5.9), "THHN/THWN-2 @90°C - 0.6 kV - SR", 1.0, "TEXTO")
+    if d.get("dist"):  # conductor que se tiende hasta el punto de conexión (usuario)
+        lam.texto((kx + 5, ty - 7.5), f'Tubería IMC 2"  {texto_l(d["dist"][1])} hasta el P.C.',
+                  1.0, "TEXTO")  # fmt: skip
     for i in range(3):  # marcas de fases sobre el alimentador
         lam.linea((kx + 2.5, ty - 6.5 + i * 1.2), (kx + 4.5, ty - 5.5 + i * 1.2), "PROTECCION")
     for k in range(12):

@@ -444,8 +444,11 @@ class _Armador {
       titulo: 'Acta de visita técnica',
       bajada:
         'Este documento resume la visita técnica realizada en tu vivienda para verificar las condiciones ' +
-        'necesarias para instalar el servicio de energía solar. Aquí encontrarás la información recopilada, los ' +
-        'resultados de la revisión y las recomendaciones que debes tener en cuenta antes de la instalación.',
+        'necesarias para instalar el servicio de energía solar. ' +
+        (viable
+          ? 'Aquí encontrarás la información recopilada, los resultados de la revisión y las recomendaciones que ' +
+            'debes tener en cuenta antes de la instalación.'
+          : 'Aquí encontrarás la información recopilada, el resultado de la revisión y los motivos que lo sustentan.'),
       encabezado: 'SUSCRIPCIÓN SOLAR · ACTA DE VISITA TÉCNICA',
       pie: unir(['Suscripción Solar', 'Acta de visita técnica', conjunto, casa, fecha]),
       tituloPdf: unir(['Acta de visita técnica', conjunto, casa]),
@@ -597,8 +600,12 @@ class _Armador {
         BulletsB([
           `La visita técnica se realizó el ${fecha} en la dirección indicada en este documento.`,
           'La información registrada y las fotografías corresponden a las condiciones encontradas durante la visita.',
-          'El cliente conoce el resultado de la evaluación técnica y las acciones que debe realizar antes de la ' +
-            'instalación, si aplica.',
+          // Si no es viable no hay instalación, ni acciones previas a ella.
+          viable
+            ? 'El cliente conoce el resultado de la evaluación técnica y las acciones que debe realizar antes de la ' +
+              'instalación, si aplica.'
+            : 'El cliente conoce el resultado de la evaluación técnica y los motivos por los que la vivienda no es ' +
+              'viable para la instalación.',
         ]),
         SignaturesB([
           this.firma('Responsable de la visita', 'firma_tecnico', 'firma_tecnico_nombre'),
@@ -607,8 +614,16 @@ class _Armador {
         InfoB('Información importante', [
           'Esta acta deja constancia de la visita técnica realizada y no reemplaza ni modifica las condiciones del ' +
             'contrato del servicio.',
-          'La información recopilada será utilizada por el equipo de ingeniería para diseñar la instalación solar.',
-          'Una vez avance el proceso, nos pondremos en contacto contigo para coordinar los siguientes pasos.',
+          // Si no es viable no hay diseño ni próximos pasos que coordinar.
+          ...(viable
+            ? [
+                'La información recopilada será utilizada por el equipo de ingeniería para diseñar la instalación solar.',
+                'Una vez avance el proceso, nos pondremos en contacto contigo para coordinar los siguientes pasos.',
+              ]
+            : [
+                'La información recopilada sustenta el resultado de la evaluación técnica.',
+                'Con este resultado no se continuará con la instalación del servicio en tu vivienda.',
+              ]),
           'Si tienes dudas sobre la información registrada en este documento, puedes comunicarte con nosotros a ' +
             'través del WhatsApp de Suscripción Solar.',
         ]),

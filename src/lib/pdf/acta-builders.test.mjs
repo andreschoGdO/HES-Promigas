@@ -131,3 +131,23 @@ describe('anexo: proyección de equipos', () => {
     assert.equal(anexo([foto('Render de instalación — propuesta')]), null);
   });
 });
+
+describe('visita técnica: textos según el resultado', () => {
+  const textos = (doc) => [doc.bajada, ...doc.bloques.flatMap((b) => (b.tipo === 'bullets' || b.tipo === 'info' ? b.items : []))].join('\n');
+
+  it('no viable: sin próximos pasos ni acciones antes de la instalación', () => {
+    const t = textos(armar('previa', { aprobado: 'No aprobado' }));
+    assert.ok(!t.includes('siguientes pasos'));
+    assert.ok(!t.includes('acciones que debe realizar'));
+    assert.ok(!t.includes('diseñar la instalación'));
+    assert.ok(t.includes('motivos por los que la vivienda no es viable'));
+    assert.ok(t.includes('no se continuará con la instalación'));
+  });
+
+  it('viable: conserva los textos de siempre', () => {
+    const t = textos(armar('previa', { aprobado: 'Aprobado' }));
+    assert.ok(t.includes('coordinar los siguientes pasos'));
+    assert.ok(t.includes('acciones que debe realizar antes de la instalación'));
+    assert.ok(!t.includes('no se continuará'));
+  });
+});

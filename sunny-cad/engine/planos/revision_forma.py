@@ -177,7 +177,8 @@ def main(argv: list[str] | None = None) -> int:
         *[("casas_paraiso", [x, "--casa", c, *f]) for c in ("19", "20")],
         *[("unifilar_casas", [x, "--proyecto", pr, *f])
           for pr in ("Primavera", "Prado verde", "DORAL", "PANCE CAMPESTRE",
-                     "Porton de la rivera", "PARAISO DE CIUDAD JARDIN 2")],
+                     "Porton de la rivera", "PARAISO DE CIUDAD JARDIN 2",
+                     "ROSALES DEL CASTILLO", "ALAMEDA DE CA", "PARAISO DE LA MORADA")],
     ]  # fmt: skip
     import importlib
 

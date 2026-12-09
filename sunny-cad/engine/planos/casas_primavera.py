@@ -1956,7 +1956,8 @@ NOTAS_RUTA = {
 }
 
 
-def detalle_ruta(lam, area, pts, desc, cual, vista_fn, escena_fn, notas, extra=()) -> None:
+def detalle_ruta(lam, area, pts, desc, cual, vista_fn, escena_fn, notas, extra=(),
+                 obra=None) -> None:  # fmt: skip
     """Ruta ampliada en 3D: tramos numerados con su longitud, curvas marcadas y tabla.
 
     vista_fn(area, puntos) → (P, prof, k); escena_fn(lam, P, prof, f) dibuja la vivienda.
@@ -2061,8 +2062,14 @@ def detalle_ruta(lam, area, pts, desc, cual, vista_fn, escena_fn, notas, extra=(
         yy -= fila
     total = sum(largos) + sum(e[2] for e in extra)
     lam.rect(tx, yy - fila, sum(c[1] for c in cols), fila, "CAJETIN", relleno="#f4f4f4")
-    lam.texto((tx + 0.8, yy - fila / 2), f"TOTAL {total:.2f} m".replace(".", ","), 1.2,
-              "TEXTO", "izq_medio", negrita=True)  # fmt: skip
+    lam.texto((tx + 0.8, yy - fila / 2), (f"TOTAL TRAZADO {total:.2f} m" if obra else
+              f"TOTAL {total:.2f} m").replace(".", ","), 1.2, "TEXTO", "izq_medio",
+              negrita=True)  # fmt: skip
+    if obra:  # longitud lineal medida en obra (usuario): la que va a materiales
+        yy -= fila
+        lam.rect(tx, yy - fila, sum(c[1] for c in cols), fila, "CAJETIN", relleno="#fff2cc")
+        lam.texto((tx + 0.8, yy - fila / 2), f"LINEAL DE OBRA {obra:g} m (materiales)".replace(
+                  ".", ","), 1.2, "TEXTO", "izq_medio", negrita=True)  # fmt: skip
     yy -= fila + 1.5
     nc = len(pts) - 2
     lineas = [t.format(nc=nc) for t in notas]

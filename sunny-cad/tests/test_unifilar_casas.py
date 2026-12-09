@@ -306,3 +306,12 @@ def test_primavera_optimo_cubierta_baja_y_alta() -> None:
         assert all(techo.contains(m) for m in mods)
         assert all(not m.intersects(o) for m in mods for o in obst)
         assert len(cp.cantidades_estructura(mods)) == 5  # la estructura se calcula igual
+
+
+def test_distancias_de_obra_cali() -> None:
+    from engine.planos.distancias import distancias
+
+    assert distancias("PARAISO DE CIUDAD JARDIN 2", "19") == (16.0, 10.0)
+    assert distancias("Porton de la rivera", "28") == (5.0, 22.0)
+    assert distancias("ALAMEDA DE CAÑASGORDA", "21") == (6.0, 14.0)
+    assert distancias("RESERVA DE PANCE", "67") is None

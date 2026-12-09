@@ -25,6 +25,7 @@ from typing import Any
 
 from engine import validar
 from engine.planos import cajetin
+from engine.planos.distancias import distancias, texto_l
 from engine.planos.lamina import CAPAS, Lamina, a_pdf
 from engine.planos.textos import fabricante_corto
 from engine.simulacion import pvsyst
@@ -197,6 +198,11 @@ def datos_casa(casa: dict[str, Any], fila_plan: dict[str, Any], biblioteca) -> d
     for (p_, c_), nombre in ALIAS_CASA.items():
         if p_ in proy and str(casa["casa"]) == c_:
             casa = {**casa, "casa": nombre}
+    dist = distancias(casa["proyecto"], str(casa["casa"]))  # DC / AC lineales de obra (usuario)
+    if dist:
+        ap = list(fam["alim_principal"])
+        ap[3] = re.sub(r"L=\s*[\d.,]+ metros", texto_l(dist[1]), ap[3])
+        fam = {**fam, "alim_principal": ap}
     inv = biblioteca[fam["inversor"]]
     mod = biblioteca[MODULO_REF]
     n_bat, bms = int(casa["baterias"]), int(casa["bms"] or 1)
@@ -275,6 +281,7 @@ def datos_casa(casa: dict[str, Any], fila_plan: dict[str, Any], biblioteca) -> d
         "kwp": round(casa["modulos"] * me["potencia_stc_w"] / 1000, 2),
         "ratio": round(casa["modulos"] * me["potencia_stc_w"] / ie["potencia_nominal_ac_w"], 2),
         "bat": b,
+        "dist": dist,
         "avisos": avisos,
     }
 
@@ -573,6 +580,8 @@ def dibujar(lam: Lamina, d: dict[str, Any]) -> None:
             (sx + 1, yy - 5.8), f"Voc({d['tmin']:g}°C) = {_f(d['voc_tmin'][m], 1)} V", 1.1, "TEXTO"
         )
         lam.texto((sx + 1, yy - 7.7), f"Vmp(60°C) = {_f(d['vmp_60'][m], 1)} V", 1.1, "TEXTO")
+        if d.get("dist"):
+            lam.texto((sx + 1, yy - 11.5), f'Coraza 1"  {texto_l(d["dist"][0])}', 1.1, "TEXTO")
         lam.texto((sx + 1, yy - 9.6), f"{n}x595 Wp ({_f(n * 0.595)} kWp)", 1.1, "TEXTO")
     # Notas de puesta a tierra
     for k, t in enumerate(
@@ -1081,8 +1090,9 @@ def _lado_ac_huawei(lam: Lamina, d, ix, iy, iw, ih, centros, y_red) -> None:
     lam.linea((xa + 7, y_tap - 0.7), (xa + 7, y_barra), "UNIFILAR")  # N de la toma central
     _marcas_fases(lam, xa - 1.4, 150, 2)
     _alimentador(
-        lam, xa + 9, 160, ["2x6 AWG Cu. THHN/THWN-2 (F)", "1x6 AWG Cu. THHN/THWN-2 (N)"], 1.05
-    )
+        lam, xa + 9, 160, ["2x6 AWG Cu. THHN/THWN-2 (F)", "1x6 AWG Cu. THHN/THWN-2 (N)",
+                           *([texto_l(d["dist"][1])] if d.get("dist") else [])], 1.05,
+    )  # fmt: skip
     cajetin._envolver(
         lam,
         318,

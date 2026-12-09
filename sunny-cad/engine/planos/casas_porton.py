@@ -51,6 +51,7 @@ from engine.planos.casas_primavera import (
     tubo,
     tubo3d,
 )
+from engine.planos.distancias import distancias
 from engine.planos.lamina import Lamina, a_pdf, reservar
 from engine.planos.unifilar_casas import (
     SALIDA,
@@ -687,6 +688,9 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
     configurar_equipos(d["familia"])
     filas = hileras(d["modulos"])
     dc, ac, puente, desc_dc, desc_ac, L = rutas(filas)
+    obra = distancias(d["proyecto"], str(d["casa"]))  # DC / AC lineales de obra (usuario)
+    if obra:
+        L["dc_total"], L["ac_total"] = obra
     conj = json.loads((INSUMOS / "porton.json").read_text(encoding="utf-8"))
     titulo = f"CASA {d['casa']} - PORTÓN DE LA RIVERA"
     _Y_DC[0] = dc[0][1]
@@ -774,13 +778,13 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
         "RUTA DC (rojo)", 'Coraza 1" adosada a la teja y a la losa, soportes c/ 1,5 m',
         "Cable FV 2x4 mm² (+/-) + 1N° 8 AWG Cu verde",
         "Puente entre hileras sobre el muro blanco; baja a la losa por el muro de ladrillo",
-        f"Longitud total DC (con el puente): {L['dc_total']:.1f} m",
+        f"Long. total DC (con puente): {L['dc_total']:.1f} m{' (lineal de obra)' if obra else ''}",
     ], h=1.25)  # fmt: skip
     _caja_texto(lam, (278, 80), [
         "RUTA AC (azul)", 'IMC 2" por la losa y el muro blanco; cielo falso ≈ 5 m',
         "2 x [3N° 6 AWG (F) + 1N° 6 (N) + 1N° 8 (T)] Cu",
         "Hasta el tablero de distribución junto a la cocina",
-        f"Longitud total AC: {L['ac_total']:.1f} m",
+        f"Longitud total AC: {L['ac_total']:.1f} m{' (lineal de obra)' if obra else ''}",
     ], h=1.25)  # fmt: skip
     _detalle_dc(lam, 278, 112, d, "Sobre el muro de ladrillo hasta la losa")
     cerrar(lam, ["Cable tipo PV-PVC-SR-DB-FR-90°C-Cu-TC-AD7, 1.8 kVdc para conductores DC.",
@@ -828,6 +832,7 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
         extra=[("P", "Puente entre hileras (sobre el muro blanco)", sum(_largos(puente)))]
         if puente
         else (),
+        obra=obra and obra[0],
     )
     _titulo_vista(lam, 214, 146, 4, "Ruta AC ampliada (tramos y curvas)", "SIN ESCALA")
     detalle_ruta(lam, (212, 58, 196, 84), ac, desc_ac, "ac", vista, escena, [
@@ -836,7 +841,7 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
         "y a 30 cm de cada curva y de cada caja.",
         "Pasamuro sellado al entrar al cielo falso.",
         "Recorrido en el cielo falso: verificar en obra.",
-    ])  # fmt: skip
+    ], obra=obra and obra[1])  # fmt: skip
     cerrar(lam, [
         "Longitudes de tramo medidas sobre el eje de la tubería en el modelo 3D (sin reserva).",
         "No pisar la teja fuera de las cobijas; reponer las tejas rotas.",

@@ -51,6 +51,7 @@ from engine.planos.casas_primavera import (
     tubo,
     tubo3d,
 )
+from engine.planos.distancias import distancias
 from engine.planos.lamina import Lamina, a_pdf, reservar
 from engine.planos.unifilar_casas import (
     SALIDA,
@@ -653,6 +654,9 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
     g = geometria()
     mods = colocar(g, d["modulos"])
     dc, ac, desc_dc, desc_ac, L = rutas(g, mods)
+    obra = distancias(d["proyecto"], str(d["casa"]))  # DC / AC lineales de obra (usuario)
+    if obra:
+        L["dc_total"], L["ac_total"] = obra
     conj = json.loads((INSUMOS / "pance.json").read_text(encoding="utf-8"))
     titulo = f"CASA {d['casa']} - PANCE CAMPESTRE"
     orient = f"Sur (180°), coplanar {INCL:.1f}°"
@@ -729,13 +733,13 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
         "RUTA DC (rojo)", 'Coraza 1" adosada a la cubierta, soportes c/ 1,5 m',
         "Cable FV 2x4 mm² (+/-) + 1N° 8 AWG Cu verde",
         f"Cruza el pretil en la esquina sur y baja {L['dc_vertical']:.1f} m (↓)",
-        f"Longitud total DC: {L['dc_total']:.1f} m",
+        f"Longitud total DC: {L['dc_total']:.1f} m{' (lineal de obra)' if obra else ''}",
     ], h=1.25)  # fmt: skip
     _caja_texto(lam, (278, 80), [
         "RUTA AC (azul)", 'IMC 2" por la fachada oeste, junto al piso de la terraza',
         "2 x [3N° 6 AWG (F) + 1N° 6 (N) + 1N° 6 (T)] Cu",
         f"Baja {L['ac_bajante']:.1f} m por el buitrón de la claraboya al 1° piso (↓)",
-        f"Longitud total AC: {L['ac_total']:.1f} m",
+        f"Longitud total AC: {L['ac_total']:.1f} m{' (lineal de obra)' if obra else ''}",
     ], h=1.25)  # fmt: skip
     _detalle_dc(lam, 278, 112, d, "Baja por la esquina sur y va junto al piso")
     cerrar(lam, ["Cable tipo PV-PVC-SR-DB-FR-90°C-Cu-TC-AD7, 1.8 kVdc para conductores DC.",
@@ -772,7 +776,17 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
         return _vista(area, pts, desde="SO")
 
     _titulo_vista(lam, 16, 146, 3, "Ruta DC ampliada (tramos y curvas)", "SIN ESCALA")
-    detalle_ruta(lam, (14, 58, 196, 84), dc, desc_dc, "dc", vista, escena, NOTAS_RUTA["dc"])
+    detalle_ruta(
+        lam,
+        (14, 58, 196, 84),
+        dc,
+        desc_dc,
+        "dc",
+        vista,
+        escena,
+        NOTAS_RUTA["dc"],
+        obra=obra and obra[0],
+    )
     _titulo_vista(lam, 214, 146, 4, "Ruta AC ampliada (tramos y curvas)", "SIN ESCALA")
     detalle_ruta(lam, (212, 58, 196, 84), ac, desc_ac, "ac", vista, escena, [
         'C1 a C{nc}: {nc} curvas IMC 2" de 90° (fabricadas).',
@@ -780,7 +794,7 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
         "y a 30 cm de cada curva y de cada caja.",
         "Buitrón por la claraboya, sellado contra el agua.",
         "Tablero del 1° piso: ubicación supuesta, verificar.",
-    ])  # fmt: skip
+    ], obra=obra and obra[1])  # fmt: skip
     cerrar(lam, [
         "Longitudes de tramo medidas sobre el eje de la tubería en el modelo 3D (sin reserva).",
         "Perforaciones en la cubierta selladas; no pisar el panel fuera de las crestas.",

@@ -52,6 +52,7 @@ from engine.planos.casas_primavera import (
     tubo,
     tubo3d,
 )
+from engine.planos.distancias import distancias
 from engine.planos.lamina import Lamina, a_pdf, reservar
 from engine.planos.unifilar_casas import (
     SALIDA,
@@ -667,6 +668,9 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
     configurar(d["casa"])
     f = hilera(d["modulos"])
     dc, ac, desc_dc, desc_ac, L = rutas(f)
+    obra = distancias(d["proyecto"], str(d["casa"]))  # DC / AC lineales de obra (usuario)
+    if obra:
+        L["dc_total"], L["ac_total"] = obra
     conj = json.loads((INSUMOS / "paraiso.json").read_text(encoding="utf-8"))
     titulo = f"CASA {d['casa']} - PARAÍSO DE CIUDAD JARDÍN 2"
     notas = [
@@ -747,14 +751,14 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
         "Cable FV 2x4 mm² (+/-) + 1N° 8 AWG Cu verde",
         ("Por la corona del muro central y baja por su cara este (↓)" if en_losa()
          else "Cruza el muro central, sigue el borde y baja por la esquina (↓)"),
-        f"Longitud total DC: {L['dc_total']:.1f} m",
+        f"Longitud total DC: {L['dc_total']:.1f} m{' (lineal de obra)' if obra else ''}",
     ], h=1.25)  # fmt: skip
     _caja_texto(lam, (278, 80), [
         "RUTA AC (azul)", ('IMC 2" por la teja y entra por la cubierta' if en_losa()
                            else 'IMC 2" por la fachada del patio'),
         "2 x [3N° 6 AWG (F) + 1N° 6 (N) + 1N° 8 (T)] Cu",
         "Entra a la casa y llega al tablero (centro, cocina)",
-        f"Longitud total AC: {L['ac_total']:.1f} m",
+        f"Longitud total AC: {L['ac_total']:.1f} m{' (lineal de obra)' if obra else ''}",
     ], h=1.25)  # fmt: skip
     _detalle_dc(lam, 278, 112, d, "Baja por la cara este del muro central" if en_losa()
                 else "Por el borde y baja por la esquina al patio")  # fmt: skip
@@ -800,14 +804,24 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
         return _vista(area, pts, desde="SE")
 
     _titulo_vista(lam, 16, 146, 3, "Ruta DC ampliada (tramos y curvas)", "SIN ESCALA")
-    detalle_ruta(lam, (14, 58, 196, 84), dc, desc_dc, "dc", vista, escena, NOTAS_RUTA["dc"])
+    detalle_ruta(
+        lam,
+        (14, 58, 196, 84),
+        dc,
+        desc_dc,
+        "dc",
+        vista,
+        escena,
+        NOTAS_RUTA["dc"],
+        obra=obra and obra[0],
+    )
     _titulo_vista(lam, 214, 146, 4, "Ruta AC ampliada (tramos y curvas)", "SIN ESCALA")
     detalle_ruta(lam, (212, 58, 196, 84), ac, desc_ac, "ac", vista, escena, [
         'C1 a C{nc}: {nc} curvas IMC 2" de 90° (fabricadas).',
         "Abrazaderas cada 1,5 m y a 30 cm de cada curva.",
         "Tubo adosado a la fachada (no en el aire).",
         "Recorrido interior y tablero: verificar en obra.",
-    ])  # fmt: skip
+    ], obra=obra and obra[1])  # fmt: skip
     cerrar(lam, [
         "Longitudes de tramo medidas sobre el eje de la tubería en el modelo 3D (sin reserva).",
         "Los perfiles se anclan a los muros; no se perfora la teja.",

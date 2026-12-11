@@ -7,8 +7,7 @@ import { BarChart3, Settings, LogOut, ClipboardCheck, Package, HardHat, PanelLef
 import { createBrowserClient } from '@supabase/ssr';
 import { readVisibility, fetchVisibility, isItemVisible, type SidebarVisibility } from '@/lib/sidebar-visibility';
 import { getRoleFromEmail, type UserRole } from '@/lib/user-role';
-
-const USER_CACHE_KEY = 'sidebar-user-v1';
+import { USER_CACHE_KEY, cerrarSesion } from '@/lib/logout';
 
 interface CachedUser { email: string; initial: string; role: UserRole }
 
@@ -107,17 +106,7 @@ export function Sidebar() {
     return () => { sub.subscription.unsubscribe(); };
   }, []);
 
-  const handleLogout = async () => {
-    const supabase = createBrowserClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    );
-    await supabase.auth.signOut();
-    // Limpiar cache del rol para que el siguiente login no muestre items del anterior
-    try { window.localStorage.removeItem(USER_CACHE_KEY); } catch {}
-    router.push('/login');
-    router.refresh();
-  };
+  const handleLogout = () => cerrarSesion(router);
 
   // No renderizar sidebar en rutas de auth
   if (pathname.startsWith('/login') || pathname.startsWith('/auth')) return null;

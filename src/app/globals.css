@@ -115,6 +115,9 @@ a:hover { color: var(--navy); }
   display: flex;
   width: 100%;
   height: 100vh;
+  /* En el celular 100vh incluye la barra del navegador y tapaba el pie del
+     menú (usuario y «Cerrar sesión»); dvh es la altura que se ve. */
+  height: 100dvh;
   overflow: hidden;
   background: var(--bg-base);
 }
@@ -128,6 +131,7 @@ a:hover { color: var(--navy); }
   background: var(--degradado-oscuro);
   color: var(--texto-sobre-oscuro);
   height: 100vh;
+  height: 100dvh;
   position: fixed;
   left: 0;
   top: 0;
@@ -295,6 +299,7 @@ a:hover { color: var(--navy); }
   display: flex;
   flex-direction: column;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
   min-width: 0;
   transition: margin-left 0.18s ease;
@@ -347,6 +352,62 @@ html.sidebar-collapsed .main-area { margin-left: 64px; }
   color: var(--text-secondary);
   font-weight: 500;
 }
+
+/* Menú del usuario: solo en el celular (ver @media max-width 768px). */
+.topbar-user-menu { position: relative; display: none; }
+.topbar-user-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: none;
+  background: var(--turquesa);
+  color: var(--navy);
+  font-weight: 700;
+  font-size: 0.85rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.topbar-user-pop {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  min-width: 220px;
+  max-width: calc(100vw - 28px);
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16);
+  padding: 6px;
+  z-index: 300;
+}
+.topbar-user-pop-email {
+  padding: 10px 12px 8px;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 4px;
+}
+.topbar-user-pop-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 11px 12px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  font-family: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  text-align: left;
+}
+.topbar-user-pop-item:hover { background: var(--bg-elevated); }
+.topbar-user-pop-item.salir { color: #B3261E; }
 
 /* ===== Content area ===== */
 .page-content {
@@ -872,7 +933,9 @@ tbody tr:hover td { background: var(--bg-elevated); }
     transition: transform 0.25s ease;
     z-index: 200;
     box-shadow: 4px 0 24px rgba(0, 0, 0, 0.15);
-    overflow-y: auto;
+    /* Solo la lista de opciones hace scroll: el pie con el usuario y
+       «Cerrar sesión» queda siempre visible abajo. */
+    overflow: hidden;
   }
   .sidebar.mobile-open { transform: translateX(0); }
 
@@ -884,10 +947,20 @@ tbody tr:hover td { background: var(--bg-elevated); }
   .sidebar-logo-iso { display: none; }
   .sidebar-logo { justify-content: flex-start; padding: 0 20px; }
   .nav-item { justify-content: flex-start; padding: 10px 18px; }
-  .sidebar-footer { justify-content: flex-start; padding: 12px 18px; }
+  .sidebar-footer {
+    justify-content: flex-start;
+    padding: 12px 18px;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  }
 
   .main-area { margin-left: 0; }
-  .topbar { padding: 0 14px; }
+  .topbar { padding: 0 14px; gap: 10px; }
+  /* El correo no cabe en la barra: se cambia por el menú del usuario. */
+  .topbar-user { display: none; }
+  .topbar-user-menu { display: block; }
+  .topbar-breadcrumb span, .topbar-breadcrumb svg { display: none; }
+  .topbar-breadcrumb strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .topbar > div:first-child, .topbar-breadcrumb { min-width: 0; }
   .page-content { padding: 14px; gap: 16px; }
   .glass-panel, .card { padding: 16px; border-radius: 12px; }
   table { font-size: 0.78rem; }

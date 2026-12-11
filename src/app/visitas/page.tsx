@@ -5,7 +5,7 @@ import { createBrowserClient } from '@supabase/ssr';
 import { ClipboardCheck, Hammer, Plus, Camera, Save, Trash2, ChevronRight, ChevronDown, FileDown, ArrowLeft, X, MapPin, FileText, History, AlertOctagon, Settings2, Wrench, Pencil, ImagePlus, Check, ExternalLink, PackageCheck, Eraser, NotebookPen, ShieldCheck, FileCheck2 } from 'lucide-react';
 import { VISIT_SCHEMAS, findSchema, parseSignatureValue, type VisitType, type VisitTypeSchema, type VisitField, type SignatureValue } from '@/lib/visit-schemas';
 import { generateVisitPDF, type VisitPDFData, type VisitPhoto } from '@/lib/visit-pdf';
-import { faltantesParaCompletar, mensajeFaltantes } from '@/lib/visit-validation';
+import { bloquea, mensajeFaltantes, revisarParaCompletar } from '@/lib/visit-validation';
 import ConstructionLog from '@/components/ConstructionLog';
 import PruebaInternet from '@/components/PruebaInternet';
 import ProyeccionEquipos from '@/components/ProyeccionEquipos';
@@ -194,7 +194,12 @@ function HistorialTable({ onOpen }: { onOpen: (id: string) => void }) {
   const [zipBusy, setZipBusy] = useState(false);
   const [zipProgress, setZipProgress] = useState<{ done: number; total: number } | null>(null);
 
+  // Solo cuenta la respuesta de la última petición: al escribir en los
+  // filtros sale una por tecla y pueden llegar en desorden (el ZIP descarga
+  // lo que quede en `items`).
+  const loadSeq = useRef(0);
   const load = async () => {
+    const seq = ++loadSeq.current;
     setLoading(true);
     const params = new URLSearchParams({ limit: '500' });
     if (filterType !== 'all') params.set('type', filterType);
@@ -206,6 +211,7 @@ function HistorialTable({ onOpen }: { onOpen: (id: string) => void }) {
     if (filterTechnician) params.set('technician', filterTechnician);
     const r = await fetch(`/api/visits?${params}`);
     const j = await r.json();
+    if (seq !== loadSeq.current) return;
     setItems(j.visits ?? []);
     setLoading(false);
   };
@@ -593,26 +599,38 @@ function VisitForm({ visitId, schema: schemaProp, userEmail, onBack, loadOnMount
   const save = async (finalize = false) => {
     if (!visit) return;
     if (finalize) {
-      const faltan = faltantesParaCompletar(schema, visit);
-      if (faltan.length > 0) {
-        setMsg({ kind: 'error', text: `${mensajeFaltantes(faltan)} Guarda como borrador y complétala cuando tengas los datos.` });
+      // Igual que la app: lo que falta o se contradice bloquea (el PDF diría
+      // algo falso); lo dudoso se confirma.
+      const r = revisarParaCompletar(schema, visit);
+      if (bloquea(r)) {
+        const partes = [
+          r.faltan.length > 0 ? mensajeFaltantes(r.faltan) : '',
+          ...r.errores,
+          'Guarda como borrador y complétala cuando tengas los datos.',
+        ].filter((x) => x !== '');
+        setMsg({ kind: 'error', text: partes.join(' ') });
+        return;
+      }
+      if (r.avisos.length > 0 && !confirm(`Antes de completar, revisa:\n\n• ${r.avisos.join('\n• ')}\n\n¿Completar de todas formas?`)) {
         return;
       }
     }
     setSaving(true); setMsg(null);
     try {
       // Comisionamiento: el resumen (conformes/no conformes/no aplica/%)
-      // se recalcula solo a partir de los 45 campos item_*_cumple — nadie
+      // se recalcula solo a partir de los campos item_*_cumple — nadie
       // tiene que sumarlos a mano, ni se puede desincronizar del detalle.
       let formDataToSave = visit.form_data;
       if (visit.visit_type === 'comisionamiento') {
-        // 45 = total de puntos del formato (fijo, ver visit-schemas.ts) —
-        // no "los que ya se contestaron", así el % refleja avance real
-        // aunque el acta todavía esté a medio llenar.
-        const TOTAL_PUNTOS_COMISIONAMIENTO = 45;
+        // Total = puntos del formato según visit-schemas.ts (41 desde el
+        // Excel de 2026-12-11) — no "los que ya se contestaron", así el %
+        // refleja avance real aunque el acta todavía esté a medio llenar.
+        const TOTAL_PUNTOS_COMISIONAMIENTO = (schema?.sections ?? [])
+          .flatMap((sec) => sec.fields)
+          .filter((f) => f.key.startsWith('item_') && f.key.endsWith('_cumple')).length;
         let conformes = 0, noConformes = 0, noAplica = 0;
         for (const [key, val] of Object.entries(visit.form_data)) {
-          if (!key.endsWith('_cumple')) continue;
+          if (!key.startsWith('item_') || !key.endsWith('_cumple')) continue;
           if (val === 'Cumple') conformes++;
           else if (val === 'No cumple') noConformes++;
           else if (val === 'No aplica') noAplica++;

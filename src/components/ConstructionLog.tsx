@@ -83,19 +83,26 @@ function LogListView({ onOpen, userEmail }: { onOpen: (id: string) => void; user
   const [error, setError] = useState<string | null>(null);
   const [listError, setListError] = useState<string | null>(null);
 
+  // Solo cuenta la respuesta de la última petición: si se cambia de filtro
+  // antes de que llegue la anterior, esa llega tarde y no debe pisar la lista
+  // (QA 2026-12-11: «Cerradas» mostraba «No hay bitácoras cerradas»).
+  const loadSeq = useRef(0);
   const load = async () => {
+    const seq = ++loadSeq.current;
     setLoading(true);
     setListError(null);
     try {
       const q = filter ? `?status=${filter}` : '';
       const r = await fetch(`/api/construction-logs${q}`);
       const j = await r.json().catch(() => ({}));
+      if (seq !== loadSeq.current) return;
       if (!r.ok) { setListError(j.error ?? `Error al cargar (${r.status})`); setLogs([]); return; }
       setLogs(j.logs ?? []);
     } catch (e) {
+      if (seq !== loadSeq.current) return;
       setListError(e instanceof Error ? e.message : 'No se pudo conectar con el servidor');
     } finally {
-      setLoading(false);
+      if (seq === loadSeq.current) setLoading(false);
     }
   };
   useEffect(() => { load(); }, [filter]);

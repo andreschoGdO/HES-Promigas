@@ -1,8 +1,10 @@
 'use client';
 
-import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
-import { ChevronRight, Menu, Bell } from 'lucide-react';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
+import { ChevronRight, Menu, Bell, LogOut, UserRound } from 'lucide-react';
+import { cerrarSesion } from '@/lib/logout';
 import { createBrowserClient } from '@supabase/ssr';
 
 const TITLES: Record<string, string> = {
@@ -127,6 +129,54 @@ function NotificationBell({ email }: { email: string }) {
   );
 }
 
+/**
+ * Menú del usuario para el celular: ahí el correo no cabe en la barra y el pie
+ * del menú lateral (con «Cerrar sesión») queda tapado por la barra del
+ * navegador. Muestra la inicial; al tocarla, el correo, «Mi cuenta» y
+ * «Cerrar sesión». En escritorio se oculta por CSS (.topbar-user-menu).
+ */
+function UserMenu({ email }: { email: string }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  // Cerrar al tocar fuera o al cambiar de página.
+  useEffect(() => {
+    if (!open) return;
+    const fuera = (e: PointerEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener('pointerdown', fuera);
+    return () => document.removeEventListener('pointerdown', fuera);
+  }, [open]);
+  const [ruta, setRuta] = useState(pathname);
+  if (ruta !== pathname) { setRuta(pathname); setOpen(false); }
+
+  return (
+    <div className="topbar-user-menu" ref={ref}>
+      <button
+        type="button"
+        className="topbar-user-btn"
+        aria-label="Menú de usuario"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+      >
+        {email ? email[0].toUpperCase() : <UserRound size={16} />}
+      </button>
+      {open && (
+        <div className="topbar-user-pop" role="menu">
+          <div className="topbar-user-pop-email">{email || 'Sin sesión'}</div>
+          <Link href="/cuenta" className="topbar-user-pop-item" role="menuitem">
+            <UserRound size={15} /> Mi cuenta
+          </Link>
+          <button type="button" className="topbar-user-pop-item salir" role="menuitem" onClick={() => { setOpen(false); cerrarSesion(router); }}>
+            <LogOut size={15} /> Cerrar sesión
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function Topbar() {
   const pathname = usePathname();
   const title = TITLES[pathname] ?? 'GdO';
@@ -171,6 +221,7 @@ export function Topbar() {
       <div className="topbar-actions" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <NotificationBell email={email} />
         <span className="topbar-user">{email || '—'}</span>
+        <UserMenu email={email} />
       </div>
     </header>
   );

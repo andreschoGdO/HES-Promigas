@@ -151,3 +151,100 @@ describe('visita técnica: textos según el resultado', () => {
     assert.ok(!t.includes('no se continuará'));
   });
 });
+
+describe('textos según los datos (QA 2026-12-10, gemelo de la app)', () => {
+  const bloques = (doc, tipo) => doc.bloques.filter((b) => b.tipo === tipo);
+  const textos = (doc) =>
+    [doc.bajada, ...doc.resultado.map((r) => r.text), ...doc.bloques.flatMap((b) => (b.tipo === 'para' || b.tipo === 'callout' ? [b.text] : []))].join('\n');
+
+  it('sin fotos el índice no anuncia el anexo; con fotos sí', () => {
+    const sin = armar('previa', {});
+    assert.equal(sin.anexo, null);
+    assert.ok(!sin.indice.some((i) => i.includes('Registro fotográfico')));
+    const con = armarActa(
+      { id: 'x', visit_type: 'previa', visit_date: '2026-11-20', casa: 'Casa 1', form_data: {} },
+      [{ bytes: null, titulo: 'Fachada' }],
+      { schema: findSchema('previa') },
+    );
+    assert.ok(con.indice.at(-1).includes('Registro fotográfico'));
+  });
+
+  it('puesta en marcha: solo cuenta como verificado lo que tiene respuesta', () => {
+    const d = armar('comisionamiento', { item_A1_cumple: 'Cumple', item_A2_cumple: 'No cumple' });
+    assert.equal(bloques(d, 'stats')[0].items[0].value, '2 de 41');
+    const t = textos(d);
+    assert.ok(!t.includes('verificó 41 puntos'));
+    assert.ok(t.includes('registró el resultado de 2 y 39 quedaron sin dato'));
+    assert.ok(t.includes('(2 verificados y 39 sin dato)'));
+    const todos = Object.fromEntries(
+      findSchema('comisionamiento').sections.flatMap((s) => s.fields).filter((f) => f.key.startsWith('item_') && f.key.endsWith('_cumple')).map((f) => [f.key, 'Cumple']),
+    );
+    const completa = armar('comisionamiento', todos);
+    assert.equal(bloques(completa, 'stats')[0].items[0].value, '41');
+    assert.ok(textos(completa).includes('verificó 41 puntos técnicos'));
+  });
+
+  it('puesta en marcha: formato del Excel de 2026-12-11 (41 puntos, B4, H9, sin D6/E5)', () => {
+    const campos = findSchema('comisionamiento').sections.flatMap((s) => s.fields);
+    const puntos = campos.filter((f) => f.key.startsWith('item_') && f.key.endsWith('_cumple')).map((f) => f.key);
+    assert.equal(puntos.length, 41);
+    for (const k of ['item_B4_cumple', 'item_H9_cumple', 'item_D3_cumple', 'item_E4_cumple']) assert.ok(puntos.includes(k), k);
+    for (const k of ['item_B5_cumple', 'item_D4_cumple', 'item_E5_cumple']) assert.ok(!puntos.includes(k), k);
+    assert.deepEqual(campos.find((f) => f.key === 'estado_final_comisionamiento').options, ['Aprobado', 'Aprobado con pendientes', 'No aprobado']);
+    assert.equal(campos.filter((f) => /^aisl_\d+_referencia$/.test(f.key)).length, 3);
+  });
+
+  it('puesta en marcha: pruebas de aislamiento en el resumen y en el Anexo 1', () => {
+    const sin = armar('comisionamiento', {});
+    assert.ok(!labels(sin).includes('I. Pruebas de aislamiento'));
+    const d = armar('comisionamiento', {
+      aisl_1_referencia: 'Acometida AC', aisl_1_calibre_mm2: '6', aisl_1_aislamiento_ohm: '500 MΩ', aisl_1_voltaje_v: '1000',
+      aisl_1_tiempo_min: '1', aisl_1_fase: 'L1', aisl_1_cumple_aislamiento: 'Cumple', aisl_1_cumple_continuidad: 'Cumple',
+      aisl_2_referencia: 'String DC', aisl_2_cumple_aislamiento: 'No cumple', aisl_2_cumple_continuidad: 'Cumple',
+    });
+    assert.ok(labels(d).includes('I. Pruebas de aislamiento'));
+    assert.ok(textos(d).includes('se hicieron dos pruebas de aislamiento de los cables'));
+    const tabla = JSON.stringify(bloques(d, 'table').find((b) => b.headers[0] === 'Prueba'));
+    assert.ok(tabla.includes('Aislamiento: 500 MΩ'));
+    assert.ok(!tabla.includes('500 MΩ Ω'));
+    assert.match(tabla, /Tensión de prueba: 1\.?000 V/);
+    assert.ok(tabla.includes('NO CUMPLE'));
+    const tema = bloques(d, 'themes')[0].rows.find((r) => r.title === 'Aislamiento de los cables');
+    assert.equal(tema.chip, '1 DE 2 CUMPLEN');
+    assert.equal(tema.sub, '1 no cumple');
+  });
+
+  it('puesta en marcha: «Aprobado con pendientes» se muestra como tal', () => {
+    const r = armar('comisionamiento', { estado_final_comisionamiento: 'Aprobado con pendientes' }).resultado[0];
+    assert.equal(r.pill, 'APROBADO CON PENDIENTES');
+    assert.ok(r.text.startsWith('Aprobado con pendientes.'));
+  });
+
+  it('abastecimiento: el resumen cuenta también lo que no se verificó', () => {
+    assert.ok(armar('abastecimiento', { chk_1_01: 'NO', chk_1_02: 'SI' }).resultado[0].text.includes('Además, quedaron 30 ítems sin verificar.'));
+  });
+
+  it('normalización: sin la casilla de pruebas ni pendientes no afirma nada contradictorio', () => {
+    const r = armar('normalizacion', {}).resultado[0];
+    assert.equal(r.pill, 'SIN CONFIRMAR');
+    assert.ok(!r.text.includes('Pendientes: ninguno'));
+    assert.ok(r.text.includes('No se confirmó que todas las pruebas pasaran.'));
+  });
+
+  it('casillas sin tocar: «Sin verificar»; electrodomésticos sin marcar siguen siendo «No»', () => {
+    assert.equal(dato(armar('om', {}), 'Borneras del tablero').value, 'Sin verificar');
+    assert.equal(dato(armar('previa', { elec_nevera: true }), 'Lavadora').value, 'No');
+  });
+
+  it('mantenimiento: sin baterías no aplica; hallazgos sin escribir salen de los datos', () => {
+    const d = armar('om', { estado_baterias: 'No tiene baterías', paneles_con_dano: '15', sistema_operando_llegada: 'No' });
+    assert.equal(dato(d, 'Bornes de las baterías').value, 'No aplica');
+    assert.equal(dato(d, 'Carga de las baterías (SOC)').value, 'No aplica');
+    const h = bloques(d, 'callout').find((c) => c.label === 'Hallazgos');
+    assert.ok(h.text.includes('15 paneles con daño visible'));
+    assert.ok(h.text.includes('no estaba operando al llegar'));
+    assert.equal(h.tono, 'naranja');
+    const sin = bloques(armar('om', {}), 'callout').find((c) => c.label === 'Hallazgos');
+    assert.equal(sin.text, 'No se encontraron hallazgos durante el mantenimiento.');
+  });
+});

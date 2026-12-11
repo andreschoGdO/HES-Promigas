@@ -141,6 +141,18 @@ const _allFields = (schema: VisitTypeSchema | null | undefined): VisitField[] =>
  * Devuelve null si el tipo no se conoce.
  */
 export function armarActa(visit: ActaVisita, fotos: ActaFoto[], { schema }: { schema?: VisitTypeSchema | null } = {}): ActaDoc | null {
+  const doc = _armar(visit, fotos, schema ?? null);
+  return doc === null ? null : _sinAnexoVacio(doc);
+}
+
+/** Sin fotos no hay anexo fotográfico: el índice no lo anuncia. */
+function _sinAnexoVacio(doc: ActaDoc): ActaDoc {
+  if (doc.anexo) return doc;
+  const indice = doc.indice.filter((i) => !i.includes('Registro fotográfico'));
+  return indice.length === doc.indice.length ? doc : { ...doc, indice };
+}
+
+function _armar(visit: ActaVisita, fotos: ActaFoto[], schema: VisitTypeSchema | null): ActaDoc | null {
   const a = new _Armador(visit, fotos);
   switch (visit.visit_type) {
     case 'previa':
@@ -172,7 +184,8 @@ const _temas: Record<string, [string, string]> = {
   ],
   B: [
     'Baterías',
-    'Que las baterías estén bien configuradas, cargadas y equilibradas entre sí, según las indicaciones del fabricante.',
+    'Que las baterías estén bien configuradas, cargadas y equilibradas entre sí, con su cableado bien conectado y ' +
+      'protegido de la humedad, según las indicaciones del fabricante.',
   ],
   C: [
     'Respaldo cuando se va la energía de la red',
@@ -199,9 +212,16 @@ const _temas: Record<string, [string, string]> = {
   ],
   H: [
     'Verificaciones de seguridad y monitoreo',
-    'Protecciones, desconexión de emergencia, rótulos de seguridad, monitoreo remoto y entrega de información al usuario.',
+    'Protecciones, desconexión de emergencia, rótulos de seguridad, monitoreo remoto, estado de los paneles y entrega ' +
+      'de información al usuario.',
   ],
 };
+
+/** Tema extra del resumen de la puesta en marcha: la tabla "I. Pruebas de aislamiento". */
+const _temaAislamiento: [string, string] = [
+  'Aislamiento de los cables',
+  'Que los cables no tengan fugas de corriente: se midió su aislamiento y su continuidad con un equipo de prueba.',
+];
 
 const _electro: [string, string][] = [
   ['elec_nevera', 'Nevera'],
@@ -912,7 +932,7 @@ class _Armador {
                   .filter((x) => x.length > 0)
                   .join(' · '),
               )
-            : this.casilla(label, key),
+            : this.siNo(label, key),
         ),
         ...(this.tiene('elec_otros') ? [KvItem('Otros', this.s('elec_otros'), { full: true })] : []),
       ]),
@@ -941,10 +961,20 @@ class _Armador {
     ];
   }
 
-  /** Casilla de verificación como Sí / No en texto. */
-
-  casilla(label: string, key: string): KvItem {
+  /** Casilla de "tiene / no tiene" (electrodomésticos, conformidad): sin marcar es "No". */
+  siNo(label: string, key: string): KvItem {
     return KvItem(label, this.d[key] === true || this.s(key) === 'Sí' ? 'Sí' : 'No');
+  }
+
+  /**
+   * Casilla de verificación técnica como Sí / No en texto. Una casilla que
+   * nunca se tocó no es un "No" (no se verificó): sale como «Sin verificar».
+   */
+  casilla(label: string, key: string): KvItem {
+    const raw = this.d[key];
+    if (raw === true || this.s(key) === 'Sí') return KvItem(label, 'Sí');
+    if (raw === false || this.s(key) === 'No') return KvItem(label, 'No');
+    return KvItem(label, 'Sin verificar', { kind: KvKind.vacio });
   }
 
   // ───────────────────────── Atención técnica ─────────────────────────
@@ -1077,7 +1107,7 @@ class _Armador {
               ? kv('Detalle del repuesto necesario', '')
               : this.noAplica('Detalle del repuesto necesario'),
           kv('Fecha del próximo seguimiento', seguimiento, { fem: true }),
-          this.casilla('Cliente firmó conformidad', 'firma_cliente'),
+          this.siNo('Cliente firmó conformidad', 'firma_cliente'),
           kv('Estado después de la intervención', s('lectura_post_intervencion')),
         ]),
         ParaB('RMA: envío de un equipo al fabricante para su reparación o cambio.', ParaStyle.nota),
@@ -1225,7 +1255,75 @@ class _Armador {
       tablas.push(LabelB(titulo));
       tablas.push(TableB({ headers: ['Punto', 'Verificación', 'Estado', 'Detalle'], widths: [0.09, 0.5, 0.13, 0.28], rows: filas }));
     }
+    // I. Pruebas de aislamiento: solo las filas con algún dato.
+    const filasAisl: Cell[][] = [];
+    let aislOk = 0;
+    let aislNo = 0;
+    const chipC = (val: string) =>
+      val === 'Cumple'
+        ? Cell('CUMPLE', { kind: CellKind.chip })
+        : val === 'No cumple'
+          ? Cell('NO CUMPLE', { kind: CellKind.chip, tono: Tono.naranja })
+          : Cell('SIN DATO', { kind: CellKind.chip, tono: Tono.gris });
+    const numsAisl = [...new Set(_allFields(schema).filter((f) => /^aisl_\d+_/.test(f.key)).map((f) => f.key.split('_')[1]))];
+    for (const n of numsAisl) {
+      const k = (campo: string) => `aisl_${n}_${campo}`;
+      if (!_allFields(schema).some((f) => f.key.startsWith(`aisl_${n}_`) && tiene(f.key))) continue;
+      const ca = s(k('cumple_aislamiento'));
+      const cc = s(k('cumple_continuidad'));
+      if (ca === 'Cumple' && cc === 'Cumple') aislOk++;
+      if (ca === 'No cumple' || cc === 'No cumple') aislNo++;
+      const conductor = unir([
+        s(k('referencia')),
+        tiene(k('calibre_mm2')) ? `Calibre: ${conUnidad(d[k('calibre_mm2')], 'mm²')}` : '',
+        tiene(k('longitud_m')) ? `Longitud: ${conUnidad(d[k('longitud_m')], 'm')}` : '',
+      ]);
+      const medicion = unir([
+        tiene(k('aislamiento_ohm')) ? `Aislamiento: ${s(k('aislamiento_ohm'))}${/[Ωω]|ohm/i.test(s(k('aislamiento_ohm'))) ? '' : ' Ω'}` : '',
+        tiene(k('voltaje_v')) ? `Tensión de prueba: ${conUnidad(d[k('voltaje_v')], 'V')}` : '',
+        tiene(k('tiempo_min')) ? `Tiempo: ${conUnidad(d[k('tiempo_min')], 'min')}` : '',
+        tiene(k('fase')) ? `Fase: ${s(k('fase'))}` : '',
+      ]);
+      filasAisl.push([
+        Cell(n, { kind: CellKind.id }),
+        Cell(conductor.length === 0 ? '—' : conductor),
+        Cell(medicion.length === 0 ? '—' : medicion, { kind: CellKind.detalle }),
+        chipC(ca),
+        chipC(cc),
+      ]);
+    }
+    if (filasAisl.length > 0) {
+      const nA = filasAisl.length;
+      temas.push(
+        ThemeRow({
+          title: _temaAislamiento[0],
+          text: _temaAislamiento[1],
+          chip: `${aislOk} DE ${nA} ${aislOk === 1 && nA === 1 ? 'CUMPLE' : 'CUMPLEN'}`,
+          chipTono: aislOk === nA ? Tono.teal : Tono.naranja,
+          sub: _oNull(
+            unir(
+              [
+                ...(aislNo > 0 ? [`${aislNo} ${aislNo === 1 ? 'no cumple' : 'no cumplen'}`] : []),
+                ...(nA - aislOk - aislNo > 0 ? [`${nA - aislOk - aislNo} sin dato`] : []),
+              ],
+              ' · ',
+            ),
+          ),
+        }),
+      );
+      tablas.push(LabelB('I. Pruebas de aislamiento'));
+      tablas.push(
+        TableB({
+          headers: ['Prueba', 'Conductor', 'Medición', 'Aislamiento', 'Continuidad'],
+          widths: [0.08, 0.3, 0.32, 0.15, 0.15],
+          rows: filasAisl,
+        }),
+      );
+    }
     const pct = total === 0 ? '—' : `${((cumplen / total) * 100).toFixed(1).replace(/\./g, ',')} %`;
+    // Solo cuenta como verificado lo que tiene respuesta: un punto sin dato no se revisó.
+    const sinDato = total - cumplen - noCumplen - noAplican;
+    const verificados = total - sinDato;
 
     const evidencias: Cell[][] = [];
     for (const f of _allFields(schema)) {
@@ -1241,7 +1339,14 @@ class _Armador {
     const [pill, pillTono, textoEstado]: [string, Tono, string] =
       estado === 'Aprobado'
         ? ['APROBADO', Tono.teal, 'Aprobado. El servicio de energía solar quedó en operación.']
-        : estado === 'Aprobado con observaciones'
+        : estado === 'Aprobado con pendientes'
+          ? [
+              'APROBADO CON PENDIENTES',
+              Tono.naranja,
+              'Aprobado con pendientes. El servicio de energía solar quedó en operación; quedan pendientes por cerrar, ' +
+                'indicados en este documento.',
+            ]
+          : estado === 'Aprobado con observaciones' // valor de actas anteriores al formato de 2026-12-11
           ? [
               'APROBADO',
               Tono.teal,
@@ -1325,14 +1430,22 @@ class _Armador {
         ),
         SectionB('03', 'Qué se revisó en tu servicio'),
         ParaB(
-          `Antes de dejar el servicio en operación, el responsable de la revisión verificó ${total} puntos técnicos ` +
-            `agrupados en ${_enLetras(grupos.length, { fem: false })} temas. Aquí te explicamos qué se revisó en cada tema y su resultado. El ` +
+          (sinDato === 0
+            ? `Antes de dejar el servicio en operación, el responsable de la revisión verificó ${total} puntos técnicos `
+            : `El formato de puesta en marcha tiene ${total} puntos técnicos; el responsable de la revisión registró el ` +
+              `resultado de ${verificados} y ${sinDato === 1 ? 'uno quedó' : `${sinDato} quedaron`} sin dato. Los puntos están `) +
+            `agrupados en ${_enLetras(grupos.length, { fem: false })} temas` +
+            (filasAisl.length === 0
+              ? ''
+              : `; además, se ${filasAisl.length === 1 ? 'hizo una prueba' : `hicieron ${_enLetras(filasAisl.length, { fem: true })} pruebas`} ` +
+                'de aislamiento de los cables') +
+            '. Aquí te explicamos qué se revisó en cada tema y su resultado. El ' +
             'detalle de cada punto está en el Anexo 1.',
           ParaStyle.introGris,
         ),
         LabelB(`Resumen de los ${total} puntos`),
         StatsB([
-          StatItem(`${total}`, 'Puntos verificados'),
+          StatItem(sinDato === 0 ? `${total}` : `${verificados} de ${total}`, 'Puntos verificados'),
           StatItem(`${cumplen}`, cumplen === 1 ? 'Cumple' : 'Cumplen', Tono.teal),
           StatItem(`${noCumplen}`, noCumplen === 1 ? 'No cumple' : 'No cumplen', noCumplen > 0 ? Tono.naranja : null),
           StatItem(`${noAplican}`, noAplican === 1 ? 'No aplica' : 'No aplican'),
@@ -1374,8 +1487,9 @@ class _Armador {
               PageBreakB(),
               SectionB('Anexo 1', 'Detalle técnico de las verificaciones'),
               ParaB(
-                `Registro completo de los ${total} puntos verificados durante la puesta en marcha (formato de ` +
-                  'comisionamiento). Son datos técnicos de referencia para el equipo de ingeniería y no requieren ninguna ' +
+                `Registro completo de los ${total} puntos del formato de comisionamiento` +
+                  (sinDato === 0 ? ', todos verificados durante la puesta en marcha' : ` (${verificados} verificados y ${sinDato} sin dato)`) +
+                  '. Son datos técnicos de referencia para el equipo de ingeniería y no requieren ninguna ' +
                   `acción de tu parte${hayPendiente ? ', salvo el pendiente indicado en el resultado' : ''}.`,
                 ParaStyle.introGris,
               ),
@@ -1420,10 +1534,13 @@ class _Armador {
     const pendientes = s('pendientes');
     const sinPendientes = pendientes.length === 0 || _ninguno.test(pendientes);
     const cliente = s('nombre_cliente');
+    // Sin la casilla marcada y sin pendientes no hay nada que afirmar: ni que
+    // fallaron pruebas ni que quedaron pendientes.
+    const sinConfirmar = !ok && sinPendientes;
     const textoPruebas = [
-      ok ? 'Todas las pruebas pasaron.' : 'No todas las pruebas pasaron.',
+      ok ? 'Todas las pruebas pasaron.' : 'No se confirmó que todas las pruebas pasaran.',
       ...(tiene('observaciones_pruebas') ? [conPunto(s('observaciones_pruebas'))] : []),
-      sinPendientes ? 'Pendientes: ninguno.' : `Pendientes: ${conPunto(pendientes)}`,
+      sinPendientes ? (ok ? 'Pendientes: ninguno.' : 'No se registraron pendientes.') : `Pendientes: ${conPunto(pendientes)}`,
     ].join(' ');
     const sinPunto = (key: string): string => s(key).replace(/\.$/, '');
 
@@ -1445,8 +1562,8 @@ class _Armador {
       resultado: [
         ResultRow({
           label: 'Pruebas finales',
-          pill: ok ? 'APROBADAS' : 'CON PENDIENTES',
-          pillTono: ok ? Tono.teal : Tono.naranja,
+          pill: ok ? 'APROBADAS' : sinConfirmar ? 'SIN CONFIRMAR' : 'CON PENDIENTES',
+          pillTono: ok ? Tono.teal : sinConfirmar ? Tono.gris : Tono.naranja,
           text: textoPruebas,
         }),
       ],
@@ -1527,7 +1644,10 @@ class _Armador {
         ? [
             'CON FALTANTES',
             Tono.naranja,
-            `${faltan.length === 1 ? 'Falta' : 'Faltan'} ${faltan.length} de ${items.length} ítems: ${enumerar(faltan)}.`,
+            `${faltan.length === 1 ? 'Falta' : 'Faltan'} ${faltan.length} de ${items.length} ítems: ${enumerar(faltan)}.` +
+              (sinVerificar === 0
+                ? ''
+                : ` Además, ${sinVerificar === 1 ? 'quedó 1 ítem' : `quedaron ${sinVerificar} ítems`} sin verificar.`),
           ]
         : sinVerificar > 0
           ? [
@@ -1613,6 +1733,22 @@ class _Armador {
     const hallazgos = tiene('hallazgos') ? s('hallazgos') : notas;
     const hayPuntos = s('puntos_calientes') === 'Sí';
     const proximo = fechaLarga(s('fecha_proximo_mantenimiento'));
+    const sinBaterias = s('estado_baterias') === 'No tiene baterías';
+    // Lo que los datos muestran aunque no se haya escrito en "Hallazgos".
+    const danados = aDouble(d['paneles_con_dano']) ?? 0;
+    const senales = [
+      danados > 0 ? `${numero(d['paneles_con_dano'])} ${danados === 1 ? 'panel con daño visible' : 'paneles con daño visible'}` : '',
+      s('sistema_operando_llegada') === 'No' ? 'el servicio no estaba operando al llegar' : '',
+      hayPuntos ? 'se encontraron puntos calientes' : '',
+      ['Regular', 'Malo'].includes(s('estado_paneles')) ? `paneles en estado ${s('estado_paneles').toLowerCase()}` : '',
+      !sinBaterias && ['Regular', 'Malo'].includes(s('estado_baterias')) ? `baterías en estado ${s('estado_baterias').toLowerCase()}` : '',
+    ].filter((x) => x.length > 0);
+    const textoHallazgos =
+      hallazgos.length > 0
+        ? hallazgos
+        : senales.length === 0
+          ? 'No se encontraron hallazgos durante el mantenimiento.'
+          : `No se registró el detalle de los hallazgos. Según los datos del mantenimiento: ${senales.join('; ')}.`;
     const [pill, pillTono, textoResultado]: [string, Tono, string] =
       resultado === 'En buen estado'
         ? [
@@ -1709,7 +1845,7 @@ class _Armador {
         KvB([
           casilla('Borneras del inversor', 'torque_inversor_ok'),
           casilla('Borneras del tablero', 'torque_tablero_ok'),
-          casilla('Bornes de las baterías', 'torque_baterias_ok'),
+          sinBaterias ? this.noAplica('Bornes de las baterías') : casilla('Bornes de las baterías', 'torque_baterias_ok'),
           casilla('Conectores de los paneles (MC4)', 'conectores_mc4_ok'),
           casilla('Cableado y canalizaciones en buen estado', 'cableado_ok'),
           casilla('Puesta a tierra verificada', 'puesta_tierra_ok'),
@@ -1732,7 +1868,9 @@ class _Armador {
           kv('Temperatura máxima en el tablero', conUnidad(d['temp_tablero_c'], '°C'), { fem: true }),
           kv('Temperatura máxima en el inversor', conUnidad(d['temp_inversor_c'], '°C'), { fem: true }),
           kv('Temperatura máxima en las conexiones', conUnidad(d['temp_conexiones_c'], '°C'), { fem: true }),
-          kv('Temperatura máxima en las baterías', conUnidad(d['temp_baterias_c'], '°C'), { fem: true }),
+          sinBaterias
+            ? this.noAplica('Temperatura máxima en las baterías')
+            : kv('Temperatura máxima en las baterías', conUnidad(d['temp_baterias_c'], '°C'), { fem: true }),
           kv('Temperatura ambiente', conUnidad(d['temp_ambiente_c'], '°C'), { fem: true }),
         ]),
         ...(hayPuntos
@@ -1749,7 +1887,9 @@ class _Armador {
           casilla('Ventilación del inversor limpia', 'ventilacion_inversor_ok'),
           casilla('Firmware revisado', 'firmware_revisado'),
           kv('Estado de las baterías', s('estado_baterias')),
-          kv('Carga de las baterías (SOC)', conUnidad(d['soc_baterias_pct'], '%'), { fem: true }),
+          sinBaterias
+            ? this.noAplica('Carga de las baterías (SOC)')
+            : kv('Carga de las baterías (SOC)', conUnidad(d['soc_baterias_pct'], '%'), { fem: true }),
           casilla('Gateway en línea', 'gateway_online'),
           casilla('Medidores comunicando', 'medidores_ok'),
           kv('Potencia de generación medida', conUnidad(d['potencia_generacion_kw'], 'kW'), { fem: true }),
@@ -1761,7 +1901,8 @@ class _Armador {
           ParaStyle.nota,
         ),
         SectionB('07', 'Hallazgos y próximos pasos'),
-        CalloutB('Hallazgos', hallazgos.length === 0 ? 'No se encontraron hallazgos durante el mantenimiento.' : hallazgos, {
+        CalloutB('Hallazgos', textoHallazgos, {
+          tono: hallazgos.length === 0 && senales.length > 0 ? Tono.naranja : Tono.gris,
           conSiguiente: hayPendientes,
         }),
         ...(hayPendientes ? [CalloutB('Pendientes por cerrar', conPunto(pendientes), { tono: Tono.naranja })] : []),

@@ -188,6 +188,15 @@ class _Layout {
     return textWidth(e.font, e.size, actaSafeText(e.font, s), { tracking: e.tracking });
   }
 
+  /** `s` tal cual si cabe en `maxW`; si no, cortado y terminado en «…». */
+  private _recortar(e: _Estilo, s: string, maxW: number): string {
+    if (this._tw(e, s) <= maxW) return s;
+    const cps = Array.from(s);
+    let n = cps.length;
+    while (n > 0 && this._tw(e, `${cps.slice(0, n).join('').trimEnd()}…`) > maxW) n--;
+    return `${cps.slice(0, n).join('').trimEnd()}…`;
+  }
+
   /** Dibuja renglones desde la línea base `base`; devuelve la última base. */
   private _lines(e: _Estilo, lines: string[], x: number, base: number, { align = TextAlign.left, color }: { align?: TextAlign; color?: number } = {}): number {
     let b = base;
@@ -1279,8 +1288,11 @@ class _Layout {
       c.setPage(p);
       const interior = p !== 1 && p !== anexoDesde;
       const base = interior ? 810.75 : 811.5;
-      this._t(ePie, doc.pie, _x0, base);
-      this._t(ePie, `Página ${p} de ${total}`, 544.48, base, { align: TextAlign.right });
+      const pagina = `Página ${p} de ${total}`;
+      // El pie se recorta con «…» para no montarse sobre el número de página
+      // (QA 2026-12-11: con un nombre de proyecto largo se solapaban).
+      this._t(ePie, this._recortar(ePie, doc.pie, 544.48 - this._tw(ePie, pagina) - 12 - _x0), _x0, base);
+      this._t(ePie, pagina, 544.48, base, { align: TextAlign.right });
       if (!interior) continue;
       this._t(eEnc, doc.encabezado.toUpperCase(), _x0, 31.5);
       if (this.interna) {

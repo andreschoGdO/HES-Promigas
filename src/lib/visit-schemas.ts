@@ -74,7 +74,7 @@ const firmaFields = (roleKey: string, roleLabel: string, nombreRequired = false)
  * observaciones) — fiel a las 7 columnas del Excel original, salvo
  * "Responsable" y "Fecha de verificación" que NO se repiten por ítem: se
  * usa el técnico y la fecha que ya captura toda acta de Visitas arriba
- * del formulario (decisión explícita, evita pedir el mismo dato 45 veces).
+ * del formulario (decisión explícita, evita pedir el mismo dato 41 veces).
  * id ej. 'A1' → keys item_A1_cumple / item_A1_resultado / item_A1_valor /
  * item_A1_evidencia / item_A1_obs.
  */
@@ -84,6 +84,22 @@ const comisionamientoItem = (id: string, punto: string, criterio: string): Visit
   { key: `item_${id}_valor`, label: `${id} — Valor medido`, type: 'text' },
   { key: `item_${id}_evidencia`, label: `${id} — Evidencia o soporte`, type: 'text' },
   { key: `item_${id}_obs`, label: `${id} — Observaciones`, type: 'textarea' },
+];
+
+/** Fila n de la tabla "I. Pruebas de aislamiento" del comisionamiento: un
+ *  conductor probado — identificación (referencia, calibre, longitud), la
+ *  medición (aislamiento, tensión de prueba, tiempo, fase) y si cumple en
+ *  aislamiento y en continuidad (C / NC del Excel). Keys `aisl_<n>_*`. */
+const pruebaAislamiento = (n: number): VisitField[] => [
+  { key: `aisl_${n}_referencia`, label: `Prueba ${n} — Referencia del conductor / circuito`, type: 'text', placeholder: 'Ej. Acometida AC inversor-tablero' },
+  { key: `aisl_${n}_calibre_mm2`, label: `Prueba ${n} — Calibre del conductor`, type: 'number', inputMode: 'decimal', unit: 'mm²' },
+  { key: `aisl_${n}_longitud_m`, label: `Prueba ${n} — Longitud`, type: 'number', inputMode: 'decimal', unit: 'm' },
+  { key: `aisl_${n}_aislamiento_ohm`, label: `Prueba ${n} — Aislamiento`, type: 'text', unit: 'Ω', placeholder: 'Ej. 500 MΩ', help: 'Escribe el valor con su prefijo (kΩ, MΩ, GΩ).' },
+  { key: `aisl_${n}_voltaje_v`, label: `Prueba ${n} — Tensión de prueba`, type: 'number', inputMode: 'decimal', unit: 'V' },
+  { key: `aisl_${n}_tiempo_min`, label: `Prueba ${n} — Tiempo`, type: 'number', inputMode: 'decimal', unit: 'min' },
+  { key: `aisl_${n}_fase`, label: `Prueba ${n} — Fase`, type: 'select', options: ['L1', 'L2', 'L3', 'N', 'DC+', 'DC-', 'Otra'] },
+  { key: `aisl_${n}_cumple_aislamiento`, label: `Prueba ${n} — Cumplimiento de aislamiento`, type: 'radio', options: ['Cumple', 'No cumple'] },
+  { key: `aisl_${n}_cumple_continuidad`, label: `Prueba ${n} — Cumplimiento de continuidad`, type: 'radio', options: ['Cumple', 'No cumple'] },
 ];
 
 /** Fila de la sección "IV. Evidencias asociadas" del comisionamiento: tipo
@@ -606,12 +622,12 @@ export const VISIT_SCHEMAS: VisitTypeSchema[] = [
   // ───────── FORMATO DE COMISIONAMIENTO ─────────
   // Digitalización de "Chek List_Comisionamiento.csv" — verificación
   // técnica, funcional y de seguridad previa a la puesta en operación.
-  // 45 puntos en 8 secciones (A-H). "Responsable"/"Fecha de verificación"
+  // 41 puntos en 8 secciones (A-H) + I. Pruebas de aislamiento (2026-12-11). "Responsable"/"Fecha de verificación"
   // del Excel NO se repiten por ítem (se usan technicianField/visit_date
   // de arriba, ver comisionamientoItem()). Los totales de la sección III
   // (conformes/no conformes/no aplica/% cumplimiento) se recalculan solos
   // al guardar (ver VisitForm.save() en visitas/page.tsx) a partir de los
-  // 45 campos item_*_cumple — no hay que sumarlos a mano.
+  // 41 campos item_*_cumple — no hay que sumarlos a mano.
   {
     type: 'comisionamiento',
     label: 'Acta de puesta en marcha',
@@ -658,10 +674,9 @@ export const VISIT_SCHEMAS: VisitTypeSchema[] = [
         title: 'B. Baterías y BMS',
         fields: [
           ...comisionamientoItem('B1', 'Verificar configuración y calibración de baterías y BMS según el fabricante.', 'Parámetros del BMS y baterías conformes a las recomendaciones del fabricante.'),
-          ...comisionamientoItem('B2', 'Verificar carga de baterías al 100 % antes de la instalación (cuando aplique).', 'SOC = 100 % previo a la instalación, si el fabricante lo establece.'),
-          ...comisionamientoItem('B3', 'Verificar ausencia de diferencias anormales de tensión entre módulos (transporte/manipulación/almacenamiento).', 'Diferencia de tensión entre módulos dentro de la tolerancia del fabricante.'),
-          ...comisionamientoItem('B4', 'Verificar ausencia de desbalances de tensión o SOC entre baterías de diferentes lotes.', 'Sin desbalances significativos de tensión / SOC entre lotes.'),
-          ...comisionamientoItem('B5', 'Registrar voltaje y SOC de cada módulo o batería (cuando sea técnicamente aplicable).', 'Registro completo de V y SOC por módulo.'),
+          ...comisionamientoItem('B2', 'Verificar carga de baterías al 100 % antes de la instalación (cuando aplique), indicando si hay desbalances o no.', 'SOC = 100 % previo a la instalación, si el fabricante lo establece.'),
+          ...comisionamientoItem('B3', 'Registrar voltaje y SOC de cada módulo o batería (cuando sea técnicamente aplicable).', 'Registro completo de V y SOC por módulo.'),
+          ...comisionamientoItem('B4', 'Inspección física de la conexión del cableado positivo y negativo, sin riesgo de humedad.', 'Cables conectados con la polaridad correcta (serie o paralelo, si aplica) y terminales ajustados, sin peladuras.'),
         ],
       },
       {
@@ -677,11 +692,8 @@ export const VISIT_SCHEMAS: VisitTypeSchema[] = [
         title: 'D. Carga eléctrica de la vivienda',
         fields: [
           ...comisionamientoItem('D1', 'Verificar que el tablero de protecciones sea adecuado para la carga instalada y cumpla límites del OR.', 'Tablero conforme a la carga y a límites del Operador de Red / NTC 2050 / RETIE.'),
-          ...comisionamientoItem('D2', 'Realizar la medición de la carga máxima de la vivienda (total y por fase).', 'Mediciones registradas de carga máxima total y por fase.'),
-          ...comisionamientoItem('D3', 'Utilizar pinza voltiamperimétrica para las mediciones.', 'Mediciones realizadas con pinza voltiamperimétrica.'),
-          ...comisionamientoItem('D4', 'Considerar cargas de uso eventual / alta demanda durante la prueba (aspiradora, plancha, horno, VE, etc.).', 'Prueba ejecutada incluyendo las cargas de alta demanda disponibles.'),
-          ...comisionamientoItem('D5', 'Verificar compatibilidad de la demanda máxima con potencia del inversor, capacidad de batería, tablero y conductores.', 'Demanda máxima ≤ capacidad del inversor, batería, tablero y conductores instalados.'),
-          ...comisionamientoItem('D6', 'Registrar los valores máximos de corriente y potencia por fase.', 'Registro de I y P máximas por fase (L1, L2, L3).'),
+          ...comisionamientoItem('D2', 'Realizar la medición de la carga máxima de la vivienda (total y por fase): potencia y corriente.', 'Mediciones registradas de carga máxima total y por fase.'),
+          ...comisionamientoItem('D3', 'Considerar cargas de uso eventual / alta demanda durante la prueba (aspiradora, plancha, horno, VE, etc.).', 'Prueba ejecutada incluyendo las cargas de alta demanda disponibles.'),
         ],
       },
       {
@@ -690,8 +702,7 @@ export const VISIT_SCHEMAS: VisitTypeSchema[] = [
           ...comisionamientoItem('E1', 'Verificar la existencia del cargador de vehículo eléctrico.', 'Se confirma la presencia/ausencia de cargador de VE.'),
           ...comisionamientoItem('E2', 'Identificar la potencia nominal del cargador.', 'Potencia nominal del cargador documentada (kW).'),
           ...comisionamientoItem('E3', 'Verificar que el calibre y la capacidad de la conexión sean adecuados para la corriente requerida.', 'Calibre y protección del circuito adecuados a la corriente del cargador.'),
-          ...comisionamientoItem('E4', 'Verificar el calibre mínimo requerido para la conexión del VE.', 'Calibre ≥ XX (por definir según ingeniería y normativa aplicable).'),
-          ...comisionamientoItem('E5', 'Verificar que la conexión del VE no genere sobrecarga en el sistema residencial.', 'Con el VE en carga, la demanda total no supera la capacidad del sistema.'),
+          ...comisionamientoItem('E4', 'Verificar que la conexión del VE no genere sobrecarga en el sistema residencial.', 'Con el VE en carga, la demanda total no supera la capacidad del sistema.'),
         ],
       },
       {
@@ -727,6 +738,17 @@ export const VISIT_SCHEMAS: VisitTypeSchema[] = [
           ...comisionamientoItem('H6', 'Verificar la versión de firmware del inversor.', 'Firmware actualizado a la versión recomendada por el fabricante.'),
           ...comisionamientoItem('H7', 'Verificar la generación FV y la producción frente a las condiciones de irradiancia.', 'Producción FV coherente con la irradiancia y la potencia esperada.'),
           ...comisionamientoItem('H8', 'Verificar el torque de conexiones y la entrega de documentación/capacitación al usuario.', 'Torques según fabricante; usuario capacitado y documentación entregada.'),
+          ...comisionamientoItem('H9', 'Verificar el estado de los paneles.', 'Sin fracturas, sin golpes y sin objetos adheridos que produzcan puntos calientes.'),
+        ],
+      },
+      {
+        // Tabla "I. Pruebas de aislamiento" del Excel: hasta 3 conductores probados
+        // (megger). No suma a los puntos A-H: tiene su propio cumplimiento.
+        title: 'I. Pruebas de aislamiento',
+        fields: [
+          ...pruebaAislamiento(1),
+          ...pruebaAislamiento(2),
+          ...pruebaAislamiento(3),
         ],
       },
       {
@@ -737,7 +759,7 @@ export const VISIT_SCHEMAS: VisitTypeSchema[] = [
           { key: 'resumen_no_conformes', label: 'Puntos no conformes (No cumple)', type: 'text', help: 'Se calcula automáticamente al guardar.' },
           { key: 'resumen_no_aplica', label: 'Puntos no aplicables (No aplica)', type: 'text', help: 'Se calcula automáticamente al guardar.' },
           { key: 'resumen_pct_cumplimiento', label: 'Porcentaje de cumplimiento', type: 'text', help: 'Se calcula automáticamente al guardar.' },
-          { key: 'estado_final_comisionamiento', label: 'Estado final del comisionamiento', type: 'radio', options: ['Aprobado', 'No aprobado', 'Aprobado con observaciones'], required: true },
+          { key: 'estado_final_comisionamiento', label: 'Estado final del comisionamiento', type: 'radio', options: ['Aprobado', 'Aprobado con pendientes', 'No aprobado'], required: true },
           { key: 'observaciones_criticas', label: 'Observaciones críticas', type: 'textarea' },
           { key: 'acciones_correctivas_pendientes', label: 'Acciones correctivas pendientes', type: 'textarea' },
           { key: 'responsable_cierre', label: 'Responsable de cierre', type: 'text' },

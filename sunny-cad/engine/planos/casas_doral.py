@@ -197,31 +197,31 @@ DESC_CASAS: dict[str, dict[str, Any]] = {
             "Baja al tablero de distribución (P.C.)",
         ],
     },
-    # C32: muro oeste del patio (la pared de la derecha vista desde el patio, ≈ 2,1 m; usuario);
-    # inversor sobre las baterías (DEYE, 2 torres) a la izquierda, ventana angosta del 1° piso sobre
-    # las baterías y tablero FV a la derecha. DC baja a la derecha del inversor y
+    # C32: muro norte de la parte oeste (la pared de la derecha girando la esquina del patio, al
+    # jardín, ≈ 3,15 m; usuario); inversor sobre las baterías (DEYE, 2 torres) a la izquierda,
+    # ventana del 1° piso al centro y tablero FV a la derecha. DC baja a la derecha del inversor y
     # entra por debajo; enlace bajo la ventana; AC del tablero sube al pasamuro. Cubierta (usuario):
     # 12 módulos en 3 filas cada 2,3 m, la 2ª sobre la claraboya; parte noroeste libre (sin aires,
     # caja ni extractor que reubicar).
     "C32": {
-        "muro": "lateral",  # usuario: la pared de la derecha del patio (≈ 2,1 m)
-        "ventana": (5750.0, 6250.0, 1100.0, 2200.0),
+        "muro": "norte_oeste",  # usuario: la pared de la derecha girando la esquina del patio
+        "ventana": (5150.0, 6050.0, 1100.0, 2200.0),
         "columna": None,
         "render": "h27",
         "paso": 2300.0,
         "cubierta_libre": True,
         "eq": {
-            "tablero": (5200, 5600, Y_R, Y_R + 200, 1100, 1900),
-            "inversor": (6450, 6850, Y_R, Y_R + 240, 1450, 2050),
+            "tablero": (4600, 5000, Y_R, Y_R + 200, 1100, 1900),
+            "inversor": (6250, 6650, Y_R, Y_R + 240, 1450, 2050),
             "baterias": (5760, 6900, Y_R, Y_R + 220, 0, 880),
         },
-        "x_dc": 6400.0,
-        "x_dc_in": 6530.0,
-        "x_enl": 6620.0,
-        "x_bat": 6750.0,
+        "x_dc": 6200.0,
+        "x_dc_in": 6300.0,
+        "x_enl": 6560.0,
+        "x_bat": 6430.0,
         "z_enl": 1000.0,
         "x_sube": None,
-        "x_pase": 5550.0,
+        "x_pase": 4950.0,
         "z_ac_bajo": None,
         "canaleta": [(6300.0, 2450.0), (500.0, 2450.0), (500.0, 1950.0)],
         "desc_canaleta": [
@@ -268,8 +268,8 @@ def donde_dc() -> str:
 
 
 def tipo_muro() -> str:
-    """Muro de los equipos: 'norte' (cara norte del patio), 'este' (muro este de la casa, I11) o
-    'lateral' (muro oeste del patio, cara este de la parte oeste, C32)."""
+    """Muro de los equipos: 'norte' (cara norte del patio), 'este' (muro este de la casa, I11),
+    'lateral' (muro oeste del patio) o 'norte_oeste' (cara norte de la parte oeste, C32)."""
     return DESC["muro"] if cubierto() and not techo() else "norte"
 
 
@@ -291,13 +291,27 @@ def muro(p: tuple[float, float, float]) -> tuple[float, float, float]:
         return (X_T + (y - Y_R), Y0_E + (X_T - x), z)
     if t == "lateral":
         return (X_L + (y - Y_R), Y_R + (X_T - x), z)
+    if t == "norte_oeste":  # misma orientación, corrida a la esquina noreste de la parte oeste
+        return (x - (X_T - X_L), y + (Y_L - Y_R), z)
     return (x, y, z)
+
+
+def zona_planta(g) -> Any:
+    """Lote más la franja de la fachada sur y, si aplica, el exterior donde van los equipos."""
+    z = g["lote"].union(box(0, -900, X_T, 0))
+    if muro_este():
+        z = z.union(box(X_T, 0, X_T + 600, Y_R))
+    elif tipo_muro() == "norte_oeste":
+        z = z.union(box(0, Y_L, X_L, Y_L + 600))
+    return z
 
 
 def en_eje_muro(q: tuple[float, float, float]) -> bool:
     """¿El punto está en el eje de las tuberías sobre el muro de los equipos?"""
     e = muro((X_T, Y_FACH, 0.0))
-    return abs(q[1] - e[1]) < 1 if tipo_muro() == "norte" else abs(q[0] - e[0]) < 1
+    if tipo_muro() in ("norte", "norte_oeste"):
+        return abs(q[1] - e[1]) < 1
+    return abs(q[0] - e[0]) < 1
 
 
 def alz(x: float, y: float, z: float = 0.0) -> tuple[float, float, float]:
@@ -545,7 +559,26 @@ def _rutas_descubierto(g, mods):
     inv, tab = EQ_DESC["inversor"], EQ_DESC["tablero"]  # marco del alzado
     xt = (tab[0] + tab[1]) / 2
     z_sal = _z_modulo(Z_LOSA) + DESNIVEL
-    if muro_lateral():  # por la corona del pretil este de la parte oeste hasta la bajante
+    if tipo_muro() == "norte_oeste":  # junto al pretil norte de la parte oeste hasta la bajante
+        oeste = [o for o in mods if o.bounds[2] <= X_L] or mods
+        x_b = muro((X_DC_D, Y_FACH, 0))[0]
+        m = max(oeste, key=lambda o: (o.bounds[3], -abs((o.bounds[0] + o.bounds[2]) / 2 - x_b)))
+        xm = (m.bounds[0] + m.bounds[2]) / 2
+        y_sal = m.bounds[3] + 150
+        if y_sal > Y_L - 400:
+            pts = [(xm, y_sal, z_sal), (xm, y_sal, ZP), (x_b, y_sal, ZP)]
+            desc = [
+                "Baja de la caja de paso a la altura del pretil",
+                "Junto al pretil norte hasta la bajante",
+                "Cruza el pretil hacia el jardín",
+            ]
+        else:
+            pts = [(xm, y_sal, z_sal), (xm, y_sal, ZR), (xm, Y_L - 250, ZR),
+                   (x_b, Y_L - 250, ZR), (x_b, Y_L - 250, ZP)]  # fmt: skip
+            desc = ["Salida del arreglo (caja de paso) a la losa",
+                    "Sobre la losa hasta el pretil norte", "Junto al pretil hasta la bajante",
+                    "Sube para cruzar el pretil", "Cruza el pretil hacia el jardín"]  # fmt: skip
+    elif muro_lateral():  # por la corona del pretil este de la parte oeste hasta la bajante
         oeste = [o for o in mods if o.bounds[2] <= X_L] or mods
         m = max(oeste, key=lambda o: (o.bounds[3], o.bounds[2]))
         xm = (m.bounds[0] + m.bounds[2]) / 2
@@ -954,6 +987,8 @@ def isometrico(lam, area, g, mods, dc, ac, existente) -> None:
             (P(*existente[0]), 'Tubería existente 1¼" (reserva) baja al tablero', -1),
         ]
     )
+    if tipo_muro() == "norte_oeste":  # equipos a la derecha del dibujo: rótulos a la izquierda
+        rot = [(p_, t_, -1 if i_ else s_) for i_, (p_, t_, s_) in enumerate(rot)]
     for lado, xcol in ((-1, x0 + 46), (1, x0 + w - 56)):
         items = sorted(((p, t) for p, t, s in rot if s == lado), key=lambda it: -it[0][1])
         y_prev = None
@@ -1154,6 +1189,8 @@ def detalle_equipos_descubierto(lam, x, y, d, L) -> None:
     e = EQ_DESC  # marco del alzado
     z_top = Z_PISO + 700  # se corta sobre la ventana del 2° piso
     largo = (Y_L - Y_R) if muro_lateral() else (X_T - X_L)  # largo del muro dibujado
+    if tipo_muro() == "norte_oeste":
+        largo = X_L
     W, H = largo * k, z_top * k
 
     def px(xm, zm):
@@ -1165,8 +1202,10 @@ def detalle_equipos_descubierto(lam, x, y, d, L) -> None:
     lam.rect(x - 3, y - 1.2, W + 6, 1.2, "CUBIERTA", relleno="#bdbdbd")
     lam.texto((x + W / 2, y + H + 2), "MURO ESTE DE LA CASA (1° PISO)" if muro_este() else
               "MURO OESTE DEL PATIO (1° PISO)" if muro_lateral() else
+              "MURO NORTE · PARTE OESTE (1° PISO)" if tipo_muro() == "norte_oeste" else
               "MURO DEL PATIO (1° PISO) · CARA NORTE", 1.3, "NOTA", "centro")  # fmt: skip
-    lam.texto((x + 1, y - 3.2), "Piso exterior (1° piso)" if muro_este() else
+    exterior = tipo_muro() in ("este", "norte_oeste")
+    lam.texto((x + 1, y - 3.2), "Piso exterior (1° piso)" if exterior else
               "Piso del patio (descubierto)", 1.1, "NOTA")  # fmt: skip
     lam.texto((x + W - 1, y + Z_PISO * k + 1), "2° piso", 1.0, "NOTA", "der")
     if VENTANA:
@@ -1546,8 +1585,14 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
             "las baterías, ventana de la cocina y tablero FV, según la foto del usuario."
             if muro_este()
             else f"Casa {d['casa']}: equipos en el muro "
-            + ("oeste " if muro_lateral() else "")
-            + "del patio descubierto (1° piso): inversor "
+            + (
+                "oeste del patio"
+                if muro_lateral()
+                else "norte de la parte oeste, girando la esquina del patio,"
+                if tipo_muro() == "norte_oeste"
+                else "del patio"
+            )
+            + " (1° piso): inversor "
             "sobre las baterías y tablero FV "
             + ("a los lados de la columna" if DESC["columna"] else "a los lados de la ventana")
             + ", según la foto del usuario.",
@@ -1586,7 +1631,7 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
         lam.texto((22, 183.5), f"Conjunto: {conj['lat']:.5f}, {conj['lon']:.5f} · Cartagena", 1.4,
                   "NOTA")  # fmt: skip
         _resumen(lam, 14, 178, d, mods, ancho=104, orientacion="Sur (180°), 10°")
-    m = Marco(g["lote"].union(box(0, -900, X_T + (0 if techo() else 600), 0)), (120, 104, 132, 150),
+    m = Marco(zona_planta(g), (120, 104, 132, 150),
               n_opciones=(75, 100, 125))  # fmt: skip
     _planta(lam, m, g, mods)
     _norte(lam, 246, 248)
@@ -1612,7 +1657,7 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
     lam = nueva(2, "RUT", "Rutas de cableado DC y AC")
     lam.texto((14, 258), f"RUTAS DE CABLEADO DC Y AC · {titulo}", 3.0, "TEXTO", negrita=True)
     m = Marco(
-        g["lote"].union(box(0, -900, X_T + (0 if techo() else 600), 0)),
+        zona_planta(g),
         (14, 66, 256, 182),
         n_opciones=(50, 75, 100),
     )
@@ -1685,6 +1730,8 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
             detalle_equipos_descubierto(lam, 270, 168, d, L)
             _titulo_vista(lam, 222, 248, 2, "Equipos en el muro este (1° piso)" if muro_este()
                           else "Equipos en el muro oeste del patio" if muro_lateral()
+                          else "Equipos en el muro norte (parte oeste)"
+                          if tipo_muro() == "norte_oeste"
                           else "Equipos en el muro del patio (1° piso)", "ESC 1:55")  # fmt: skip
         detalle_pase(lam, 250, 74, L)
         _titulo_vista(

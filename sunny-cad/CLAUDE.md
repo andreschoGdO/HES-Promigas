@@ -103,8 +103,8 @@ Tomadas de un layout de referencia (Revit, Cali, HP3-15KL2 + BHF 3 módulos) y f
 - Bifásicos Huawei: hoja 2 con el plano de comunicaciones (SmartGuard ↔ inversor ↔ torre 1 ↔ torre 2,
   según la guía SSFV_..._COMUNICACIÓN); solo cambia con una o dos torres. Autotransformador con toma
   central (N) hacia el tablero existente; sin línea separada de bypass del neutro.
-- Trifásicos: alimentador hasta el punto final del tablero de conexión en 6 AWG Cu. Excepción: Doral con
-  inversor de 10 kW, todos los alimentadores AC en 8 AWG Cu (solo Doral). La casa "11" del Excel es la I11.
+- Trifásicos: alimentador hasta el punto final del tablero de conexión en 6 AWG Cu, en todas las casas
+  (usuario 2026-12-12: ya no se usa 8 AWG, tampoco en Doral 10 kW). La casa "11" del Excel es la I11.
 
 - Revisión de forma antes de entregar: `python -m engine.planos.revision_forma` regenera los planos y
   unifilares de las casas y reporta textos sobrepuestos, textos que no caben en su recuadro y objetos
@@ -122,9 +122,10 @@ Tomadas de un layout de referencia (Revit, Cali, HP3-15KL2 + BHF 3 módulos) y f
   fachada y pasa el techo del patio por la esquina este; AC por el muro bajo el techo hasta un
   pasamuro sobre el inversor y canaleta con división hasta el P.C. (cocina, baja junto al primer
   mueble, a nivel de piso por el comedor y sube por el costado derecho del segundo mueble); hoja 5 con la vista interior.
-- Doral I11 (modo `CASAS_DESCUBIERTO` de `casas_doral.py`, foto del usuario): como la H28 pero con
-  el patio del 1° piso descubierto. Muro norte del patio, visto desde el patio: inversor sobre las
-  baterías a la izquierda (este), ventana de la cocina al centro y tablero FV a la derecha (oeste). DC
+- Doral I11 (modo `CASAS_DESCUBIERTO` de `casas_doral.py`, foto del usuario): equipos en el 1° piso
+  en el muro ESTE de la casa (la pared que dobla a la izquierda vista desde el patio; `muro()` lleva el
+  alzado a la planta). Visto desde afuera: inversor sobre las baterías a la izquierda (sur), ventana
+  de la cocina al centro y tablero FV a la derecha (norte). DC por la losa junto al pretil este,
   baja por la fachada a la izquierda del inversor y entra por debajo; AC del tablero por debajo de la
   ventana, sube entre la ventana y los equipos y pasa sobre el inversor al pasamuro (2,45 m); enlace
   inversor ↔ tablero bajo la ventana. Dentro, canaleta bajo el techo por el muro de la cocina y del

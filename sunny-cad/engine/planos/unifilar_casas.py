@@ -167,8 +167,9 @@ def _codigo_proyecto(nombre: str) -> str:
     return "".join(palabras)[:14]
 
 
-# Casas con alimentadores AC en 8 AWG Cu en lugar de 6 AWG (usuario): Doral con inversor de 10 kW
-CALIBRE_8AWG = {("DORAL", "livoltek10kw")}
+# Casas con alimentadores AC en 8 AWG Cu en lugar de 6 AWG. Vacío: el usuario (2026-12-12) dejó
+# todos los alimentadores en 6 AWG, también Doral con inversor de 10 kW.
+CALIBRE_8AWG: set[tuple[str, str]] = set()
 # Nombres de casa corregidos por el usuario (proyecto, casa en el Excel) → nombre real
 ALIAS_CASA = {("DORAL", "11"): "I11", ("PRIMAVERA", "d381"): "381"}
 

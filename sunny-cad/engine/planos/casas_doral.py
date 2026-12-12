@@ -11,7 +11,7 @@ Casa I10 (insumos del usuario):
 - DC baja de la losa al patio. La AC sube del patio a la losa, va junto a los pretiles (ruta
   amarilla) hasta la tubería existente de 1¼" (reserva, vacía; círculo rojo) y por ella baja al
   tablero de distribución. Por ese tubo van la acometida hacia los equipos y el retorno de cargas
-  críticas: 2 × (3F + N + T) en 8 AWG Cu (usuario).
+  críticas: 2 × (3F + N + T) en 6 AWG Cu (usuario: todos los alimentadores AC en 6 AWG).
 - Filas lastradas seguidas (paso 2,5 m, usuario). Para los 8 módulos se reubican dos
   condensadoras, la caja blanca y un extractor (usuario).
 """
@@ -110,7 +110,7 @@ EQ = {
 # piso. Equipos en el muro del patio (cara norte); vistos desde el patio: inversor y baterías a la
 # izquierda (este), puerta corrediza al centro y tablero FV a la derecha (oeste) (foto del usuario).
 CASAS_CUBIERTO = {"H28", "I11"}  # equipos en el patio del 1° piso (I11: descubierto)
-MODO: dict[str, Any] = {"cubierto": False, "cal": "8"}
+MODO: dict[str, Any] = {"cubierto": False, "cal": "6"}
 Z_TECHO_P = Z_PISO  # techo liviano del patio cubierto (supuesto, ≈ 2,8 m)
 Z_AC_P = 2430.0  # AC bajo el techo del patio y pasamuro a la cocina
 Z_DC_P = 1000.0  # DC horizontal bajo el inversor (entradas DC por abajo), sobre las baterías
@@ -157,6 +157,30 @@ X_SUBE_D = 5800.0  # la AC sube entre la ventana y los equipos
 X_PASE_D = 6520.0  # pasamuro sobre la esquina este del inversor (recuadro del usuario)
 X_DC_D = 6700.0  # bajante DC a la izquierda (este) del inversor y del pasamuro
 X_BAT_D = 6400.0  # coraza baterías → inversor (entre el enlace AC y la entrada DC)
+# Usuario (2026-12-12): los equipos van en el muro ESTE de la casa (la pared que dobla a la
+# izquierda vista desde el patio), no en el muro norte. Las medidas de arriba están en el marco del
+# alzado (x a lo largo del muro, el este/izquierda en X_T; y = Y_R en la cara del muro) y muro()
+# las lleva al muro este: x' = X_T + (y - Y_R), y' = Y0_E + (X_T - x). La izquierda del alzado
+# (vista desde afuera, mirando al oeste) es el sur.
+Y0_E = 1400.0
+
+
+def muro(p: tuple[float, float, float]) -> tuple[float, float, float]:
+    """Punto del marco del alzado (I11) → planta de la vivienda (muro este)."""
+    x, y, z = p
+    return (X_T + (y - Y_R), Y0_E + (X_T - x), z)
+
+
+def alz(x: float, y: float, z: float = 0.0) -> tuple[float, float, float]:
+    """Punto del marco del alzado en planta: igual en la H28; en el muro este en la I11."""
+    return (x, y, z) if techo() else muro((x, y, z))
+
+
+def muro_caja(b: tuple) -> tuple:
+    x0, x1, y0, y1, z0, z1 = b
+    return (X_T + (y0 - Y_R), X_T + (y1 - Y_R), Y0_E + (X_T - x1), Y0_E + (X_T - x0), z0, z1)
+
+
 Z_PASE_D = 2450.0  # pasamuro a la cocina, bajo el techo (supuesto)
 CANALETA_D = [(330.0, 2450.0), (4650.0, 2450.0), (4650.0, 1800.0)]  # u desde el muro norte
 DESC_CANALETA_D = [
@@ -178,7 +202,7 @@ def techo() -> bool:
 def eq() -> dict[str, tuple]:
     if not cubierto():
         return EQ
-    return EQ_CUB if techo() else EQ_DESC
+    return EQ_CUB if techo() else {k: muro_caja(v) for k, v in EQ_DESC.items()}
 
 
 def x_dc() -> float:
@@ -330,6 +354,8 @@ def _rutas_cubierto(g, mods):
     """Patio cubierto: DC por la losa hasta la esquina este, baja por la fachada, pasa el techo del
     patio y llega por debajo al inversor; AC del tablero FV por el muro bajo el techo hasta el
     pasamuro a la cocina (el inversor se une a ese tramo) y canaleta interior hasta el P.C."""
+    if not techo():
+        return _rutas_descubierto(g, mods)
     m = max(mods, key=lambda o: (o.bounds[3], o.bounds[2]))
     xm = (m.bounds[0] + m.bounds[2]) / 2
     e = eq()
@@ -347,46 +373,25 @@ def _rutas_cubierto(g, mods):
         desc = ["Salida del arreglo (caja de paso) a la losa",
                 "Sobre la losa hasta el pretil norte",
                 "Junto al pretil hasta la esquina este", "Sube para cruzar el pretil"]  # fmt: skip
-    if techo():
-        pts += [(X_DC_P, Y_FACH, ZP), (X_DC_P, Y_FACH, Z_DC_P), (xi, Y_FACH, Z_DC_P),
-                (xi, Y_FACH, inv[4])]  # fmt: skip
-        desc += ["Cruza el pretil hacia el patio",
-                 "Baja por la fachada y pasa el techo del patio (esquina este)",
-                 "Bajo el inversor, sobre las baterías",
-                 "Sube a la entrada DC del inversor"]  # fmt: skip
-        dc, desc_dc = _con_desc(pts, desc)
-        ac, desc_ac = _con_desc(
-            [(xt, Y_FACH, tab[5]), (xt, Y_FACH, Z_AC_P), (X_PASE, Y_FACH, Z_AC_P),
-             (X_PASE, Y_R - 250, Z_AC_P)],
-            ["Sube del tablero FV por el muro del patio",
-             "Por el muro, bajo el techo del patio, hasta el pasamuro",
-             "Pasamuro a la cocina (sigue en canaleta)"],
-        )  # fmt: skip
-        enlace = [(xi, Y_FACH, inv[5]), (xi, Y_FACH, Z_AC_P)]  # inversor ↔ tablero (mismo tramo)
-    else:  # patio descubierto (I11)
-        pts += [(X_DC_D, Y_FACH, ZP), (X_DC_D, Y_FACH, Z_DC_D), (xi + 100, Y_FACH, Z_DC_D),
-                (xi + 100, Y_FACH, inv[4])]  # fmt: skip
-        desc += ["Cruza el pretil hacia el patio",
-                 "Baja por la fachada, a la izquierda del inversor",
-                 "Bajo el inversor",
-                 "Sube a la entrada DC del inversor"]  # fmt: skip
-        dc, desc_dc = _con_desc(pts, desc)
-        ac, desc_ac = _con_desc(
-            [(xt - 100, Y_FACH, tab[4]), (xt - 100, Y_FACH, Z_AC_BAJO),
-             (X_SUBE_D, Y_FACH, Z_AC_BAJO), (X_SUBE_D, Y_FACH, Z_PASE_D),
-             (X_PASE_D, Y_FACH, Z_PASE_D), (X_PASE_D, Y_R - 250, Z_PASE_D)],
-            ["Baja del tablero FV por el muro del patio",
-             "Por debajo de la ventana",
-             "Sube entre la ventana y los equipos",
-             "Sobre el inversor hasta el pasamuro",
-             "Pasamuro a la cocina (sigue en canaleta)"],
-        )  # fmt: skip
-        enlace = [
-            (xi - 100, Y_FACH, inv[4]),
-            (xi - 100, Y_FACH, Z_ENLACE),
-            (xt + 100, Y_FACH, Z_ENLACE),
-            (xt + 100, Y_FACH, tab[4]),
-        ]  # inversor ↔ tablero
+    pts += [(X_DC_P, Y_FACH, ZP), (X_DC_P, Y_FACH, Z_DC_P), (xi, Y_FACH, Z_DC_P),
+            (xi, Y_FACH, inv[4])]  # fmt: skip
+    desc += ["Cruza el pretil hacia el patio",
+             "Baja por la fachada y pasa el techo del patio (esquina este)",
+             "Bajo el inversor, sobre las baterías",
+             "Sube a la entrada DC del inversor"]  # fmt: skip
+    dc, desc_dc = _con_desc(pts, desc)
+    ac, desc_ac = _con_desc(
+        [(xt, Y_FACH, tab[5]), (xt, Y_FACH, Z_AC_P), (X_PASE, Y_FACH, Z_AC_P),
+         (X_PASE, Y_R - 250, Z_AC_P)],
+        ["Sube del tablero FV por el muro del patio",
+         "Por el muro, bajo el techo del patio, hasta el pasamuro",
+         "Pasamuro a la cocina (sigue en canaleta)"],
+    )  # fmt: skip
+    enlace = [(xi, Y_FACH, inv[5]), (xi, Y_FACH, Z_AC_P)]  # inversor ↔ tablero (mismo tramo)
+    return dc, ac, enlace, _longitudes_patio(dc, ac, enlace, mods, desc_dc, desc_ac)
+
+
+def _longitudes_patio(dc, ac, enlace, mods, desc_dc, desc_ac) -> dict[str, Any]:
     nuevo = sum(_largos(ac)) + sum(_largos(enlace))
     l_int = largo_canaleta()
     cal = MODO["cal"]
@@ -396,13 +401,58 @@ def _rutas_cubierto(g, mods):
         "ac_total": nuevo + l_int, "dc_vertical": (ZP - (Z_DC_P if techo() else Z_DC_D)) / 1000,
         "cal_ac": cal, "tubo_ac": tubo_ac,
         "curvas_ac": len(ac) - 2 + (1 if techo() else len(enlace) - 2),
-        "ubic_bat": "En el patio cubierto (1° piso)" if techo() else "En el patio (1° piso)",
+        "ubic_bat": "En el patio cubierto (1° piso)" if techo() else "Junto al muro este (1° piso)",
         "estructura": cantidades_estructura(mods),
         "obs_ac": f"Patio {nuevo:.1f} m; canaleta interior {l_int:.1f} m",
         "canaleta_m": l_int, "canaleta_acc": len(canaleta()) + 1,
         "desc_dc": desc_dc, "desc_ac": desc_ac,
     }  # fmt: skip
-    return dc, ac, enlace, L
+    return L
+
+
+def _rutas_descubierto(g, mods):
+    """I11 (patio descubierto, equipos en el muro este): DC por la losa junto al pretil este y baja
+    por la fachada a la izquierda del inversor; AC del tablero por debajo de la ventana, sube entre
+    la ventana y los equipos y pasa sobre el inversor al pasamuro; enlace inversor ↔ tablero."""
+    m = max(mods, key=lambda o: (o.bounds[2], o.bounds[3]))
+    xm = (m.bounds[0] + m.bounds[2]) / 2
+    inv, tab = EQ_DESC["inversor"], EQ_DESC["tablero"]  # marco del alzado
+    xi, xt = (inv[0] + inv[1]) / 2, (tab[0] + tab[1]) / 2
+    y_sal = m.bounds[3] + 150
+    z_sal = _z_modulo(Z_LOSA) + DESNIVEL
+    x_c = X_T - 250  # junto al pretil este
+    y_b = muro((X_DC_D, Y_FACH, 0))[1]
+    pts = [(xm, y_sal, z_sal), (xm, y_sal, ZR), (x_c, y_sal, ZR), (x_c, y_b, ZR), (x_c, y_b, ZP)]
+    desc = ["Salida del arreglo (caja de paso) a la losa",
+            "Sobre la losa hasta el pretil este",
+            "Junto al pretil este hasta la bajante", "Sube para cruzar el pretil"]  # fmt: skip
+    pts += [muro(q) for q in ((X_DC_D, Y_FACH, ZP), (X_DC_D, Y_FACH, Z_DC_D),
+                              (xi + 100, Y_FACH, Z_DC_D), (xi + 100, Y_FACH, inv[4]))]  # fmt: skip
+    desc += ["Cruza el pretil hacia el muro este",
+             "Baja por la fachada, a la izquierda del inversor",
+             "Bajo el inversor",
+             "Sube a la entrada DC del inversor"]  # fmt: skip
+    dc, desc_dc = _con_desc(pts, desc)
+    ac, desc_ac = _con_desc(
+        [muro(q) for q in ((xt - 100, Y_FACH, tab[4]), (xt - 100, Y_FACH, Z_AC_BAJO),
+                           (X_SUBE_D, Y_FACH, Z_AC_BAJO), (X_SUBE_D, Y_FACH, Z_PASE_D),
+                           (X_PASE_D, Y_FACH, Z_PASE_D), (X_PASE_D, Y_R - 250, Z_PASE_D))],
+        ["Baja del tablero FV por el muro este",
+         "Por debajo de la ventana",
+         "Sube entre la ventana y los equipos",
+         "Sobre el inversor hasta el pasamuro",
+         "Pasamuro a la cocina (sigue en canaleta)"],
+    )  # fmt: skip
+    enlace = [
+        muro(q)
+        for q in (
+            (xi - 100, Y_FACH, inv[4]),
+            (xi - 100, Y_FACH, Z_ENLACE),
+            (xt + 100, Y_FACH, Z_ENLACE),
+            (xt + 100, Y_FACH, tab[4]),
+        )
+    ]
+    return dc, ac, enlace, _longitudes_patio(dc, ac, enlace, mods, desc_dc, desc_ac)
 
 
 def rutas(g, mods):
@@ -441,7 +491,8 @@ def rutas(g, mods):
     L = {
         "dc_total": sum(_largos(dc)), "ac_nuevo": nuevo, "ac_existente": exist,
         "ac_total": nuevo + exist, "dc_vertical": (ZP - Z_PISO - 1950) / 1000,
-        "cal_ac": "8", "tubo_ac": '1¼"', "curvas_ac": len(ac) - 1,  # + entrada al tubo existente
+        "cal_ac": MODO["cal"], "tubo_ac": '1¼"',
+        "curvas_ac": len(ac) - 1,  # + entrada al tubo existente
         "ubic_bat": "En el patio del 2° piso",
         "estructura": cantidades_estructura(mods),
         "obs_ac": f"Nueva {nuevo:.1f} m (patio y losa); existente 1¼\" {exist:.1f} m",
@@ -472,8 +523,8 @@ def _planta(lam, m: Marco, g, mods, rotulos=True) -> None:
     _modulos(lam, m, mods)
     if cubierto():
         hueco = PUERTA if techo() else VENTANA
-        lam.linea(m((hueco[0], Y_R)), m((hueco[1], Y_R)), "AC")  # puerta corrediza / ventana
-        q = m((X_PASE if techo() else X_PASE_D, Y_R))
+        lam.linea(m(alz(hueco[0], Y_R)[:2]), m(alz(hueco[1], Y_R)[:2]), "AC")  # puerta / ventana
+        q = m(alz(X_PASE if techo() else X_PASE_D, Y_R)[:2])
         lam.rect(q[0] - 0.9, q[1] - 0.9, 1.8, 1.8, "ROJO", relleno="#ffffff")
     else:
         lam.circulo(m(TUBO_EXISTENTE), 1.3, "ROJO", relleno="#c00000")
@@ -485,8 +536,11 @@ def _planta(lam, m: Marco, g, mods, rotulos=True) -> None:
                   "NOTA", "centro")  # fmt: skip
         lam.texto(m((X_T / 2, -700)), "FACHADA PRINCIPAL (VÍA) · SUR", 1.6, "NOTA", "centro")
         hueco = PUERTA if techo() else VENTANA
-        lam.texto(m(((hueco[0] + hueco[1]) / 2, Y_R + 350)), "puerta" if techo() else "ventana",
-                  0.9, "NOTA", "centro")  # fmt: skip
+        lam.texto(m(alz((hueco[0] + hueco[1]) / 2, Y_R + 350)[:2]), "puerta" if techo() else
+                  "ventana", 0.9, "NOTA", "centro", rotacion=0 if techo() else 90)  # fmt: skip
+        if not techo():
+            q = m((X_T + 200, Y0_E - 450))  # al sur de los equipos, junto al muro este
+            lam.texto(q, "EQUIPOS EN EL MURO ESTE", 1.1, "NOTA", "centro")
         for de in g["reubicar_de"]:
             t_, h_ = ajustar("REUBICAR", (de.bounds[2] - de.bounds[0]) * m.k - 0.6, 0.9, 0.5, True)
             lam.texto(m(de.centroid), t_, h_, "ROJO", "centro", negrita=True)
@@ -612,10 +666,11 @@ def _escena(lam, P, prof, g, mods, dc, ac, existente, f=1.0) -> None:
                       "NOTA", cerrada=True,
                       relleno="#d9d3c7" if techo() else "#dfe8d6")  # fmt: skip
         x0p, x1p, z0p, z1p = PUERTA if techo() else VENTANA
-        lam.polilinea([P(x0p, Y_R + 2, z0p), P(x1p, Y_R + 2, z0p), P(x1p, Y_R + 2, z1p),
-                       P(x0p, Y_R + 2, z1p)], "NOTA", cerrada=True, relleno="#cfe0ea")  # fmt: skip
+        lam.polilinea([P(*alz(x0p, Y_R + 2, z0p)), P(*alz(x1p, Y_R + 2, z0p)),
+                       P(*alz(x1p, Y_R + 2, z1p)), P(*alz(x0p, Y_R + 2, z1p))], "NOTA",
+                      cerrada=True, relleno="#cfe0ea")  # fmt: skip
         xm_ = (x0p + x1p) / 2
-        lam.linea(P(xm_, Y_R + 2, z0p), P(xm_, Y_R + 2, z1p), "NOTA")
+        lam.linea(P(*alz(xm_, Y_R + 2, z0p)), P(*alz(xm_, Y_R + 2, z1p)), "NOTA")
     # Pretiles
     e, zt = ESP_PRETIL, Z_LOSA + PRETIL
     for bx in ((0, X_T, 0, e, Z_LOSA, zt), (0, e, 0, Y_L, Z_LOSA, zt),
@@ -644,7 +699,7 @@ def _escena(lam, P, prof, g, mods, dc, ac, existente, f=1.0) -> None:
     pintar((x_ - 60, x_ + 60, y_ - 60, y_ + 60, z_ - 60, z_ + 60), "#f4f4f4", "EQUIPO")
     if cubierto() and not techo():  # I11: enlace inversor ↔ tablero y pasamuro
         tubo3d(lam, P, existente, 1.5 * f, "#2e86de", "AC", abrazadera_mm=1500)
-        lam.circulo(P(X_PASE_D, Y_R, Z_PASE_D), 1.2 * f, "ROJO", relleno="#ffffff")  # pasamuro
+        lam.circulo(P(*muro((X_PASE_D, Y_R, Z_PASE_D))), 1.2 * f, "ROJO", relleno="#ffffff")
     elif cubierto():
         tubo3d(lam, P, existente, 1.5 * f, "#2e86de", "AC", abrazadera_mm=1500)  # inversor
         xe_, ye_, ze_ = existente[-1]
@@ -693,12 +748,16 @@ def isometrico(lam, area, g, mods, dc, ac, existente) -> None:
         if techo()
         else [
             (P(*dc[0]), "Arreglo FV · caja de paso, salida string S1.1.1", 1),
-            (P(X_DC_D, Y_FACH, Z_PISO + 600), 'DC: coraza 1" baja por la fachada', 1),
+            (P(*muro((X_DC_D, Y_FACH, Z_PISO + 600))), 'DC: coraza 1" baja por el muro este', 1),
             (c_("inversor"), "Inversor (sobre las baterías)", 1),
             (c_("baterias"), "Baterías", 1),
             (c_("tablero"), "Tablero FV", 1),
-            (P(X_PASE_D, Y_FACH, Z_PASE_D), "AC: pasamuro → canaleta al P.C.", -1),
-            (P(5000, Y_FACH, Z_AC_BAJO), f"AC: IMC {MODO.get('tubo', '2')} bajo la ventana", 1),
+            (P(*muro((X_PASE_D, Y_FACH, Z_PASE_D))), "AC: pasamuro → canaleta al P.C.", -1),
+            (
+                P(*muro((5000, Y_FACH, Z_AC_BAJO))),
+                f"AC: IMC {MODO.get('tubo', '2')} bajo la ventana",
+                1,
+            ),
         ]
         if cubierto()
         else [
@@ -810,7 +869,7 @@ def detalle_punto_conexion(lam, x, y) -> None:
                 'a la tubería existente de 1¼"'], h=1.15)  # fmt: skip
     _caja_texto(lam, (x + 12, y + H * 0.55 + 5), ['Tubería existente 1¼" (reserva, vacía)',
                 "baja embebida al tablero", "Acometida → equipos y retorno",
-                "de cargas críticas: 2 x (3F+N+T) 8 AWG"], h=1.15)  # fmt: skip
+                f"de cargas críticas: 2 x (3F+N+T) {MODO['cal']} AWG"], h=1.15)  # fmt: skip
     _guia(lam, (xt + 0.6, y + H * 0.5), (x + 12, y + H * 0.55 - 2))
 
 
@@ -903,10 +962,10 @@ def detalle_equipos_cubierto(lam, x, y, d, L) -> None:
 
 
 def detalle_equipos_descubierto(lam, x, y, d, L) -> None:
-    """Alzado del muro del patio descubierto (I11), visto desde el patio; el este a la izquierda."""
+    """Alzado del muro este (I11), visto desde afuera mirando al oeste; el sur a la izquierda."""
     b = d["bat"]
     k = 1 / 55
-    e = eq()
+    e = EQ_DESC  # marco del alzado
     z_top = Z_PISO + 700  # se corta sobre la ventana del 2° piso
     W, H = (X_T - X_L) * k, z_top * k
 
@@ -917,9 +976,9 @@ def detalle_equipos_descubierto(lam, x, y, d, L) -> None:
     lam.linea((x, y + Z_PISO * k), (x + W, y + Z_PISO * k), "NOTA", "discontinuo")  # entrepiso
     lam.linea((x, y + H), (x + W, y + H), "NOTA", "discontinuo")
     lam.rect(x - 3, y - 1.2, W + 6, 1.2, "CUBIERTA", relleno="#bdbdbd")
-    lam.texto((x + W / 2, y + H + 2), "MURO DEL PATIO (1° PISO) · CARA NORTE", 1.3, "NOTA",
+    lam.texto((x + W / 2, y + H + 2), "MURO ESTE DE LA CASA (1° PISO)", 1.3, "NOTA",
               "centro")  # fmt: skip
-    lam.texto((x + 1, y - 3.2), "Piso del patio (descubierto)", 1.1, "NOTA")
+    lam.texto((x + 1, y - 3.2), "Piso exterior (1° piso)", 1.1, "NOTA")
     lam.texto((x + W - 1, y + Z_PISO * k + 1), "2° piso", 1.0, "NOTA", "der")
     q0, q1 = px(VENTANA[1], VENTANA[2]), px(VENTANA[0], VENTANA[3])  # ventana de la cocina
     lam.rect(q0[0], q0[1], q1[0] - q0[0], q1[1] - q0[1], "NOTA", relleno="#d6e6ef")
@@ -993,7 +1052,7 @@ def detalle_pase(lam, x, y, L) -> None:
     a, b = px(Y_R - e_m, Z_TECHO_P - 200), px(yb, Z_TECHO_P)
     lam.rect(a[0], a[1], b[0] - a[0], b[1] - a[1], "CUBIERTA", relleno="#cfcfcf")
     lam.texto(px(Y_R - e_m - 100, Z_TECHO_P - 450), "Techo de la cocina", 1.1, "NOTA")
-    lam.texto(px(ya - 100, z0 + 120), "PATIO CUBIERTO" if techo() else "PATIO", 1.2, "NOTA")
+    lam.texto(px(ya - 100, z0 + 120), "PATIO CUBIERTO" if techo() else "EXTERIOR", 1.2, "NOTA")
     lam.texto(px(Y_R - e_m - 100, z0 + 120), "COCINA", 1.2, "NOTA")
     # tubo IMC a lo largo del muro (en corte) y pasamuro
     c = px(Y_FACH, z_ac)
@@ -1195,7 +1254,7 @@ def render_interior_descubierto(lam, area, d, L) -> None:
         (q, "Tablero de distribución (P.C.)", (16, -6)),
         (
             P(0, (yv0 + yv1) / 2, VENTANA[3] - 200),
-            "Ventana de la cocina (muro del patio)",
+            "Ventana de la cocina (muro este)",
             (8, 34),
         ),
     ]
@@ -1234,21 +1293,22 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
     plantilla = validar.cargar_json(validar.RAIZ / "templates" / "cajetin.json")
     MODO["cubierto"] = str(d["casa"]).upper() in CASAS_CUBIERTO
     MODO["descubierto"] = str(d["casa"]).upper() in CASAS_DESCUBIERTO
-    MODO["cal"] = "8" if (not cubierto() or d.get("familia") == "livoltek10kw") else "6"
+    MODO["cal"] = "6"  # usuario: todos los alimentadores AC en 6 AWG (antes 8 AWG en 10 kW)
     MODO["tubo"] = '1¼"' if MODO["cal"] == "8" else '2"'
     g = geometria()
     mods = colocar(g, d["modulos"])
     dc, ac, existente, L = rutas(g, mods)
     conj = json.loads((INSUMOS / "doral.json").read_text(encoding="utf-8"))
     titulo = f"CASA {d['casa']} - CONDOMINIO DORAL (INGENIERÍA TIPO)"
-    llenado = 10 * 0.2373  # 10 conductores 8 AWG THHN (cm²)
+    llenado = 10 * 0.327  # 10 conductores 6 AWG THHN (cm², NEC cap. 9 tabla 5)
+    pct = llenado / (2.373 / 0.24)  # misma área útil del tubo de 1¼" del cálculo anterior
     notas = [
         f"Sistema de {d['modulos']} módulos JA Solar de 595 Wp ({_f(d['kwp'])} kWp) y un inversor "
         f"{d['inversor_modelo']}.",
         "Estructura lastrada al sur (180°) a 10°, filas seguidas cada 2,5 m, columnas alineadas.",
         "Reubicar 2 condensadoras, la caja y un extractor según la hoja 1.",
-        f'Tubería de 1¼" existente: 10 conductores 8 AWG ≈ {llenado:.1f} cm² (≈ 24 %); verificar '
-        "llenado y factor de corrección por agrupamiento (NTC 2050).",
+        f'Tubería de 1¼" existente: 10 conductores 6 AWG ≈ {_f(llenado, 1)} cm² '
+        f"(≈ {pct * 100:.0f} %); verificar llenado y factor de agrupamiento (NTC 2050).",
         *SUPUESTOS,
     ]
     if cubierto():
@@ -1256,8 +1316,8 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
             f"Casa {d['casa']}: sin patio en el 2° piso; techo liviano (≈ 2,8 m, supuesto) y patio "
             "cubierto en el 1° piso con los equipos en su muro."
             if techo()
-            else f"Casa {d['casa']}: equipos en el muro norte del patio descubierto del 1° piso "
-            "(inversor sobre las baterías, ventana y tablero FV), según la foto del usuario.",
+            else f"Casa {d['casa']}: equipos en el muro este de la casa (1° piso): inversor sobre "
+            "las baterías, ventana de la cocina y tablero FV, según la foto del usuario.",
             "AC al P.C. por pasamuro y canaleta interior con división (como el ejemplo de obra); "
             f"tamaño según el llenado de 10 conductores {MODO['cal']} AWG (por confirmar).",
             "Recorrido interior según fotos del usuario; longitudes estimadas, confirmar en obra.",
@@ -1293,7 +1353,7 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
         lam.texto((22, 183.5), f"Conjunto: {conj['lat']:.5f}, {conj['lon']:.5f} · Cartagena", 1.4,
                   "NOTA")  # fmt: skip
         _resumen(lam, 14, 178, d, mods, ancho=104, orientacion="Sur (180°), 10°")
-    m = Marco(g["lote"].union(box(0, -900, X_T, 0)), (120, 104, 132, 150),
+    m = Marco(g["lote"].union(box(0, -900, X_T + (0 if techo() else 600), 0)), (120, 104, 132, 150),
               n_opciones=(75, 100, 125))  # fmt: skip
     _planta(lam, m, g, mods)
     _norte(lam, 246, 248)
@@ -1318,9 +1378,16 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
     # --- Hoja 2 ----------------------------------------------------------------------------
     lam = nueva(2, "RUT", "Rutas de cableado DC y AC")
     lam.texto((14, 258), f"RUTAS DE CABLEADO DC Y AC · {titulo}", 3.0, "TEXTO", negrita=True)
-    m = Marco(g["lote"].union(box(0, -900, X_T, 0)), (14, 66, 256, 182), n_opciones=(50, 75, 100))
+    m = Marco(
+        g["lote"].union(box(0, -900, X_T + (0 if techo() else 600), 0)),
+        (14, 66, 256, 182),
+        n_opciones=(50, 75, 100),
+    )
     _planta(lam, m, g, mods)
-    i_fach = next(i for i, q in enumerate(dc) if abs(q[1] - Y_FACH) < 1)
+    x_e = X_T + Y_FACH - Y_R  # eje de las tuberías en el muro este (I11)
+    en_muro = (lambda q: abs(q[1] - Y_FACH) < 1) if techo() or not cubierto() else (
+        lambda q: abs(q[0] - x_e) < 1)  # fmt: skip
+    i_fach = next(i for i, q in enumerate(dc) if en_muro(q))
     dc_p = [q[:2] for q in dc[: i_fach + 1]]
     ac_p = [q[:2] for q in (ac if cubierto() else ac[1:])]
     ac_p = [q for i, q in enumerate(ac_p) if i == 0 or math.dist(q, ac_p[i - 1]) > 1]
@@ -1346,10 +1413,12 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
             f"Longitud total DC: {L['dc_total']:.1f} m",
         ], h=1.25)  # fmt: skip
         _caja_texto(lam, (278, 80), [
-            "RUTA AC (azul)", f"IMC {L['tubo_ac']} por el muro del patio, " + (
-                "bajo el techo" if techo() else "bajo la ventana"),
+            "RUTA AC (azul)", f"IMC {L['tubo_ac']} " + (
+                "por el muro del patio, bajo el techo" if techo()
+                else "por el muro este, bajo la ventana"),
             _alim(L["cal_ac"]), "Pasamuro a la cocina (→) y canaleta hasta el P.C. (hoja 5)",
-            f"Patio {L['ac_nuevo']:.1f} m + canaleta {L['ac_interior']:.1f} m",
+            f"{'Patio' if techo() else 'Exterior'} {L['ac_nuevo']:.1f} m + canaleta "
+            f"{L['ac_interior']:.1f} m",
         ], h=1.25)  # fmt: skip
     else:
         _caja_texto(lam, (278, 104), [
@@ -1360,7 +1429,7 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
         ], h=1.25)  # fmt: skip
         _caja_texto(lam, (278, 80), [
             "RUTA AC (azul)", 'Nueva: IMC 1¼" del patio a la losa y por los pretiles',
-            "2 x [3N° 8 AWG (F) + 1N° 8 (N) + 1N° 8 (T)] Cu",
+            _alim(MODO["cal"]),
             'Existente: tubería 1¼" de reserva hasta el tablero (↓)',
             f"Nueva {L['ac_nuevo']:.1f} m + existente {L['ac_existente']:.1f} m",
         ], h=1.25)  # fmt: skip
@@ -1381,9 +1450,20 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
             _titulo_vista(lam, 222, 248, 2, "Equipos en el muro del patio cubierto", "ESC 1:55")
         else:
             detalle_equipos_descubierto(lam, 270, 168, d, L)
-            _titulo_vista(lam, 222, 248, 2, "Equipos en el muro del patio (1° piso)", "ESC 1:55")
+            _titulo_vista(lam, 222, 248, 2, "Equipos en el muro este (1° piso)", "ESC 1:55")
         detalle_pase(lam, 250, 74, L)
-        _titulo_vista(lam, 222, 150, 3, "Pasamuro del patio a la cocina (corte)", "ESC 1:20")
+        _titulo_vista(
+            lam,
+            222,
+            150,
+            3,
+            (
+                "Pasamuro del patio a la cocina (corte)"
+                if techo()
+                else "Pasamuro a la cocina (corte)"
+            ),
+            "ESC 1:20",
+        )
         cerrar(lam, ["Por el IMC y la canaleta van la acometida hacia los equipos y el retorno de "
                      f"cargas críticas (2 alimentadores en {L['cal_ac']} AWG)."])  # fmt: skip
     else:
@@ -1392,7 +1472,7 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
         detalle_punto_conexion(lam, 248, 64)
         _titulo_vista(lam, 222, 150, 3, "Detalle hasta el tablero (tubería existente)", "ESC 1:90")
         cerrar(lam, ["Por el tubo de 1¼\" van la acometida hacia los equipos y el retorno de "
-                     "cargas críticas (2 alimentadores en 8 AWG)."])  # fmt: skip
+                     f"cargas críticas (2 alimentadores en {MODO['cal']} AWG)."])  # fmt: skip
 
     # --- Hoja 4: detalles constructivos ----------------------------------------------------
     lam = nueva(4, "DET", "Detalles de estructura lastrada y rutas DC / AC")

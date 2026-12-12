@@ -128,7 +128,7 @@ def test_ingenieria_tipo_doral() -> None:
         if a[2] == b[2] == cd.ZR:
             assert not LineString([a[:2], b[:2]]).intersects(zona)
     assert ac[-1][:2] == cd.TUBO_EXISTENTE and existente[-1][2] == cd.TAB_INTERNO_Z
-    assert L["cal_ac"] == "8" and L["tubo_ac"] == '1¼"'
+    assert L["cal_ac"] == "6" and L["tubo_ac"] == '1¼"'  # tubo existente, 6 AWG (usuario)
     assert Point(dc[-1][:2]).distance(g["inversor"]) < 300
 
 
@@ -282,13 +282,13 @@ def test_pradoverde110_losa1() -> None:
         cp.CONJUNTO.update(previo)
 
 
-def test_calibre_8awg_solo_doral_10kw() -> None:
+def test_calibre_6awg_en_todas() -> None:
     from engine.planos import unifilar_casas as uc
 
     fam = uc._en_8awg(uc.FAMILIAS["livoltek10kw"])
     assert not any("6 AWG" in t for t in fam["alim_principal"] + fam["alim_inversor"])
     assert any("6 AWG" in t for t in uc.FAMILIAS["livoltek10kw"]["alim_principal"])  # sin tocar
-    assert ("DORAL", "livoltek10kw") in uc.CALIBRE_8AWG and len(uc.CALIBRE_8AWG) == 1
+    assert not uc.CALIBRE_8AWG  # usuario: todos los alimentadores AC en 6 AWG (también Doral)
 
 
 def test_primavera_optimo_cubierta_baja_y_alta() -> None:
@@ -319,29 +319,35 @@ def test_distancias_de_obra_cali() -> None:
 
 def test_doral_i11_patio_descubierto() -> None:
     from shapely.geometry import LineString
+    from shapely.ops import unary_union
 
     from engine.planos import casas_doral as cd
 
-    cd.MODO.update({"cubierto": True, "descubierto": True, "cal": "8"})
+    cd.MODO.update({"cubierto": True, "descubierto": True, "cal": "6"})
     try:
         g = cd.geometria()
         mods = cd.colocar(g, 5)
         dc, ac, enlace, L = cd.rutas(g, mods)
-        inv = cd.eq()["inversor"]
-        assert dc[-1][2] == inv[4] and inv[0] < dc[-1][0] < inv[1]  # DC entra por debajo
-        assert ac[-1][:2] == (cd.X_PASE_D, cd.Y_R - 250)  # termina en el pasamuro
+        inv = cd.eq()["inversor"]  # en el muro este (usuario)
+        assert inv[0] >= cd.X_T
+        assert dc[-1][2] == inv[4] and inv[2] < dc[-1][1] < inv[3]  # DC entra por debajo
+        assert ac[-1] == cd.muro((cd.X_PASE_D, cd.Y_R - 250, cd.Z_PASE_D))  # pasamuro
+        assert L["cal_ac"] == "6" and L["tubo_ac"] == '2"'
+        x_e = cd.X_T + cd.Y_FACH - cd.Y_R
 
-        # En el muro (alzado x-z) las tuberías no se cruzan
-        def tramos(pts):
+        def tramos(pts):  # tramos sobre el muro este, en alzado (y, z)
             return [
-                LineString([(a[0], a[2]), (b[0], b[2])])
+                LineString([(a[1], a[2]), (b[1], b[2])])
                 for a, b in zip(pts[:-1], pts[1:], strict=True)
-                if abs(a[1] - b[1]) < 1
+                if abs(a[0] - x_e) < 1 and abs(b[0] - x_e) < 1
             ]
 
-        muro_dc = tramos(dc[[q[1] for q in dc].index(cd.Y_FACH) :])
-        for a in muro_dc:
+        for a in tramos(dc):
             assert not any(a.crosses(b) for b in tramos(ac) + tramos(enlace))
-        assert L["ac_interior"] == pytest.approx(cd.largo_canaleta())
+        # la DC por la losa no pasa sobre los módulos
+        zona = unary_union(mods)
+        for a, b in zip(dc[:-1], dc[1:], strict=True):
+            if a[2] == b[2] == cd.ZR:
+                assert not LineString([a[:2], b[:2]]).intersects(zona)
     finally:
         cd.MODO.update({"cubierto": False, "descubierto": False})

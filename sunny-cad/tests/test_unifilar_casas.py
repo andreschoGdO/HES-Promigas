@@ -315,3 +315,33 @@ def test_distancias_de_obra_cali() -> None:
     assert distancias("Porton de la rivera", "28") == (5.0, 22.0)
     assert distancias("ALAMEDA DE CAÑASGORDA", "21") == (6.0, 14.0)
     assert distancias("RESERVA DE PANCE", "67") is None
+
+
+def test_doral_i11_patio_descubierto() -> None:
+    from shapely.geometry import LineString
+
+    from engine.planos import casas_doral as cd
+
+    cd.MODO.update({"cubierto": True, "descubierto": True, "cal": "8"})
+    try:
+        g = cd.geometria()
+        mods = cd.colocar(g, 5)
+        dc, ac, enlace, L = cd.rutas(g, mods)
+        inv = cd.eq()["inversor"]
+        assert dc[-1][2] == inv[4] and inv[0] < dc[-1][0] < inv[1]  # DC entra por debajo
+        assert ac[-1][:2] == (cd.X_PASE_D, cd.Y_R - 250)  # termina en el pasamuro
+
+        # En el muro (alzado x-z) las tuberías no se cruzan
+        def tramos(pts):
+            return [
+                LineString([(a[0], a[2]), (b[0], b[2])])
+                for a, b in zip(pts[:-1], pts[1:], strict=True)
+                if abs(a[1] - b[1]) < 1
+            ]
+
+        muro_dc = tramos(dc[[q[1] for q in dc].index(cd.Y_FACH) :])
+        for a in muro_dc:
+            assert not any(a.crosses(b) for b in tramos(ac) + tramos(enlace))
+        assert L["ac_interior"] == pytest.approx(cd.largo_canaleta())
+    finally:
+        cd.MODO.update({"cubierto": False, "descubierto": False})

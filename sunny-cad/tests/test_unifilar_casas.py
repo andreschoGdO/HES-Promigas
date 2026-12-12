@@ -351,3 +351,36 @@ def test_doral_i11_patio_descubierto() -> None:
                 assert not LineString([a[:2], b[:2]]).intersects(zona)
     finally:
         cd.MODO.update({"cubierto": False, "descubierto": False})
+
+
+def test_doral_h27_columna_sin_cruces() -> None:
+    from shapely.geometry import LineString, box
+
+    from engine.planos import casas_doral as cd
+
+    cd.MODO.update({"cubierto": True, "descubierto": True, "cal": "6"})
+    cd.configurar_desc("H27")
+    try:
+        g = cd.geometria()
+        dc, ac, enlace, L = cd.rutas(g, cd.colocar(g, 5))
+        inv, tab = cd.eq()["inversor"], cd.eq()["tablero"]
+        c0, c1 = cd.DESC["columna"]
+        assert inv[0] > c1 and tab[1] < c0  # inversor a la izquierda y tablero a la derecha
+        assert c0 < cd.X_DC_D < c1  # la DC baja por la columna
+        assert dc[-1][2] == inv[4]  # y entra por debajo al inversor
+
+        def tramos(pts):  # en el muro del patio, alzado (x, z)
+            return [
+                LineString([(a[0], a[2]), (b[0], b[2])])
+                for a, b in zip(pts[:-1], pts[1:], strict=True)
+                if abs(a[1] - cd.Y_FACH) < 1 and abs(b[1] - cd.Y_FACH) < 1
+            ]
+
+        caja_t = box(tab[0], tab[4] + 1, tab[1], tab[5] - 1)
+        for a in tramos(enlace):
+            assert not a.crosses(caja_t) and not a.within(caja_t)
+        for a in tramos(dc):
+            assert not any(a.crosses(b) for b in tramos(ac) + tramos(enlace))
+    finally:
+        cd.MODO.update({"cubierto": False, "descubierto": False})
+        cd.configurar_desc("I11")

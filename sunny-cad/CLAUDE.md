@@ -130,6 +130,11 @@ Tomadas de un layout de referencia (Revit, Cali, HP3-15KL2 + BHF 3 módulos) y f
   ventana, sube entre la ventana y los equipos y pasa sobre el inversor al pasamuro (2,45 m); enlace
   inversor ↔ tablero bajo la ventana. Dentro, canaleta bajo el techo por el muro de la cocina y del
   comedor (≈ 4,5 m) y baja al P.C.; hoja 5 con la vista interior. Medidas supuestas.
+- Doral H27 (patio descubierto, `DESC_CASAS` de `casas_doral.py`, fotos del usuario): equipos en el
+  muro del patio (cara norte) a los lados de una columna: inversor sobre las baterías a la
+  izquierda y tablero FV a la derecha. DC baja por la columna y entra por debajo al inversor; enlace
+  inversor ↔ tablero por debajo (0,65 m); AC del tablero sube al pasamuro, junto a la columna; dentro,
+  canaleta bajo el techo por la cocina y el comedor (≈ 5,8 m) y baja al P.C.; hoja 5. Medidas supuestas.
 - No poner fotos de referencia en los planos (usuario): solo usarlas para dibujar.
 - Distancias lineales de obra de Cali (`engine/planos/distancias.py`, usuario): DC (módulos →
   inversor) y AC (tablero FV → punto de conexión) por casa. Reemplazan el trazado 3D en los textos de

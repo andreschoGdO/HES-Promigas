@@ -137,10 +137,11 @@ Tomadas de un layout de referencia (Revit, Cali, HP3-15KL2 + BHF 3 módulos) y f
   canaleta bajo el techo por la cocina y el comedor (≈ 5,8 m) y baja al P.C.; hoja 5. Medidas supuestas.
 - Doral C32 (patio descubierto, `DESC_CASAS`, fotos y respuestas del usuario): 12 módulos en 3 filas
   cada 2,3 m (la 2ª sobre la claraboya; parte noroeste de la cubierta libre, sin reubicar aires ni
-  caja). Equipos en el muro norte del patio: inversor sobre las baterías DEYE (2 torres) a la
-  izquierda, ventana del 1° piso al centro y tablero FV a la derecha; DC baja a la derecha del inversor
-  y entra por debajo; enlace bajo la ventana; AC del tablero sube al pasamuro; canaleta interior
-  hasta el P.C. como en la H27. Medidas supuestas.
+  caja). Equipos en el muro oeste del patio (la pared de la derecha vista desde el patio, ≈ 2,1 m;
+  `tipo_muro() == "lateral"`): inversor sobre las baterías DEYE (2 torres) a la izquierda, ventana
+  angosta sobre las baterías y tablero FV a la derecha; DC por la corona del pretil de la parte oeste,
+  baja a la derecha del inversor y entra por debajo; enlace bajo la ventana; AC del tablero sube al
+  pasamuro; canaleta interior hasta el P.C. como en la H27. Medidas supuestas.
 - No poner fotos de referencia en los planos (usuario): solo usarlas para dibujar.
 - Distancias lineales de obra de Cali (`engine/planos/distancias.py`, usuario): DC (módulos →
   inversor) y AC (tablero FV → punto de conexión) por casa. Reemplazan el trazado 3D en los textos de

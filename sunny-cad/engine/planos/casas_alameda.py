@@ -115,8 +115,11 @@ X_IN = EQ["inversor"][0] + 100  # entrada DC por debajo del inversor
 X_BAT = EQ["inversor"][0] + 300  # coraza baterías → inversor
 Y_PASE = Y_ESC + 300  # pase en la losa del nivel 2, junto al escalón
 # Autotransformador al pie de la bajada interior; P.C. hacia el centro, bajo el nivel 1 (usuario)
-AUTO = (A_L - 110, A_L, Y_ESC + 700, Y_ESC + 914, 1200.0, 1660.0)  # Victron 460×214×110 (ficha)
-PC = (A_L, Y_N + 1100)
+# Autotransformador y P.C. en el centro de la vivienda (usuario), en un muro interior (supuesto)
+X_CEN, Y_CEN = W / 2, (Y_S + Y_N) / 2
+L_INT = (abs(Y_CEN + 357 - (Y_ESC + 300)) + (X_CEN - 55 - (A_L - 90))) / 1000  # bajo el techo
+AUTO = (X_CEN - 110, X_CEN, Y_CEN + 250, Y_CEN + 464, 1200.0, 1660.0)  # Victron (ficha)
+PC = (X_CEN, Y_CEN - 300)
 Z_PC = (1300.0, 1900.0)
 SUPUESTOS = [
     "Cubierta según Maps (≈ 0,115 m/px por la medición de 73,81 m): agua 2 de 6,9 m, división de "
@@ -195,7 +198,8 @@ def rutas(filas):
         (X_EQ, Y_ESC + 90, Z_LOSA2 + 150),  # baja por el escalón al nivel 2
         (X_EQ, Y_PASE, Z_LOSA2 + 150),  # sobre el piso del nivel 2
         (X_EQ, Y_PASE, Z_CIELO),  # pase en la losa y baja por el interior al 1° piso
-        (X_EQ, ya, Z_CIELO), (X_EQ, ya, AUTO[5]),  # bajo el techo hasta el autotransformador
+        (X_EQ, ya, Z_CIELO), (AUTO[0] + 55, ya, Z_CIELO),  # bajo el techo hacia el centro
+        (AUTO[0] + 55, ya, AUTO[5]),  # baja al autotransformador (centro de la vivienda)
     ])  # fmt: skip
     enlace = [(inv[1], Y_EQ, Z_LOSA + 540), (tab[0], Y_EQ, Z_LOSA + 540)]
     desc_dc = [
@@ -390,13 +394,13 @@ def isometrico(lam, area, filas, dc, ac, enlace) -> None:
         (P(*dc[0]), "Caja de paso, salida string S1.1.1", -1),
         (P(X_DCV, Y_EQ, (Z_LOSA + Z_ALTO) / 2), 'DC: coraza 1" baja por la pared', -1),
         (P((VENTANA[0] + VENTANA[1]) / 2, Y_ESC, VENTANA[3]), "Ventana (escalón)", -1),
-        (P(PC[0], PC[1], Z_PC[1]), "P.C. (interior, hacia el centro)", -1),
+        (P(PC[0], PC[1], Z_PC[1]), "P.C. (centro de la vivienda)", -1),
         (P((inv[0] + inv[1]) / 2, inv[3], (inv[4] + inv[5]) / 2), "Inversor", -1),
         (P((bat[0] + bat[1]) / 2, bat[3], (bat[4] + bat[5]) / 2), "Baterías", -1),
         (P((tab[0] + tab[1]) / 2, tab[3], (tab[4] + tab[5]) / 2), "SmartGuard", 1),
         (P(X_EQ, Y_ESC + 90, (Z_LOSA + Z_LOSA2) / 2), "AC: IMC baja por el escalón al nivel 2", 1),
         (P(X_EQ, Y_PASE, Z_LOSA2), "Pase en la losa del nivel 2", 1),
-        (P(AUTO[0], AUTO[2], AUTO[5]), "Autotransformador junto al P.C. (interior)", 1),
+        (P(AUTO[0], AUTO[2], AUTO[5]), "Autotransformador junto al P.C. (centro)", 1),
         (P(A_L + 3000, Y_FIN - 1500, z_norte(Y_FIN - 1500)), "Agua 1", 1),
         (P(W - 2000, (Y_S + Y_N) / 2, Z_LOSA), "División (1 m bajo la cumbre)", 1),
     ]
@@ -498,17 +502,21 @@ def detalle_punto_conexion(lam, x, y) -> None:
     lam.texto(px(Y_ESC + 1000, Z_LOSA2 + 150), "Nivel 2", 1.1, "NOTA")
     lam.texto(px(y0m + 100, Z_CIELO + 600), "2° piso (interior)", 1.0, "NOTA")
     lam.texto(px(y0m + 100, 300), "1° PISO (INTERIOR)", 1.1, "NOTA")
-    ya = AUTO[2] + 107
+    y_at = y0m + 400  # autotransformador y P.C. (esquemáticos: están en el centro de la casa)
     pts = [px(Y_ESC - 900, Z_LOSA + 150), px(Y_ESC + 90, Z_LOSA + 150),
            px(Y_ESC + 90, Z_LOSA2 + 150), px(Y_PASE, Z_LOSA2 + 150), px(Y_PASE, Z_CIELO),
-           px(ya, Z_CIELO), px(ya, AUTO[5])]  # fmt: skip
+           px(y_at, Z_CIELO), px(y_at, AUTO[5])]  # fmt: skip
     tubo(lam, pts, 1.5, "AC", "#cfe0f5", abrazaderas=8)
     caja_paso(lam, px(Y_PASE, Z_LOSA2 + 150), 2.2)
-    rect(AUTO[2], AUTO[4], AUTO[3], AUTO[5], "EQUIPO", "#fff2cc")
-    lam.texto(px(ya, (AUTO[4] + AUTO[5]) / 2), "AT", 1.1, "TEXTO", "centro", negrita=True)
-    rect(PC[1] - 250, Z_PC[0], PC[1] + 250, Z_PC[1], "EQUIPO", "#ffffff")
-    lam.texto(px(PC[1], (Z_PC[0] + Z_PC[1]) / 2), "P.C.", 1.1, "ROJO", "centro", negrita=True)
-    tubo(lam, [px(AUTO[2], 1430), px(PC[1] + 250, 1430)], 1.0, "AC", "#cfe0f5")
+    q = px(Y_ESC - 300, Z_CIELO)  # corte de escala: tramo interior hasta el centro
+    lam.linea((q[0] - 0.8, q[1] - 2.2), (q[0] + 0.8, q[1] + 2.2), "NOTA")
+    lam.linea((q[0] + 0.4, q[1] - 2.2), (q[0] + 2.0, q[1] + 2.2), "NOTA")
+    rect(y_at - 107, AUTO[4], y_at + 107, AUTO[5], "EQUIPO", "#fff2cc")
+    lam.texto(px(y_at, (AUTO[4] + AUTO[5]) / 2), "AT", 1.1, "TEXTO", "centro", negrita=True)
+    y_pc = y_at + 750
+    rect(y_pc - 250, Z_PC[0], y_pc + 250, Z_PC[1], "EQUIPO", "#ffffff")
+    lam.texto(px(y_pc, (Z_PC[0] + Z_PC[1]) / 2), "P.C.", 1.1, "ROJO", "centro", negrita=True)
+    tubo(lam, [px(y_at + 107, 1430), px(y_pc - 250, 1430)], 1.0, "AC", "#cfe0f5")
     xd = px(y1m, 0)[0] + 4  # rótulos a la derecha del corte
     _caja_texto(lam, (xd, y + (Z_LOSA + 200) * k), ["Baja por el escalón al nivel 2",
                 "(≈ 1,9 m), junto a la ventana"], h=1.05)  # fmt: skip
@@ -517,9 +525,9 @@ def detalle_punto_conexion(lam, x, y) -> None:
                 "la losa; baja por el interior", "(ducto o muro)"], h=1.05)  # fmt: skip
     _guia(lam, px(Y_PASE, Z_LOSA2 - 1000), (xd, y + (Z_LOSA2 - 1000) * k))
     _caja_texto(lam, (xd, y + (Z_CIELO + 200) * k), ["Bajo el techo del 1° piso hasta el",
-                "autotransformador Victron 120/240 V", "50 A (IP21); sigue al P.C., hacia",
-                "el centro de la casa"], h=1.05)  # fmt: skip
-    _guia(lam, px(ya, Z_CIELO), (xd, y + (Z_CIELO - 100) * k))
+                f"centro de la vivienda (≈ {L_INT:.1f} m, corte):", "autotransformador Victron "
+                "120/240 V", "50 A (IP21) junto al P.C."], h=1.05)  # fmt: skip
+    _guia(lam, q, (xd, y + (Z_CIELO - 100) * k))
     lam.texto((px(y0m, 0)[0], y - 4), "Niveles de la losa, bajada interior y ubicación del P.C.: "
               "verificar en obra.", 1.0, "ROJO")  # fmt: skip
 

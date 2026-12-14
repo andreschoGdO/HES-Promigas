@@ -155,7 +155,8 @@ Tomadas de un layout de referencia (Revit, Cali, HP3-15KL2 + BHF 3 módulos) y f
   a lado; no hay muro adicional sobre el nivel 1 (usuario). DC por el borde alto de la teja, baja
   por esa pared entre las baterías y el inversor y entra por debajo; AC del SmartGuard al piso, por
   la división y junto al muro del agua 1 hasta el escalón, baja al nivel 2, pase en la losa y por el
-  interior al autotransformador; el P.C. queda hacia el centro, bajo el nivel 1 (usuario). 3D desde
+  interior y bajo el techo del 1° piso hasta el centro de la vivienda, donde van el autotransformador
+  y el P.C. (usuario; muro interior supuesto). 3D desde
   el noroeste. Alturas, largos de los niveles y P.C. supuestos.
 - Paraíso de la Morada 31 (`engine/planos/casas_morada.py`, usuario): casa de un piso con teja
   española (Maps: 62,78 m² → 16,6 × 3,78 m) a ≈ 15° que cae al norte, borde bajo a ≈ 3 m;

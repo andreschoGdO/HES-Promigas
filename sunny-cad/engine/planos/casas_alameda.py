@@ -8,8 +8,9 @@ Geometría (usuario): captura de Google Maps con "Medir distancia" (73,81 m sobr
 → ≈ 0,115 m/px). Tipología similar a Portón de la Ribera: dos cubiertas de teja con una losa de
 equipos entre ellas; las dos aguas caen hacia afuera (borde alto en la losa). Módulos sobre la
 cubierta sur; equipos en la misma losa; la DC cruza por encima del muro oeste (el de la ventana)
-y baja por la columna naranja (foto); la AC baja por la fachada al patio, entra con un pasamuro y
-llega al P.C., donde va el autotransformador (foto). Supuestos marcados en `SUPUESTOS`.
+y baja por la columna naranja (foto); la AC baja por la fachada a la losa del 2° piso (usuario),
+la atraviesa y llega al P.C., donde va el autotransformador (foto).
+Supuestos marcados en `SUPUESTOS`.
 
 Uso: python -m engine.planos.casas_alameda <excel> [--casa 21] [--fecha AAAA-MM-DD]
 """
@@ -79,11 +80,11 @@ TAN = math.tan(math.radians(INCL))
 COS = math.cos(math.radians(INCL))
 Z_LOSA = 5600.0  # losa de equipos (supuesto: dos pisos)
 Z_ALTO = Z_LOSA + 2400  # borde alto de las dos cubiertas sobre la losa (foto: ≈ 2,4 m; supuesto)
-Z_CIELO = 2400.0  # techo del 1° piso donde entra la AC (supuesto)
+Z_CIELO = 2400.0  # techo del 1° piso donde va la AC (supuesto)
+Z_L2 = 2800.0  # losa del 2° piso (terraza) al norte de la losa superior (usuario; altura supuesta)
 E_MURO = 150.0
 COLUMNA = (0.0, 400.0, Y_N - 300, Y_N)  # columna naranja en la esquina noroeste de la losa (foto)
 VENTANA = (Y_S + 700, Y_S + 1800, Z_LOSA + 1000, Z_LOSA + 2000)  # en el muro oeste (y0, y1, z)
-PATIO = (0.0, 3000.0, Y_N, Y_N + 1600)  # patio interior al norte de la losa (supuesto)
 # Módulos verticales sobre la cubierta sur, en hileras desde el borde alto (junto a la losa)
 MARGEN = 250.0
 RETIRO = 300.0  # del borde alto a la primera hilera
@@ -103,13 +104,15 @@ EQ = {
 X_DC = 230.0  # la DC baja junto a la columna y va al pie del muro oeste
 X_BAT = 900.0  # coraza baterías → inversor
 X_AC = 1900.0  # la AC baja del SmartGuard y cruza la losa al borde norte
-PC = (3300.0, Y_N - E_MURO)  # tablero de distribución (P.C.) en el muro del patio, interior
+# P.C. en el 1° piso, bajo la losa del 2° piso, en la cara norte del muro y = Y_N (supuesto)
+PC = (3300.0, Y_N)
 Z_PC = (1300.0, 1900.0)
-AUTO = (3700.0, 3914.0, Y_N - E_MURO - 110, Y_N - E_MURO, 1200.0, 1660.0)  # Victron 460×214×110
+AUTO = (3700.0, 3914.0, Y_N, Y_N + 110, 1200.0, 1660.0)  # Victron 460×214×110 (ficha)
 SUPUESTOS = [
     "Cubierta según Maps (≈ 0,115 m/px por la medición de 73,81 m): frente 10 m, cubierta sur "
     "6,9 m, losa 2,5 m, cubierta norte 5,6 m; teja a 15° con el borde alto en la losa; losa a "
-    "5,6 m y borde de la teja 2,4 m sobre la losa; patio al norte de la losa: verificar en obra.",
+    "5,6 m y borde de la teja 2,4 m sobre la losa; al norte, losa del 2° piso (terraza, 2,8 m); "
+    "verificar en obra.",
     "Anclajes en L para teja, riel y tornillería según el fabricante; retirar y reponer la teja "
     "en cada anclaje y sellar la perforación.",
 ]
@@ -159,7 +162,8 @@ def anclajes(f) -> list[float]:
 def rutas(filas):
     """Rutas 3D (mm) y longitudes (m). DC de la hilera alta al oeste, por encima del muro oeste,
     baja por la columna y al pie de los muros hasta el inversor; AC del SmartGuard por el piso de
-    la losa al borde norte, baja por la fachada del patio, pasamuro y al autotransformador."""
+    la losa al borde norte, baja por la fachada a la losa del 2° piso, la atraviesa (pase sellado)
+    y va bajo el techo del 1° piso al autotransformador junto al P.C."""
     f = filas[0]
     xm = f["x0"] + ANCHO_MOD / 2
     yc = Y_S - 150  # caja de paso entre el borde alto del módulo y la losa
@@ -176,14 +180,15 @@ def rutas(filas):
         (x_in, Y_EQ, inv[4]),  # entra por debajo al inversor
     ])  # fmt: skip
     tab = EQ["tablero"]
-    xa, ya_ = AUTO[0] + 107, Y_N - E_MURO - 250
+    xa, yi = AUTO[0] + 107, Y_N + 250
     ac = _fusionar([
         (X_AC, Y_EQ, tab[4]), (X_AC, Y_EQ, Z_LOSA + 150),  # baja del SmartGuard al piso
-        (X_AC, Y_N - 150, Z_LOSA + 150),  # por el piso de la losa al borde norte
-        (X_AC, Y_N + 90, Z_LOSA + 150),  # pasa el borde hacia el patio
-        (X_AC, Y_N + 90, Z_CIELO),  # baja por la fachada del patio
-        (X_AC, ya_, Z_CIELO),  # pasamuro al interior
-        (xa, ya_, Z_CIELO), (xa, ya_, AUTO[5]),  # bajo el techo hasta el autotransformador
+        (X_AC, Y_N + 90, Z_LOSA + 150),  # por el piso de la losa y pasa el borde norte
+        (X_AC, Y_N + 90, Z_L2 + 150),  # baja por la fachada a la losa del 2° piso
+        (X_AC, yi, Z_L2 + 150),  # sobre la losa del 2° piso, se separa del muro
+        (X_AC, yi, Z_CIELO),  # atraviesa la losa (pase sellado) al 1° piso
+        (xa, yi, Z_CIELO), (xa, Y_N + 55, Z_CIELO),  # bajo el techo hacia el P.C.
+        (xa, Y_N + 55, AUTO[5]),  # baja al autotransformador
     ])  # fmt: skip
     enlace = [(inv[1], Y_EQ, Z_LOSA + 1300), (tab[0], Y_EQ, Z_LOSA + 1300)]
     desc_dc = [
@@ -201,10 +206,12 @@ def rutas(filas):
     ]
     desc_ac = [
         "Baja del SmartGuard al piso de la losa",
-        "Por el piso de la losa y pasa el borde hacia el patio",
-        "Baja por la fachada del patio",
-        "Pasamuro al interior",
-        "Bajo el techo hasta el autotransformador (P.C.)",
+        "Por el piso de la losa y pasa el borde norte",
+        "Baja por la fachada a la losa del 2° piso",
+        "Sobre la losa del 2° piso, se separa del muro",
+        "Atraviesa la losa (pase sellado) al 1° piso",
+        "Bajo el techo del 1° piso hacia el P.C.",
+        "Hacia el muro del P.C.",
         "Baja al autotransformador",
     ]
     if len(desc_dc) != len(dc) - 1:
@@ -220,7 +227,7 @@ def rutas(filas):
         "dc_vertical": (Z_ALTO - Z_LOSA) / 1000,
         "curvas_ac": len(ac) - 2,
         "ubic_bat": "En la losa, contra el muro sur",
-        "obs_ac": "Losa, fachada del patio e interior hasta el P.C.",
+        "obs_ac": "Losa, fachada, losa del 2° piso e interior hasta el P.C.",
         "estructura": {"fila_m": sum(f_["largo"] for f_ in filas) / 1000},
         "filas_estructura": [
             ("ESTRUCTURA RIEL", "Riel de aluminio para módulos", "m", math.ceil(riel),
@@ -244,9 +251,7 @@ def _planta(lam, m: Marco, filas, rotulos=True) -> None:
 
     rect(0, W, 0, Y_S, "CUBIERTA", "#ead7c8")  # cubierta sur (teja)
     rect(0, W, Y_S, Y_N, "CUBIERTA", "#cfcfcf")  # losa
-    rect(PATIO[1], W, Y_N, Y_FIN, "CUBIERTA", "#ead7c8")  # cubierta norte
-    rect(0, PATIO[1], PATIO[3], Y_FIN, "CUBIERTA", "#ead7c8")
-    rect(*PATIO, "NOTA", "#eef5e8")
+    rect(0, W, Y_N, Y_FIN, "CUBIERTA", "#e4e4e4")  # losa del 2° piso (terraza)
     rect(0, E_MURO, Y_S, Y_N, "CUBIERTA", "#f1ece3")  # muro oeste (ventana)
     rect(*COLUMNA, "CUBIERTA", "#d9824f")
     for k, col in (("baterias", "#f0c9f0"), ("inversor", "#bfe3f7"), ("tablero", "#4a4a4a")):
@@ -264,11 +269,11 @@ def _planta(lam, m: Marco, filas, rotulos=True) -> None:
     if rotulos:
         for yy in (Y_S * 0.3, Y_S * 0.05 + 200):
             lam.texto(m((W - 700, yy)), "↓", 1.4, "NOTA", "centro")  # cae al sur
-        lam.texto(m((W - 700, Y_FIN - 800)), "↑", 1.4, "NOTA", "centro")  # cae al norte
+
         lam.texto(m((W / 2 + 1500, (Y_S + Y_N) / 2)), "LOSA DE EQUIPOS", 1.4, "NOTA", "centro",
                   negrita=True)  # fmt: skip
-        lam.texto(m(((PATIO[0] + PATIO[1]) / 2, (PATIO[2] + PATIO[3]) / 2)), "patio", 1.1,
-                  "NOTA", "centro")  # fmt: skip
+        lam.texto(m((W / 2 + 1500, (Y_N + Y_FIN) / 2)), "LOSA DEL 2° PISO (≈ 2,8 m)", 1.4, "NOTA",
+                  "centro", negrita=True)  # fmt: skip
         lam.texto(m((W / 2, -700)), "FACHADA POSTERIOR (SUR)", 1.4, "NOTA", "centro")
         lam.texto(m((W / 2, Y_FIN + 500)), "FACHADA PRINCIPAL (VÍA) · NORTE", 1.4, "NOTA", "centro")
         lam.texto(m((W / 2 + 1500, (Y_S + Y_N) / 2 - 600)), "borde alto de las dos cubiertas",
@@ -318,10 +323,11 @@ def _escena(lam, P, prof, filas, dc, ac, enlace, f=1.0) -> None:
     # Volumen bajo la losa y la losa
     cara([(W, Y_S, 0), (W, Y_N, 0), (W, Y_N, Z_LOSA), (W, Y_S, Z_LOSA)], "#efece5")
     cara([(0, Y_S, Z_LOSA), (W, Y_S, Z_LOSA), (W, Y_N, Z_LOSA), (0, Y_N, Z_LOSA)], "#3c3c3c")
-    # Patio: fachada sur del patio (bajo la losa) y piso
-    px0, px1, py0, py1 = PATIO
-    cara([(px0, py0, 5), (px1, py0, 5), (px1, py1, 5), (px0, py1, 5)], "#dfe8d6", "NOTA")
-    cara([(px0, Y_N, 0), (px1, Y_N, 0), (px1, Y_N, Z_LOSA), (px0, Y_N, Z_LOSA)], "#f4f1ea")
+    # Fachada norte de la losa superior (sobre la losa del 2° piso) y volumen norte de un piso
+    cara([(0, Y_N, Z_L2), (W, Y_N, Z_L2), (W, Y_N, Z_LOSA), (0, Y_N, Z_LOSA)], "#f4f1ea")
+    cara([(W, Y_N, 0), (W, Y_FIN, 0), (W, Y_FIN, Z_L2), (W, Y_N, Z_L2)], "#efece5")
+    cara([(0, Y_FIN, 0), (W, Y_FIN, 0), (W, Y_FIN, Z_L2), (0, Y_FIN, Z_L2)], "#f4f1ea")
+    cara([(0, Y_N, Z_L2), (W, Y_N, Z_L2), (W, Y_FIN, Z_L2), (0, Y_FIN, Z_L2)], "#d4d4d4")
     # Muro oeste con ventana y columna naranja
     cara([(E_MURO, Y_S, Z_LOSA), (E_MURO, Y_N, Z_LOSA), (E_MURO, Y_N, Z_ALTO),
           (E_MURO, Y_S, Z_ALTO)], "#f4f4f4")  # fmt: skip
@@ -342,24 +348,16 @@ def _escena(lam, P, prof, filas, dc, ac, enlace, f=1.0) -> None:
                            ("tablero", "#d9d9d9", "EQUIPO")):  # fmt: skip
         caja3d(lam, P, EQ[key], col, capa)
     tubo3d(lam, P, dc, 1.5 * f, "#e74c3c", "DC", abrazadera_mm=1500)
-    i_in = next(i for i, q in enumerate(ac) if abs(q[2] - Z_CIELO) < 1 and q[1] < Y_N)
+    i_in = next(i for i, q in enumerate(ac) if abs(q[2] - Z_CIELO) < 1)
     tubo3d(lam, P, ac[:i_in], 1.8 * f, "#2e86de", "AC", abrazadera_mm=1500)
     lam.polilinea([P(*q) for q in ac[i_in - 1 :]], "AC", trazo="discontinuo")  # dentro de la casa
     tubo3d(lam, P, enlace, 1.4 * f, "#2e86de", "AC")
     xc, yc, zc = dc[0]
     caja3d(lam, P, (xc - 60, xc + 60, yc - 60, yc + 60, zc - 60, zc + 60), "#f4f4f4", "EQUIPO")
-    # Volumen norte en alambre (para ver la losa): aristas y cubierta
-    for xx, yy in ((W, Y_FIN), (W, Y_N), (0, Y_FIN), (PATIO[1], PATIO[3]), (PATIO[1], Y_N)):
-        lam.linea(P(xx, yy, 0), P(xx, yy, z_norte(yy)), "CUBIERTA", "discontinuo")
-    lam.polilinea([P(W, Y_N, 0), P(W, Y_FIN, 0), P(0, Y_FIN, 0)], "CUBIERTA", trazo="discontinuo")
-    for xa_, xb_, ya_, yb_ in ((PATIO[1], W, Y_N, Y_FIN), (0, PATIO[1], PATIO[3], Y_FIN)):
-        lam.polilinea([P(xa_, ya_, z_norte(ya_)), P(xb_, ya_, z_norte(ya_)),
-                       P(xb_, yb_, z_norte(yb_)), P(xa_, yb_, z_norte(yb_))], "CUBIERTA",
-                      cerrada=True, trazo="discontinuo")  # fmt: skip
     # P.C. y autotransformador (punteado: dentro de la casa)
-    for bx in ((PC[0] - 250, PC[0] + 250, PC[1] - 40, PC[1], *Z_PC), AUTO):
+    for bx in ((PC[0] - 250, PC[0] + 250, PC[1], PC[1] + 40, *Z_PC), AUTO):
         x0, x1, y0, y1, z0, z1 = bx
-        lam.polilinea([P(x0, y0, z0), P(x1, y0, z0), P(x1, y0, z1), P(x0, y0, z1)], "EQUIPO",
+        lam.polilinea([P(x0, y1, z0), P(x1, y1, z0), P(x1, y1, z1), P(x0, y1, z1)], "EQUIPO",
                       cerrada=True, trazo="discontinuo")  # fmt: skip
 
 
@@ -381,7 +379,7 @@ def isometrico(lam, area, filas, dc, ac, enlace) -> None:
         (P((inv[0] + inv[1]) / 2, inv[3], (inv[4] + inv[5]) / 2), "Inversor", 1),
         (P((bat[0] + bat[1]) / 2, bat[3], (bat[4] + bat[5]) / 2), "Baterías", 1),
         (P((tab[0] + tab[1]) / 2, tab[3], (tab[4] + tab[5]) / 2), "SmartGuard", 1),
-        (P(X_AC, Y_N + 90, (Z_LOSA + Z_CIELO) / 2), "AC: IMC baja por la fachada del patio", 1),
+        (P(X_AC, Y_N + 90, (Z_LOSA + Z_L2) / 2), "AC: IMC baja a la losa del 2° piso", 1),
         (P(AUTO[0], AUTO[2], AUTO[5]), "Autotransformador junto al P.C. (interior)", 1),
     ]
     for lado, xcol in ((-1, x0 + 46), (1, x0 + w - 56)):
@@ -393,7 +391,7 @@ def isometrico(lam, area, filas, dc, ac, enlace) -> None:
             _guia(lam, p, (xcol, yq))
             _caja_texto(lam, (xcol, yq + 1.6), [t], h=1.3, alinear="der" if lado < 0 else "izq")
     lam.texto((x0 + 2, y0 + 2), f"Vista desde el noreste. Teja a {INCL:.0f}°; losa a 5,6 m "
-              "(supuesto); cubierta norte en alambre. Punteado: dentro de la casa. Sin escala.",
+              "(supuesto); losa del 2° piso a 2,8 m. Punteado: dentro de la casa. Sin escala.",
               1.3, "NOTA")  # fmt: skip
 
 
@@ -444,7 +442,7 @@ def detalle_equipos(lam, x, y, d, L) -> None:
                 "del muro oeste", "Cable FV 2x4 mm² + 1N° 8 AWG Cu"], h=1.05)  # fmt: skip
     _guia(lam, px(X_DC + 300, Z_LOSA + 150), (x + W_ + 3, y + 27))
     _caja_texto(lam, (x - 3, y + 26), ['AC: IMC baja del SmartGuard', "y cruza la losa por el piso",
-                "hacia el patio (norte)"], h=1.05, alinear="der")  # fmt: skip
+                "hacia el borde norte"], h=1.05, alinear="der")  # fmt: skip
     _guia(lam, px(X_AC, Z_LOSA + 600), (x - 3, y + 23))
     _caja_texto(lam, (x - 3, y + 50), ["Enlace inversor ↔ SmartGuard", "(EPS / red, guía Huawei)"],
                 h=1.05, alinear="der")  # fmt: skip
@@ -456,49 +454,51 @@ def detalle_equipos(lam, x, y, d, L) -> None:
 
 
 def detalle_punto_conexion(lam, x, y) -> None:
-    """Corte por el borde norte de la losa: baja por la fachada del patio, pasamuro, techo del
-    1° piso, autotransformador y tablero de distribución (P.C.). ESC 1:75."""
+    """Corte por el borde norte de la losa superior: baja por la fachada a la losa del 2° piso, la
+    atraviesa (pase sellado), techo del 1° piso, autotransformador y P.C. ESC 1:75."""
     k = 1 / 75
-    y0m = Y_N - 2500  # interior dibujado
+    y0m, y1m = Y_N - 1500, Y_N + 3600  # tramo dibujado (sur a la izquierda)
 
     def px(yy, zz):
         return (x + (yy - y0m) * k, y + zz * k)
 
-    a, b = px(Y_N - E_MURO, 0), px(Y_N, Z_LOSA)
-    lam.rect(a[0], a[1], b[0] - a[0], b[1] - a[1], "CUBIERTA", relleno="#d9d4cb")  # muro del patio
-    a, b = px(y0m, Z_LOSA - 200), px(Y_N, Z_LOSA)
-    lam.rect(a[0], a[1], b[0] - a[0], b[1] - a[1], "CUBIERTA", relleno="#3c3c3c")  # losa
-    a, b = px(y0m, Z_CIELO), px(Y_N - E_MURO, Z_CIELO + 150)
-    lam.rect(a[0], a[1], b[0] - a[0], b[1] - a[1], "NOTA", relleno="#cfcfcf")  # techo 1° piso
-    lam.rect(px(y0m, 0)[0], y - 1.2, (Y_N + 1200 - y0m) * k, 1.2, "CUBIERTA", relleno="#bdbdbd")
-    lam.texto(px(y0m + 100, Z_LOSA + 120), "Losa de equipos", 1.1, "NOTA")
-    lam.texto(px(y0m + 100, Z_CIELO - 300), "Techo 1° piso", 1.0, "NOTA")
-    lam.texto(px(Y_N + 150, 300), "PATIO", 1.1, "NOTA")
-    lam.texto(px(y0m + 100, 300), "INTERIOR", 1.1, "NOTA")
-    ya_ = Y_N - E_MURO - 250
-    pts = [
-        px(Y_N - 300, Z_LOSA + 150),
-        px(Y_N + 90, Z_LOSA + 150),
-        px(Y_N + 90, Z_CIELO + 75),
-        px(ya_, Z_CIELO + 75),
-        px(ya_ - 900, Z_CIELO + 75),
-        px(ya_ - 900, AUTO[5]),
-    ]
+    def rect(ya, za, yb, zb, capa, rel):
+        a, b = px(ya, za), px(yb, zb)
+        lam.rect(min(a[0], b[0]), min(a[1], b[1]), abs(b[0] - a[0]), abs(b[1] - a[1]), capa,
+                 relleno=rel)  # fmt: skip
+
+    rect(Y_N - E_MURO, 0, Y_N, Z_LOSA, "CUBIERTA", "#d9d4cb")  # muro y = Y_N
+    rect(y0m, Z_LOSA - 200, Y_N, Z_LOSA, "CUBIERTA", "#3c3c3c")  # losa superior (equipos)
+    rect(Y_N, Z_L2 - 200, y1m, Z_L2, "CUBIERTA", "#bdbdbd")  # losa del 2° piso (terraza)
+    lam.rect(px(y0m, 0)[0], y - 1.2, (y1m - y0m) * k, 1.2, "CUBIERTA", relleno="#bdbdbd")
+    lam.texto(px(y0m + 100, Z_LOSA + 120), "Losa superior (equipos)", 1.1, "NOTA")
+    lam.texto(px(Y_N + 1300, Z_L2 + 120), "Losa del 2° piso (terraza)", 1.1, "NOTA")
+    lam.texto(px(Y_N + 1300, 300), "1° PISO (INTERIOR)", 1.1, "NOTA")
+    yi, xa_ = Y_N + 250, Y_N + 55
+    pts = [px(Y_N - 600, Z_LOSA + 150), px(Y_N + 90, Z_LOSA + 150), px(Y_N + 90, Z_L2 + 150),
+           px(yi, Z_L2 + 150), px(yi, Z_CIELO), px(yi + 1500, Z_CIELO)]  # fmt: skip
     tubo(lam, pts, 1.5, "AC", "#cfe0f5", abrazaderas=8)
-    caja_paso(lam, px(Y_N + 90, Z_CIELO + 75), 2.2)
-    a, b = px(ya_ - 1007, AUTO[4]), px(ya_ - 793, AUTO[5])
-    lam.rect(a[0], a[1], b[0] - a[0], b[1] - a[1], "EQUIPO", relleno="#fff2cc")
-    lam.texto(((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), "AT", 1.1, "TEXTO", "centro", negrita=True)
-    a, b = px(ya_ - 1600, Z_PC[0]), px(ya_ - 1200, Z_PC[1])
-    lam.rect(a[0], a[1], b[0] - a[0], b[1] - a[1], "EQUIPO", relleno="#ffffff")
-    lam.texto(((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), "P.C.", 1.1, "ROJO", "centro", negrita=True)
-    tubo(lam, [px(ya_ - 1007, 1430), px(ya_ - 1200, 1430)], 1.0, "AC", "#cfe0f5")
-    _caja_texto(lam, (px(Y_N + 200, 0)[0], y + (Z_LOSA - 900) * k), ["Baja por la fachada del",
-                "patio, IMC con abrazaderas", "c/ 1,5 m"], h=1.05)  # fmt: skip
-    _caja_texto(lam, (px(Y_N + 200, 0)[0], y + (Z_CIELO + 600) * k), ["Caja de paso y",
-                "pasamuro sellado"], h=1.05)  # fmt: skip
-    _caja_texto(lam, (px(y0m, 0)[0], y + (Z_CIELO - 1000) * k), ["Autotransformador Victron",
-                "120/240 V 50 A junto al P.C.", "(interior, IP21)"], h=1.05)  # fmt: skip
+    caja_paso(lam, px(yi, Z_L2 + 150), 2.2)
+    # P.C. y autotransformador en la cara norte del muro (interior), vistos de canto: se dibujan
+    # a la derecha del recorrido bajo el techo
+    a0 = yi + 1500
+    rect(a0 - 107, AUTO[4], a0 + 107, AUTO[5], "EQUIPO", "#fff2cc")
+    q = px(a0, (AUTO[4] + AUTO[5]) / 2)
+    lam.texto(q, "AT", 1.1, "TEXTO", "centro", negrita=True)
+    tubo(lam, [px(a0, Z_CIELO), px(a0, AUTO[5])], 1.5, "AC", "#cfe0f5")
+    rect(a0 + 400, Z_PC[0], a0 + 900, Z_PC[1], "EQUIPO", "#ffffff")
+    q = px(a0 + 650, (Z_PC[0] + Z_PC[1]) / 2)
+    lam.texto(q, "P.C.", 1.1, "ROJO", "centro", negrita=True)
+    tubo(lam, [px(a0 + 107, 1430), px(a0 + 400, 1430)], 1.0, "AC", "#cfe0f5")
+    del xa_
+    _caja_texto(lam, (px(Y_N + 300, 0)[0], y + (Z_LOSA - 300) * k), ["Baja por la fachada a la",
+                "losa del 2° piso, IMC con", "abrazaderas c/ 1,5 m"], h=1.05)  # fmt: skip
+    _caja_texto(lam, (px(y0m, 0)[0], y + (Z_L2 - 300) * k), ["Caja de paso y pase",
+                "sellado por la losa"], h=1.05)  # fmt: skip
+    _guia(lam, px(yi, Z_L2), (px(y0m, 0)[0] + 18, y + (Z_L2 - 300) * k - 2))
+    _caja_texto(lam, (px(y0m, 0)[0], y + (Z_CIELO - 900) * k), ["Bajo el techo del 1° piso",
+                "hasta el autotransformador", "Victron 120/240 V 50 A (IP21)", "junto al P.C."],
+                h=1.05)  # fmt: skip
     lam.texto((px(y0m, 0)[0], y - 4), "Ubicación del P.C. y recorrido interior según foto del "
               "usuario: verificar en obra.", 1.0, "ROJO")  # fmt: skip
 
@@ -569,7 +569,7 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
 
     reservar(lam, [m(dc[0][:2]), m(PC)])
     ruta_planta(lam, m, en_planta(dc), "DC", "#f6c9c4", "DC-", pos=0.3)
-    i_in = next(i for i, q in enumerate(ac) if abs(q[2] - Z_CIELO) < 1 and q[1] < Y_N)
+    i_in = next(i for i, q in enumerate(ac) if abs(q[2] - Z_CIELO) < 1)
     ruta_planta(lam, m, en_planta(ac[:i_in]), "AC", "#cfe0f5", "AC-", pos=0.6)
     lam.polilinea([m(q[:2]) for q in ac[i_in - 1 :]], "AC", trazo="discontinuo")
     caja_paso(lam, m(dc[0][:2]), 2.4)
@@ -586,8 +586,8 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
         f"Longitud total DC: {L['dc_total']:.1f} m{sfx}",
     ], h=1.25)  # fmt: skip
     _caja_texto(lam, (278, 80), [
-        "RUTA AC (azul)", "IMC por el piso de la losa, baja por la fachada del patio (↓)",
-        "Pasamuro y bajo el techo hasta el autotransformador y el P.C. (punteado)",
+        "RUTA AC (azul)", "IMC por el piso de la losa, baja a la losa del 2° piso (↓)",
+        "Pase por la losa y bajo el techo hasta el autotransformador y el P.C. (punteado)",
         "Alimentadores según el unifilar (Huawei bifásico, 6 AWG)",
         f"Longitud total AC: {L['ac_total']:.1f} m{sfx}",
     ], h=1.25)  # fmt: skip

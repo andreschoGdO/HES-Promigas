@@ -150,13 +150,13 @@ Tomadas de un layout de referencia (Revit, Cali, HP3-15KL2 + BHF 3 módulos) y f
   a la división y el nivel 2, casi 2 m más abajo, hacia la vía sin llegar al fondo (en el 3D no se
   dibuja volumen después del nivel 2, usuario). El nivel 1 está al mismo nivel de la división, 1 m bajo
   la cumbre de las dos aguas, y la ventana va en el escalón, sobre el nivel 2 (usuario 2026-12-14).
-  Los equipos se apoyan en la pared del fondo (muro este de la losa lateral). 9 módulos verticales en una
-  hilera sobre el agua 2. Equipos Huawei en el nivel 1 contra el muro este de la losa (inversor
-  sobre las baterías y SmartGuard; muro de 2,1 m supuesto); DC por el borde alto de la teja, baja 1 m por
-  el muro del agua 2 a la división, la cruza al pie del muro y llega por debajo al inversor; AC junto al muro hasta el escalón,
-  baja al nivel 2, pase en la losa y por el interior al autotransformador; el P.C. queda hacia el
-  centro, bajo el nivel 1 (usuario). 3D desde el noroeste. Alturas, largos de los niveles y P.C.
-  supuestos.
+  9 módulos verticales en una hilera sobre el agua 2. Equipos Huawei en la pared de la cumbre del
+  agua 2 (cara que da a la división, ≈ 1 m de alto; usuario): baterías, inversor y SmartGuard lado
+  a lado; no hay muro adicional sobre el nivel 1 (usuario). DC por el borde alto de la teja, baja
+  por esa pared entre las baterías y el inversor y entra por debajo; AC del SmartGuard al piso, por
+  la división y junto al muro del agua 1 hasta el escalón, baja al nivel 2, pase en la losa y por el
+  interior al autotransformador; el P.C. queda hacia el centro, bajo el nivel 1 (usuario). 3D desde
+  el noroeste. Alturas, largos de los niveles y P.C. supuestos.
 - Paraíso de la Morada 31 (`engine/planos/casas_morada.py`, usuario): casa de un piso con teja
   española (Maps: 62,78 m² → 16,6 × 3,78 m) a ≈ 15° que cae al norte, borde bajo a ≈ 3 m;
   lavandería baja al extremo este (3 × 3 m, techo plano a 2,6 m, supuestos). 5 módulos verticales en

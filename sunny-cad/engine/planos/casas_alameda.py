@@ -8,7 +8,7 @@ Geometría (usuario): captura de Google Maps con "Medir distancia" (73,81 m sobr
 → ≈ 0,115 m/px). Tipología similar a Portón de la Ribera: dos cubiertas de teja con una losa de
 equipos entre ellas; las dos aguas caen hacia afuera (borde alto en la losa). Módulos sobre la
 cubierta sur; equipos en la losa lateral, cuyo nivel 1 está al nivel de la división (usuario);
-la DC cruza la división al pie del muro de los equipos; la losa tiene dos niveles y la AC baja
+equipos en la pared de la cumbre del agua 2 (usuario); la losa tiene dos niveles y la AC baja
 por el escalón entre ellos (con la ventana, usuario), entra por un pase en la losa y llega al
 autotransformador; el P.C. queda hacia el centro, bajo el nivel 1 (usuario).
 Supuestos marcados en `SUPUESTOS`.
@@ -86,7 +86,6 @@ TAN = math.tan(math.radians(INCL))
 COS = math.cos(math.radians(INCL))
 Z_ALTO = 8000.0  # borde alto de las aguas en la división (supuesto)
 Z_LOSA = Z_ALTO - 1000  # división y nivel 1 de la losa: 1 m bajo la cumbre de las aguas (usuario)
-Z_MURO1 = Z_LOSA + 2100  # corona del muro de los equipos sobre el nivel 1 (supuesto)
 Z_LOSA2 = Z_LOSA - 1900.0  # nivel 2: casi 2 m más abajo (usuario)
 Y_ESC = Y_N + 2300.0  # escalón entre el nivel 1 y el nivel 2 (supuesto)
 Y_N2 = Y_N + 4300.0  # fin del nivel 2 (no llega al fondo; supuesto)
@@ -100,17 +99,20 @@ SEP = 20.0
 H_MOD = 160.0  # cara superior del módulo sobre la teja (supuesto)
 RIEL_DESDE_BORDE = LARGO_MOD / 4
 PASO_ANCLAJE = 1200.0
-# Equipos en el nivel 1, contra el muro este de la losa (cara x = A_L, mirando al oeste). Fichas:
-# inversor SUN2000-10K-LC0 425 × 376,5 × 150 mm; SmartGuard-63A-S0 485 × 150 × 355 mm (se dibuja
-# de 485 × 355 de alto); baterías LUNA2000-7-E1 esquemáticas (sin ficha en la biblioteca).
-X_EQ = A_L - 90  # eje de las tuberías sobre el muro de los equipos
+# Equipos en la pared de la cumbre del agua 2 (cara y = Y_S, mirando a la división, 1 m de alto;
+# usuario): baterías, inversor y SmartGuard lado a lado (no caben uno sobre otro). Fichas: inversor
+# SUN2000-10K-LC0 425 × 376,5 × 150 mm; SmartGuard-63A-S0 485 × 150 × 355 mm (se dibuja de
+# 485 × 355 de alto); baterías LUNA2000-7-E1 esquemáticas (sin ficha en la biblioteca).
+X_EQ = A_L - 90  # eje de la AC por la división y junto al muro del agua 1 (losa lateral)
+Y_EQ = Y_S + 90  # eje de las tuberías sobre la pared de la cumbre
 EQ = {
-    "baterias": (A_L - 250, A_L, Y_N + 400, Y_N + 1000, Z_LOSA, Z_LOSA + 900),
-    "inversor": (A_L - 150, A_L, Y_N + 487.5, Y_N + 912.5, Z_LOSA + 1150, Z_LOSA + 1526.5),
-    "tablero": (A_L - 150, A_L, Y_N + 1300, Y_N + 1785, Z_LOSA + 1100, Z_LOSA + 1455),
+    "baterias": (250.0, 850.0, Y_S, Y_S + 250, Z_LOSA, Z_LOSA + 900),
+    "inversor": (1000.0, 1425.0, Y_S, Y_S + 150, Z_LOSA + 350, Z_LOSA + 726.5),
+    "tablero": (X_EQ - 242.5, X_EQ + 242.5, Y_S, Y_S + 150, Z_LOSA + 350, Z_LOSA + 705),
 }
-Y_BAT = Y_N + 800.0  # coraza baterías → inversor
-Y_AC = Y_N + 1700.0  # la AC baja del SmartGuard al piso
+X_DCV = 925.0  # la DC baja por la pared entre las baterías y el inversor
+X_IN = EQ["inversor"][0] + 100  # entrada DC por debajo del inversor
+X_BAT = EQ["inversor"][0] + 300  # coraza baterías → inversor
 Y_PASE = Y_ESC + 300  # pase en la losa del nivel 2, junto al escalón
 # Autotransformador al pie de la bajada interior; P.C. hacia el centro, bajo el nivel 1 (usuario)
 AUTO = (A_L - 110, A_L, Y_ESC + 700, Y_ESC + 914, 1200.0, 1660.0)  # Victron 460×214×110 (ficha)
@@ -120,7 +122,7 @@ SUPUESTOS = [
     "Cubierta según Maps (≈ 0,115 m/px por la medición de 73,81 m): agua 2 de 6,9 m, división de "
     "2,5 m, agua 1 de 5,6 m y losa de equipos lateral de ≈ 1,9 m; teja a 15° con el borde alto en "
     "la división; división y nivel 1 de la losa 1 m bajo la cumbre (7 m) y nivel 2 ≈ 1,9 m más "
-    "abajo, muro de los equipos de 2,1 m sobre el nivel 1: verificar en obra.",
+    "abajo; pared de la cumbre de 1 m: verificar en obra.",
     "Anclajes en L para teja, riel y tornillería según el fabricante; retirar y reponer la teja "
     "en cada anclaje y sellar la perforación.",
 ]
@@ -178,39 +180,34 @@ def rutas(filas):
     xm = f["x0"] + ANCHO_MOD / 2
     yc = Y_S - 150  # caja de paso entre el borde alto del módulo y la división
     inv = EQ["inversor"]
-    y_in = inv[2] + 112.5
-    zt, zd = Z_ALTO + 100, Z_LOSA + 100
+    zt = Z_ALTO + 100
     dc = _fusionar([
-        (xm, yc, zt), (X_EQ, yc, zt),  # por el borde alto de la teja hacia el este
-        (X_EQ, Y_S + 90, zt),  # pasa el borde alto hacia la división
-        (X_EQ, Y_S + 90, zd),  # baja por el muro del agua 2 a la división (≈ 1 m)
-        (X_EQ, EQ["baterias"][2] - 50, zd),  # cruza la división y sigue al pie del muro
-        (X_EQ, EQ["baterias"][2] - 50, Z_LOSA + 1020), (X_EQ, y_in, Z_LOSA + 1020),
-        (X_EQ, y_in, inv[4]),  # entra por debajo al inversor
+        (xm, yc, zt), (X_DCV, yc, zt),  # por el borde alto de la teja
+        (X_DCV, Y_EQ, zt),  # pasa el borde alto hacia la división
+        (X_DCV, Y_EQ, Z_LOSA + 300),  # baja por la pared de la cumbre, junto a las baterías
+        (X_IN, Y_EQ, Z_LOSA + 300), (X_IN, Y_EQ, inv[4]),  # entra por debajo al inversor
     ])  # fmt: skip
     tab = EQ["tablero"]
     ya = AUTO[2] + 107
     ac = _fusionar([
-        (X_EQ, Y_AC, tab[4]), (X_EQ, Y_AC, Z_LOSA + 150),  # baja del SmartGuard al piso
-        (X_EQ, Y_ESC + 90, Z_LOSA + 150),  # junto al muro hasta el escalón
+        (X_EQ, Y_EQ, tab[4]), (X_EQ, Y_EQ, Z_LOSA + 150),  # baja del SmartGuard al piso
+        (X_EQ, Y_ESC + 90, Z_LOSA + 150),  # por la división y junto al muro hasta el escalón
         (X_EQ, Y_ESC + 90, Z_LOSA2 + 150),  # baja por el escalón al nivel 2
         (X_EQ, Y_PASE, Z_LOSA2 + 150),  # sobre el piso del nivel 2
         (X_EQ, Y_PASE, Z_CIELO),  # pase en la losa y baja por el interior al 1° piso
         (X_EQ, ya, Z_CIELO), (X_EQ, ya, AUTO[5]),  # bajo el techo hasta el autotransformador
     ])  # fmt: skip
-    enlace = [(X_EQ, inv[3], Z_LOSA + 1300), (X_EQ, tab[2], Z_LOSA + 1300)]
+    enlace = [(inv[1], Y_EQ, Z_LOSA + 540), (tab[0], Y_EQ, Z_LOSA + 540)]
     desc_dc = [
         "Caja de paso del arreglo, por el borde alto de la teja",
         "Pasa el borde alto hacia la división",
-        "Baja por el muro del agua 2 a la división (≈ 1 m)",
-        "Cruza la división al pie del muro de los equipos",
-        "Sube junto a las baterías",
+        "Baja por la pared de la cumbre, junto a las baterías",
         "Bajo el inversor",
         "Entra por debajo al inversor",
     ]
     desc_ac = [
-        "Baja del SmartGuard al piso del nivel 1",
-        "Junto al muro hasta el escalón",
+        "Baja del SmartGuard al piso de la división",
+        "Por la división y junto al muro hasta el escalón",
         "Baja por el escalón al nivel 2 (≈ 1,9 m), junto a la ventana",
         "Sobre el piso del nivel 2 hasta el pase",
         "Pase en la losa y baja por el interior al 1° piso",
@@ -229,7 +226,7 @@ def rutas(filas):
         "ac_total": sum(_largos(ac)) + sum(_largos(enlace)),
         "dc_vertical": 1.0,
         "curvas_ac": len(ac) - 2,
-        "ubic_bat": "En la losa lateral (nivel 1), contra el muro",
+        "ubic_bat": "Contra la pared de la cumbre (división)",
         "obs_ac": "Losa (dos niveles), pase e interior hasta el P.C.",
         "estructura": {"fila_m": sum(f_["largo"] for f_ in filas) / 1000},
         "filas_estructura": [
@@ -320,8 +317,8 @@ def _escena(lam, P, prof, filas, dc, ac, enlace, f=1.0) -> None:
     def cara(pts3, rel, capa="CUBIERTA"):
         lam.polilinea([P(*q) for q in pts3], capa, cerrada=True, relleno=rel)
 
-    def tope(y):  # corona del muro de la losa (bajo el borde del agua 1)
-        return z_norte(y) + 200
+    def tope(y):  # borde del agua 1 sobre el muro de la losa lateral
+        return z_norte(y)
 
     # Orden fijo de atrás hacia adelante (vista desde el noroeste)
     # 1) Agua 2 y división (al nivel del nivel 1 de la losa)
@@ -335,8 +332,9 @@ def _escena(lam, P, prof, filas, dc, ac, enlace, f=1.0) -> None:
           (A_L, Y_FIN, z_norte(Y_FIN))], "#c9653f")  # fmt: skip
     cara([(A_L, Y_FIN, 0), (W, Y_FIN, 0), (W, Y_FIN, z_norte(Y_FIN)),
           (A_L, Y_FIN, z_norte(Y_FIN))], "#efece5")  # fmt: skip
-    # 3) Muro de los equipos (cara oeste del volumen del agua 1, hacia la losa)
-    caja3d(lam, P, (A_L, A_L + E_MURO, Y_N, Y_ESC, tope(Y_ESC), Z_MURO1), "#f1ece3", "CUBIERTA")
+    # 3) Cara oeste del volumen del agua 1, hacia la losa lateral (sin muro adicional: usuario)
+    cara([(A_L, Y_N, Z_LOSA), (A_L, Y_ESC, Z_LOSA), (A_L, Y_ESC, tope(Y_ESC)),
+          (A_L, Y_N, tope(Y_N))], "#f1ece3")  # fmt: skip
     cara([(A_L, Y_ESC, Z_LOSA2), (A_L, Y_N2, Z_LOSA2), (A_L, Y_N2, tope(Y_N2)),
           (A_L, Y_ESC, tope(Y_ESC))], "#ebe5d9")  # fmt: skip
     # 4) Pisos de la losa (nivel 1 y nivel 2) y escalón
@@ -380,7 +378,7 @@ def _escena(lam, P, prof, filas, dc, ac, enlace, f=1.0) -> None:
 def isometrico(lam, area, filas, dc, ac, enlace) -> None:
     x0, y0, w, h = area
     esq = [(x, y, z) for x in (-1500, W + 1500) for y in (-1500, Y_FIN + 1500)
-           for z in (0, Z_MURO1 + 300)]  # fmt: skip
+           for z in (0, Z_ALTO + 600)]  # fmt: skip
     cp.VISTA["desde"] = "NO"
     P, prof, _k = _vista((x0 + 3, y0 + 3, w - 6, h - 6), esq, desde="NO")
     _escena(lam, P, prof, filas, dc, ac, enlace)
@@ -390,12 +388,12 @@ def isometrico(lam, area, filas, dc, ac, enlace) -> None:
     rot = [
         (P(xm, ym, z_sur(ym) + H_MOD), "Módulos sobre el agua 2 (teja)", 1),
         (P(*dc[0]), "Caja de paso, salida string S1.1.1", -1),
-        (P(X_EQ, (Y_S + Y_N) / 2, Z_LOSA + 100), 'DC: coraza 1" cruza la división', 1),
+        (P(X_DCV, Y_EQ, (Z_LOSA + Z_ALTO) / 2), 'DC: coraza 1" baja por la pared', -1),
         (P((VENTANA[0] + VENTANA[1]) / 2, Y_ESC, VENTANA[3]), "Ventana (escalón)", -1),
         (P(PC[0], PC[1], Z_PC[1]), "P.C. (interior, hacia el centro)", -1),
-        (P(inv[0], (inv[2] + inv[3]) / 2, (inv[4] + inv[5]) / 2), "Inversor", -1),
-        (P(bat[0], (bat[2] + bat[3]) / 2, (bat[4] + bat[5]) / 2), "Baterías", -1),
-        (P(tab[0], (tab[2] + tab[3]) / 2, (tab[4] + tab[5]) / 2), "SmartGuard", -1),
+        (P((inv[0] + inv[1]) / 2, inv[3], (inv[4] + inv[5]) / 2), "Inversor", -1),
+        (P((bat[0] + bat[1]) / 2, bat[3], (bat[4] + bat[5]) / 2), "Baterías", -1),
+        (P((tab[0] + tab[1]) / 2, tab[3], (tab[4] + tab[5]) / 2), "SmartGuard", 1),
         (P(X_EQ, Y_ESC + 90, (Z_LOSA + Z_LOSA2) / 2), "AC: IMC baja por el escalón al nivel 2", 1),
         (P(X_EQ, Y_PASE, Z_LOSA2), "Pase en la losa del nivel 2", 1),
         (P(AUTO[0], AUTO[2], AUTO[5]), "Autotransformador junto al P.C. (interior)", 1),
@@ -417,36 +415,31 @@ def isometrico(lam, area, filas, dc, ac, enlace) -> None:
 
 # ------------------------------------------------------------------------------- detalles
 def detalle_equipos(lam, x, y, d, L) -> None:
-    """Alzado del muro de los equipos (cara x = A_L) visto desde el oeste: la vía a la izquierda,
-    la división a la derecha. ESC 1:60."""
+    """Alzado de la pared de la cumbre del agua 2 vista desde la división (desde el norte: el este a
+    la izquierda), con los equipos lado a lado. ESC 1:30."""
     b = d["bat"]
-    k = 1 / 60
-    ya, yb = Y_N, Y_ESC + 700  # tramo dibujado (nivel 1 y el escalón)
+    k = 1 / 30
+    xr = 2600.0  # tramo dibujado x = 0..xr
 
-    def px(ym, zm):
-        return (x + (yb - ym) * k, y + (zm - Z_LOSA2) * k)
+    def px(xm, zm):
+        return (x + (xr - xm) * k, y + (zm - Z_LOSA) * k)
 
-    W_ = (yb - ya) * k
-    q0, q1 = px(Y_ESC, Z_LOSA), px(ya, Z_MURO1)  # muro sobre el nivel 1
-    lam.rect(q0[0], q0[1], q1[0] - q0[0], q1[1] - q0[1], "CUBIERTA", relleno="#f1ece3")
-    q0, q1 = px(yb, Z_LOSA2), px(Y_ESC, z_norte(Y_ESC) + 200)  # muro sobre el nivel 2
+    W_ = xr * k
+    q0, q1 = px(xr, Z_LOSA), px(0, Z_ALTO)
     lam.rect(q0[0], q0[1], q1[0] - q0[0], q1[1] - q0[1], "CUBIERTA", relleno="#ebe5d9")
-    a, b_ = px(Y_ESC, Z_LOSA - 200), px(ya, Z_LOSA)  # piso del nivel 1
-    lam.rect(a[0], a[1], b_[0] - a[0], b_[1] - a[1], "CUBIERTA", relleno="#3c3c3c")
-    a, b_ = px(yb, Z_LOSA2 - 200), px(Y_ESC, Z_LOSA2)  # piso del nivel 2
-    lam.rect(a[0], a[1], b_[0] - a[0], b_[1] - a[1], "CUBIERTA", relleno="#5a5a5a")
-    a, b_ = px(Y_ESC, Z_LOSA2), px(Y_ESC - 150, Z_LOSA)  # escalón
-    lam.rect(min(a[0], b_[0]), a[1], abs(b_[0] - a[0]), b_[1] - a[1], "CUBIERTA",
-             relleno="#d9d4cb")  # fmt: skip
-    lam.texto((x + W_ / 2, y + (Z_MURO1 - Z_LOSA2) * k + 4.5), "MURO DE LOS EQUIPOS (LOSA "
-              "LATERAL, NIVEL 1)", 1.3, "NOTA", "centro")  # fmt: skip
-    lam.texto((x + 1, y - 6.5), "Nivel 2 (≈ 1,9 m más abajo)", 1.1, "NOTA")
-    lam.texto((x + W_ - 1, y + (Z_LOSA - Z_LOSA2) * k + 0.8), "división →", 1.0, "NOTA", "der")
-    lam.texto((x + 1, y + (Z_MURO1 - Z_LOSA2) * k + 0.8), "← vía", 1.0, "NOTA")
+    q0, q1 = px(xr, Z_ALTO), px(0, Z_ALTO + 120)
+    lam.rect(q0[0], q0[1], q1[0] - q0[0], q1[1] - q0[1], "CUBIERTA", relleno="#c9653f")
+    lam.rect(x - 2, y - 6, W_ + 4, 6, "CUBIERTA", relleno="#3c3c3c")
+    lam.texto((x + W_ / 2, y + (Z_ALTO - Z_LOSA) * k + 9), "PARED DE LA CUMBRE (AGUA 2), VISTA "
+              "DESDE LA DIVISIÓN", 1.3, "NOTA", "centro")  # fmt: skip
+    lam.texto((x + 1, y + (Z_ALTO - Z_LOSA) * k + 5), "← este", 1.0, "NOTA")
+    lam.texto((x + W_ - 1, y + (Z_ALTO - Z_LOSA) * k + 5), "oeste →", 1.0, "NOTA", "der")
+    lam.texto((x + W_ / 2, y - 9.5), "Piso de la división (nivel 1), 1 m bajo la cumbre", 1.0,
+              "NOTA", "centro")  # fmt: skip
 
     def r(bx, col, capa, t1, t2=""):
-        _, _, y0, y1, z0, z1 = bx
-        p0, p1 = px(y1, z0), px(y0, z1)
+        x0, x1, _, _, z0, z1 = bx
+        p0, p1 = px(x1, z0), px(x0, z1)
         lam.rect(p0[0], p0[1], p1[0] - p0[0], p1[1] - p0[1], capa, relleno=col)
         cx, cy = (p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2
         lam.texto((cx, cy + (0.9 if t2 else 0)), t1, 1.1, "TEXTO", "centro", negrita=True)
@@ -457,32 +450,29 @@ def detalle_equipos(lam, x, y, d, L) -> None:
     r(EQ["inversor"], "#e9eef3", "AC", "INV.")
     r(EQ["tablero"], "#e6e6e6", "EQUIPO", "SG")
     inv, bat, tab = EQ["inversor"], EQ["baterias"], EQ["tablero"]
-    y_in = inv[2] + 112.5
-    yb_ = bat[2] - 50
-    tubo(lam, [px(Y_N + 100, Z_LOSA + 150), px(yb_, Z_LOSA + 150), px(yb_, Z_LOSA + 1020),
-               px(y_in, Z_LOSA + 1020), px(y_in, inv[4])], 1.1, "DC", "#f6c9c4",
-         abrazaderas=6)  # fmt: skip
-    tubo(lam, [px(Y_BAT, bat[5]), px(Y_BAT, inv[4])], 0.9, "DC", "#f6c9c4")
-    tubo(lam, [px(Y_BAT + 80, bat[5]), px(Y_BAT + 80, inv[4])], 0.7, "COMUNIC", "#c7eef2")
-    tubo(lam, [px(inv[3], Z_LOSA + 1300), px(tab[2], Z_LOSA + 1300)], 1.2, "AC", "#cfe0f5")
-    tubo(lam, [px(Y_AC, tab[4]), px(Y_AC, Z_LOSA + 150), px(Y_ESC + 90, Z_LOSA + 150),
-               px(Y_ESC + 90, Z_LOSA2 + 150), px(Y_PASE, Z_LOSA2 + 150)], 1.5, "AC", "#cfe0f5",
-         abrazaderas=6)  # fmt: skip
-    caja_paso(lam, px(Y_PASE, Z_LOSA2 + 150), 1.8)
-    _caja_texto(lam, (x + W_ + 3, y + 52), ['DC: coraza 1" que cruza la', "división y va al pie "
-                "del muro", "Cable FV 2x4 mm² + 1N° 8 AWG Cu"], h=1.05)  # fmt: skip
-    _guia(lam, px(Y_N + 250, Z_LOSA + 150), (x + W_ + 3, y + 49))
-    _caja_texto(lam, (x - 3, y + 26), ["AC: IMC baja del SmartGuard, va",
-                "junto al muro al escalón, baja al", "nivel 2 y entra por el pase (↓)"], h=1.05,
-                alinear="der")  # fmt: skip
-    _guia(lam, px(Y_ESC + 90, Z_LOSA - 900), (x - 3, y + 23))
-    _caja_texto(lam, (x - 3, y + 60), ["Enlace inversor ↔ SmartGuard", "(EPS / red, guía Huawei)"],
-                h=1.05, alinear="der")  # fmt: skip
-    _guia(lam, px((inv[3] + tab[2]) / 2, Z_LOSA + 1300), (x - 3, y + 57))
-    _caja_texto(lam, (x + W_ + 3, y + 34), [f"Baterías {b['texto']} (esquemáticas)",
-                'Coraza 1" batería · ¾" comunicaciones', f"Inversor {d['inversor_modelo']}"],
+    tubo(lam, [px(X_DCV, Z_ALTO + 120), px(X_DCV, Z_LOSA + 300), px(X_IN, Z_LOSA + 300),
+               px(X_IN, inv[4])], 1.1, "DC", "#f6c9c4", abrazaderas=2)  # fmt: skip
+    tubo(lam, [px(bat[1], Z_LOSA + 150), px(X_BAT, Z_LOSA + 150), px(X_BAT, inv[4])], 0.9, "DC",
+         "#f6c9c4")  # fmt: skip
+    tubo(lam, [px(bat[1], Z_LOSA + 80), px(X_BAT + 80, Z_LOSA + 80), px(X_BAT + 80, inv[4])], 0.7,
+         "COMUNIC", "#c7eef2")  # fmt: skip
+    tubo(lam, [px(inv[1], Z_LOSA + 540), px(tab[0], Z_LOSA + 540)], 1.2, "AC", "#cfe0f5")
+    tubo(lam, [px(X_EQ, tab[4]), px(X_EQ, Z_LOSA + 150)], 1.5, "AC", "#cfe0f5")
+    yt = y + (Z_ALTO - Z_LOSA) * k
+    _caja_texto(lam, (x + W_ + 3, yt + 2), ['DC: coraza 1" desde la teja,', "baja por la pared "
+                "entre las", "baterías y el inversor", "Cable FV 2x4 mm² + 1N° 8 AWG Cu"],
                 h=1.05)  # fmt: skip
-    _guia(lam, px(Y_BAT, Z_LOSA + 1050), (x + W_ + 3, y + 31))
+    _guia(lam, px(X_DCV, Z_ALTO - 150), (x + W_ + 3, yt - 1))
+    _caja_texto(lam, (x - 3, yt + 2), ["AC: IMC baja del SmartGuard al", "piso, va por la división "
+                "y junto", "al muro al escalón (nivel 2)"], h=1.05, alinear="der")  # fmt: skip
+    _guia(lam, px(X_EQ, Z_LOSA + 200), (x - 3, yt - 1))
+    _caja_texto(lam, (x - 3, y + 8), ["Enlace inversor ↔ SmartGuard", "(EPS / red, guía Huawei)"],
+                h=1.05, alinear="der")  # fmt: skip
+    _guia(lam, px((inv[1] + tab[0]) / 2, Z_LOSA + 540), (x - 3, y + 5))
+    _caja_texto(lam, (x + W_ + 3, y + 10), [f"Baterías {b['texto']} (esquemáticas)",
+                'Coraza 1" batería · ¾" comunicaciones', f"Inversor {d['inversor_modelo']}",
+                "Lado a lado: la pared tiene ≈ 1 m"], h=1.05)  # fmt: skip
+    _guia(lam, px(X_BAT, Z_LOSA + 150), (x + W_ + 3, y + 7))
 
 
 def detalle_punto_conexion(lam, x, y) -> None:
@@ -613,7 +603,7 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
     _caja_texto(lam, (278, 104), [
         "RUTA DC (rojo)", 'Coraza 1" por el borde alto de la teja y la división',
         "Cable FV 2x4 mm² (+/-) + 1N° 8 AWG Cu verde",
-        "Al pie del muro de los equipos hasta el inversor",
+        "Baja por la pared de la cumbre y entra por debajo al inversor",
         f"Longitud total DC: {L['dc_total']:.1f} m{sfx}",
     ], h=1.25)  # fmt: skip
     _caja_texto(lam, (278, 80), [
@@ -631,8 +621,8 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
               negrita=True)  # fmt: skip
     isometrico(lam, (14, 58, 200, 186), filas, dc, ac, enlace)
     _titulo_vista(lam, 16, 248, 1, "Esquema 3D de rutas DC (rojo) y AC (azul)", "SIN ESCALA")
-    detalle_equipos(lam, 275, 166, d, L)
-    _titulo_vista(lam, 222, 248, 2, "Equipos en la losa lateral (nivel 1)", "ESC 1:60")
+    detalle_equipos(lam, 262, 186, d, L)
+    _titulo_vista(lam, 222, 248, 2, "Equipos en la pared de la cumbre", "ESC 1:30")
     detalle_punto_conexion(lam, 262, 64)
     _titulo_vista(lam, 222, 152, 3, "Detalle hasta el punto de conexión", "ESC 1:100")
     cerrar(lam, ["Alimentadores AC en 6 AWG Cu según el unifilar (Huawei bifásico)."])

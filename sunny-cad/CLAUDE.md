@@ -147,7 +147,7 @@ Tomadas de un layout de referencia (Revit, Cali, HP3-15KL2 + BHF 3 módulos) y f
   medición en Maps (≈ 0,115 m/px): frente 10 m, cubierta sur 6,9 m, losa central 2,5 m, cubierta
   norte 5,6 m; teja a 15° con las aguas hacia afuera (borde alto en la losa). La losa de equipos
   tiene dos niveles (usuario): el nivel 1 (equipos, al oeste) es más corto y el nivel 2, más bajo,
-  se extiende más sin llegar al muro este. 9 módulos verticales sobre la cubierta sur (5 + 4, riel
+  se extiende más sin llegar al muro este, casi 2 m más abajo. 9 módulos verticales sobre la cubierta sur (5 + 4, riel
   completo). Equipos Huawei en el nivel 1 contra el muro sur (inversor sobre las baterías y
   SmartGuard); DC por la teja, la corona del muro oeste (el de la ventana) y baja por la columna
   naranja; AC por el piso del nivel 1 hasta el escalón, baja al nivel 2, pase en la losa y por el

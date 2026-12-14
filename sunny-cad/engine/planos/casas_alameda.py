@@ -87,7 +87,7 @@ VENTANA = (Y_S + 700, Y_S + 1800, Z_LOSA + 1000, Z_LOSA + 2000)  # en el muro oe
 # Losa de equipos en dos niveles (usuario): el nivel 1 (equipos) es más corto; el nivel 2, más
 # bajo, se extiende más pero no llega al fondo (muro este). La AC baja por el escalón entre ellos.
 L1, L2 = 3500.0, 8000.0  # fin del nivel 1 y del nivel 2 (supuestos)
-Z_LOSA2 = Z_LOSA - 900.0  # nivel 2 de la losa (supuesto)
+Z_LOSA2 = Z_LOSA - 1900.0  # nivel 2 de la losa: casi 2 m más abajo que el nivel 1 (usuario)
 # Módulos verticales sobre la cubierta sur, en hileras desde el borde alto (junto a la losa)
 MARGEN = 250.0
 RETIRO = 300.0  # del borde alto a la primera hilera
@@ -115,7 +115,8 @@ AUTO = (L1 + 1300, L1 + 1514, Y_S, Y_S + 110, 1200.0, 1660.0)  # Victron 460×21
 SUPUESTOS = [
     "Cubierta según Maps (≈ 0,115 m/px por la medición de 73,81 m): frente 10 m, cubierta sur "
     "6,9 m, losa 2,5 m, cubierta norte 5,6 m; teja a 15° con el borde alto en la losa; losa a "
-    "5,6 m (nivel 1) y 4,7 m (nivel 2) y borde de la teja 2,4 m sobre la losa; verificar en obra.",
+    "5,6 m (nivel 1) y 3,7 m (nivel 2, ≈ 1,9 m más abajo) y borde de la teja 2,4 m sobre la "
+    "losa; verificar en obra.",
     "Anclajes en L para teja, riel y tornillería según el fabricante; retirar y reponer la teja "
     "en cada anclaje y sellar la perforación.",
 ]
@@ -407,7 +408,7 @@ def isometrico(lam, area, filas, dc, ac, enlace) -> None:
             _guia(lam, p, (xcol, yq))
             _caja_texto(lam, (xcol, yq + 1.6), [t], h=1.3, alinear="der" if lado < 0 else "izq")
     lam.texto((x0 + 2, y0 + 2), f"Vista desde el noreste. Teja a {INCL:.0f}°; losa a 5,6 m "
-              "y 4,7 m (supuesto); cubierta norte en alambre. Punteado: dentro de la casa. "
+              "y 3,7 m (supuesto); cubierta norte en alambre. Punteado: dentro de la casa. "
               "Sin escala.",
               1.3, "NOTA")  # fmt: skip
 

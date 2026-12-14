@@ -401,3 +401,19 @@ def test_alameda_21_cubierta_sur_y_rutas() -> None:
     assert dc[-1][2] == inv[4]  # la DC entra por debajo al inversor
     assert ac[-1][2] == ca.AUTO[5]  # la AC llega al autotransformador (P.C.)
     assert len(_da) == len(ac) - 1 and len(_dd) == len(dc) - 1
+
+
+def test_morada_31_teja_y_rutas() -> None:
+    from shapely.geometry import box
+
+    from engine.planos import casas_morada as cm
+
+    f = cm.hilera(5)
+    mods = cm.modulos(f)
+    teja = box(0, 0, cm.X_C, cm.Y_C)
+    assert len(mods) == 5 and all(box(*m).within(teja) for m in mods)
+    dc, ac, _en, dd, da, _L = cm.rutas(f)
+    assert dc[-1][2] == cm.EQ["inversor"][4]  # la DC entra por debajo al inversor
+    assert ac[-1][2] == cm.AUTO[5]  # la AC llega al autotransformador junto al P.C.
+    assert len(dd) == len(dc) - 1 and len(da) == len(ac) - 1
+    assert all(x >= cm.X_C for x, *_ in (cm.EQ[k] for k in cm.EQ))  # equipos en la lavandería

@@ -154,6 +154,13 @@ Tomadas de un layout de referencia (Revit, Cali, HP3-15KL2 + BHF 3 módulos) y f
   corona del muro de la ventana y baja por la columna naranja; AC junto al muro hasta el escalón,
   baja al nivel 2, pase en la losa y por el interior al autotransformador junto al P.C. 3D desde el
   noroeste. Alturas, largos de los niveles y P.C. supuestos.
+- Paraíso de la Morada 31 (`engine/planos/casas_morada.py`, usuario): casa de un piso con teja
+  española (Maps: 62,78 m² → 16,6 × 3,78 m) a ≈ 15° que cae al norte, borde bajo a ≈ 3 m;
+  lavandería baja al extremo este (3 × 3 m, techo plano a 2,6 m, supuestos). 5 módulos verticales en
+  una hilera junto al borde alto, hacia el este. Equipos Huawei en el muro sur de la lavandería (al
+  frente, piscina) junto a la casa; DC por la teja y baja por la esquina de la casa; AC sube a la
+  corona del muro, dobla por la cara este sobre las ventanas hasta un pasamuro y entra al
+  autotransformador junto al P.C. (interior). 3D desde el sureste.
 - No poner fotos de referencia en los planos (usuario): solo usarlas para dibujar.
 - Distancias lineales de obra de Cali (`engine/planos/distancias.py`, usuario): DC (módulos →
   inversor) y AC (tablero FV → punto de conexión) por casa. Reemplazan el trazado 3D en los textos de

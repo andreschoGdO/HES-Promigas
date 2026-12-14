@@ -85,7 +85,7 @@ INCL = 15.0  # teja (supuesto, como Portón)
 TAN = math.tan(math.radians(INCL))
 COS = math.cos(math.radians(INCL))
 Z_ALTO = 8000.0  # borde alto de las aguas en la división (supuesto)
-Z_LOSA = Z_ALTO  # nivel 1 de la losa de equipos: al nivel de la división (usuario)
+Z_LOSA = Z_ALTO - 1000  # división y nivel 1 de la losa: 1 m bajo la cumbre de las aguas (usuario)
 Z_MURO1 = Z_LOSA + 2100  # corona del muro de los equipos sobre el nivel 1 (supuesto)
 Z_LOSA2 = Z_LOSA - 1900.0  # nivel 2: casi 2 m más abajo (usuario)
 Y_ESC = Y_N + 2300.0  # escalón entre el nivel 1 y el nivel 2 (supuesto)
@@ -119,8 +119,8 @@ Z_PC = (1300.0, 1900.0)
 SUPUESTOS = [
     "Cubierta según Maps (≈ 0,115 m/px por la medición de 73,81 m): agua 2 de 6,9 m, división de "
     "2,5 m, agua 1 de 5,6 m y losa de equipos lateral de ≈ 1,9 m; teja a 15° con el borde alto en "
-    "la división; nivel 1 de la losa al nivel de la división (8 m) y nivel 2 ≈ 1,9 m más abajo, "
-    "muro de los equipos de 2,1 m sobre el nivel 1: verificar en obra.",
+    "la división; división y nivel 1 de la losa 1 m bajo la cumbre (7 m) y nivel 2 ≈ 1,9 m más "
+    "abajo, muro de los equipos de 2,1 m sobre el nivel 1: verificar en obra.",
     "Anclajes en L para teja, riel y tornillería según el fabricante; retirar y reponer la teja "
     "en cada anclaje y sellar la perforación.",
 ]
@@ -179,9 +179,11 @@ def rutas(filas):
     yc = Y_S - 150  # caja de paso entre el borde alto del módulo y la división
     inv = EQ["inversor"]
     y_in = inv[2] + 112.5
-    zd = Z_LOSA + 100
+    zt, zd = Z_ALTO + 100, Z_LOSA + 100
     dc = _fusionar([
-        (xm, yc, zd), (X_EQ, yc, zd),  # por el borde alto de la teja hacia el este
+        (xm, yc, zt), (X_EQ, yc, zt),  # por el borde alto de la teja hacia el este
+        (X_EQ, Y_S + 90, zt),  # pasa el borde alto hacia la división
+        (X_EQ, Y_S + 90, zd),  # baja por el muro del agua 2 a la división (≈ 1 m)
         (X_EQ, EQ["baterias"][2] - 50, zd),  # cruza la división y sigue al pie del muro
         (X_EQ, EQ["baterias"][2] - 50, Z_LOSA + 1020), (X_EQ, y_in, Z_LOSA + 1020),
         (X_EQ, y_in, inv[4]),  # entra por debajo al inversor
@@ -199,6 +201,8 @@ def rutas(filas):
     enlace = [(X_EQ, inv[3], Z_LOSA + 1300), (X_EQ, tab[2], Z_LOSA + 1300)]
     desc_dc = [
         "Caja de paso del arreglo, por el borde alto de la teja",
+        "Pasa el borde alto hacia la división",
+        "Baja por el muro del agua 2 a la división (≈ 1 m)",
         "Cruza la división al pie del muro de los equipos",
         "Sube junto a las baterías",
         "Bajo el inversor",
@@ -323,8 +327,9 @@ def _escena(lam, P, prof, filas, dc, ac, enlace, f=1.0) -> None:
     # 1) Agua 2 y división (al nivel del nivel 1 de la losa)
     cara([(0, 0, 0), (0, Y_S, 0), (0, Y_S, Z_ALTO), (0, 0, z_sur(0))], "#efece5")
     cara([(0, 0, z_sur(0)), (W, 0, z_sur(0)), (W, Y_S, Z_ALTO), (0, Y_S, Z_ALTO)], "#c9653f")
-    cara([(0, Y_S, 0), (0, Y_N, 0), (0, Y_N, Z_ALTO), (0, Y_S, Z_ALTO)], "#f1ece3")
-    cara([(0, Y_S, Z_ALTO), (W, Y_S, Z_ALTO), (W, Y_N, Z_ALTO), (0, Y_N, Z_ALTO)], "#f7f7f7")
+    cara([(0, Y_S, 0), (0, Y_N, 0), (0, Y_N, Z_LOSA), (0, Y_S, Z_LOSA)], "#f1ece3")
+    cara([(0, Y_S, Z_LOSA), (W, Y_S, Z_LOSA), (W, Y_N, Z_LOSA), (0, Y_N, Z_LOSA)], "#f7f7f7")
+    cara([(0, Y_S, Z_LOSA), (W, Y_S, Z_LOSA), (W, Y_S, Z_ALTO), (0, Y_S, Z_ALTO)], "#ebe5d9")
     # 2) Agua 1 (teja y fachada a la vía)
     cara([(A_L, Y_N, Z_ALTO), (W, Y_N, Z_ALTO), (W, Y_FIN, z_norte(Y_FIN)),
           (A_L, Y_FIN, z_norte(Y_FIN))], "#c9653f")  # fmt: skip
@@ -395,7 +400,7 @@ def isometrico(lam, area, filas, dc, ac, enlace) -> None:
         (P(X_EQ, Y_PASE, Z_LOSA2), "Pase en la losa del nivel 2", 1),
         (P(AUTO[0], AUTO[2], AUTO[5]), "Autotransformador junto al P.C. (interior)", 1),
         (P(A_L + 3000, Y_FIN - 1500, z_norte(Y_FIN - 1500)), "Agua 1", 1),
-        (P(W - 2000, (Y_S + Y_N) / 2, Z_ALTO), "División entre las aguas", 1),
+        (P(W - 2000, (Y_S + Y_N) / 2, Z_LOSA), "División (1 m bajo la cumbre)", 1),
     ]
     for lado, xcol in ((-1, x0 + 46), (1, x0 + w - 56)):
         items = sorted(((p, t) for p, t, s in rot if s == lado), key=lambda it: -it[0][1])
@@ -406,8 +411,8 @@ def isometrico(lam, area, filas, dc, ac, enlace) -> None:
             _guia(lam, p, (xcol, yq))
             _caja_texto(lam, (xcol, yq + 1.6), [t], h=1.3, alinear="der" if lado < 0 else "izq")
     lam.texto((x0 + 2, y0 + 2), f"Vista desde el noroeste. Teja a {INCL:.0f}°; losa de equipos a "
-              "8 m (nivel 1, al de la división) y 6,1 m (nivel 2), supuestas. Punteado: "
-              "dentro de la casa. Sin escala.", 1.3, "NOTA")  # fmt: skip
+              "7 m (nivel 1 y división, 1 m bajo la cumbre) y 5,1 m (nivel 2), supuestas. "
+              "Punteado: dentro de la casa. Sin escala.", 1.3, "NOTA")  # fmt: skip
 
 
 # ------------------------------------------------------------------------------- detalles

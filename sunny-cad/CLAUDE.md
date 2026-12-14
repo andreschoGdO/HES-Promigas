@@ -143,6 +143,14 @@ Tomadas de un layout de referencia (Revit, Cali, HP3-15KL2 + BHF 3 módulos) y f
   pretil norte de la parte oeste, baja a la derecha del inversor y entra por debajo; enlace bajo la
   ventana; AC del tablero sube al pasamuro; canaleta interior hasta el P.C. como en la H27.
   Medidas supuestas.
+- Alameda de Cañasgorda 21 (`engine/planos/casas_alameda.py`, usuario): tipología como Portón;
+  medición en Maps (≈ 0,115 m/px): frente 10 m, cubierta sur 6,9 m, losa central 2,5 m, cubierta
+  norte 5,6 m; teja a 15° con las aguas hacia afuera (borde alto en la losa). 9 módulos verticales
+  sobre la cubierta sur (5 + 4, riel completo). Equipos Huawei en la losa contra el muro sur
+  (inversor sobre las baterías y SmartGuard); DC por la teja, la corona del muro oeste (el de la
+  ventana) y baja por la columna naranja; AC por el piso de la losa al borde norte, baja por la
+  fachada del patio, pasamuro y bajo el techo al autotransformador junto al P.C. (interior).
+  Alturas, patio y ubicación del P.C. supuestos.
 - No poner fotos de referencia en los planos (usuario): solo usarlas para dibujar.
 - Distancias lineales de obra de Cali (`engine/planos/distancias.py`, usuario): DC (módulos →
   inversor) y AC (tablero FV → punto de conexión) por casa. Reemplazan el trazado 3D en los textos de

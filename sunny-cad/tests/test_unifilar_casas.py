@@ -384,3 +384,20 @@ def test_doral_h27_columna_sin_cruces() -> None:
     finally:
         cd.MODO.update({"cubierto": False, "descubierto": False})
         cd.configurar_desc("I11")
+
+
+def test_alameda_21_cubierta_sur_y_rutas() -> None:
+    from shapely.geometry import box
+
+    from engine.planos import casas_alameda as ca
+
+    filas = ca.hileras(9)
+    mods = ca.modulos(filas)
+    assert len(mods) == 9 and sum(f["n"] for f in filas) == 9
+    sur = box(ca.MARGEN, ca.MARGEN, ca.W - ca.MARGEN, ca.Y_S)
+    assert all(box(*m).within(sur) for m in mods)  # todos en la cubierta sur
+    dc, ac, enlace, _dd, _da, L = ca.rutas(filas)
+    inv = ca.EQ["inversor"]
+    assert dc[-1][2] == inv[4]  # la DC entra por debajo al inversor
+    assert ac[-1][2] == ca.AUTO[5]  # la AC llega al autotransformador (P.C.)
+    assert len(_da) == len(ac) - 1 and len(_dd) == len(dc) - 1

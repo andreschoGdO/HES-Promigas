@@ -143,15 +143,16 @@ Tomadas de un layout de referencia (Revit, Cali, HP3-15KL2 + BHF 3 módulos) y f
   pretil norte de la parte oeste, baja a la derecha del inversor y entra por debajo; enlace bajo la
   ventana; AC del tablero sube al pasamuro; canaleta interior hasta el P.C. como en la H27.
   Medidas supuestas.
-- Alameda de Cañasgorda 21 (`engine/planos/casas_alameda.py`, usuario): tipología como Portón;
-  medición en Maps (≈ 0,115 m/px): frente 10 m, cubierta sur 6,9 m, losa central 2,5 m, cubierta
-  norte 5,6 m; teja a 15° con las aguas hacia afuera (borde alto en la losa). La losa de equipos
-  tiene dos niveles (usuario): el nivel 1 (equipos, al oeste) es más corto y el nivel 2, más bajo,
-  se extiende más sin llegar al muro este, casi 2 m más abajo. 9 módulos verticales sobre la cubierta sur (5 + 4, riel
-  completo). Equipos Huawei en el nivel 1 contra el muro sur (inversor sobre las baterías y
-  SmartGuard); DC por la teja, la corona del muro oeste (el de la ventana) y baja por la columna
-  naranja; AC por el piso del nivel 1 hasta el escalón, baja al nivel 2, pase en la losa y por el
-  interior al techo del 1° piso, al autotransformador junto al P.C. Niveles y P.C. supuestos.
+- Alameda de Cañasgorda 21 (`engine/planos/casas_alameda.py`, usuario): medición en Maps
+  (≈ 0,115 m/px). De sur a norte: agua 2 (6,9 m, teja a 15°, cae al sur), la división (losa que
+  separa las aguas, 2,5 m; no lleva equipos) y el agua 1 (5,6 m, cae a la vía). La losa de equipos
+  es una franja lateral de ≈ 1,9 m al oeste del agua 1, con dos niveles: el nivel 1 (equipos) junto
+  a la división y el nivel 2, casi 2 m más abajo, hacia la vía sin llegar al fondo. 9 módulos
+  verticales en una hilera sobre el agua 2. Equipos Huawei en el nivel 1 contra el muro este de la
+  losa (inversor sobre las baterías y SmartGuard); DC por la teja, cruza la división, va por la
+  corona del muro de la ventana y baja por la columna naranja; AC junto al muro hasta el escalón,
+  baja al nivel 2, pase en la losa y por el interior al autotransformador junto al P.C. 3D desde el
+  noroeste. Alturas, largos de los niveles y P.C. supuestos.
 - No poner fotos de referencia en los planos (usuario): solo usarlas para dibujar.
 - Distancias lineales de obra de Cali (`engine/planos/distancias.py`, usuario): DC (módulos →
   inversor) y AC (tablero FV → punto de conexión) por casa. Reemplazan el trazado 3D en los textos de

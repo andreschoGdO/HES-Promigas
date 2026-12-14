@@ -147,7 +147,8 @@ Tomadas de un layout de referencia (Revit, Cali, HP3-15KL2 + BHF 3 módulos) y f
   (≈ 0,115 m/px). De sur a norte: agua 2 (6,9 m, teja a 15°, cae al sur), la división (losa que
   separa las aguas, 2,5 m; no lleva equipos) y el agua 1 (5,6 m, cae a la vía). La losa de equipos
   es una franja lateral de ≈ 1,9 m al oeste del agua 1, con dos niveles: el nivel 1 (equipos) junto
-  a la división y el nivel 2, casi 2 m más abajo, hacia la vía sin llegar al fondo. 9 módulos
+  a la división y el nivel 2, casi 2 m más abajo, hacia la vía sin llegar al fondo (en el 3D no se
+  dibuja volumen después del nivel 2, usuario). 9 módulos
   verticales en una hilera sobre el agua 2. Equipos Huawei en el nivel 1 contra el muro este de la
   losa (inversor sobre las baterías y SmartGuard); DC por la teja, cruza la división, va por la
   corona del muro de la ventana y baja por la columna naranja; AC junto al muro hasta el escalón,

@@ -355,13 +355,8 @@ def _escena(lam, P, prof, filas, dc, ac, enlace, f=1.0) -> None:
          "#3c3c3c")  # fmt: skip
     # 5) Fachada oeste bajo la losa
     cara([(0, Y_N, 0), (0, Y_ESC, 0), (0, Y_ESC, Z_LOSA), (0, Y_N, Z_LOSA)], "#efece5")
-    # 6) Fondo: hasta donde no llega la losa sigue el agua 1 (volumen cerrado)
-    cara([(0, Y_N2, 0), (0, Y_FIN, 0), (0, Y_FIN, z_norte(Y_FIN)), (0, Y_N2, z_norte(Y_N2))],
-         "#efece5")  # fmt: skip
-    cara([(0, Y_FIN, 0), (A_L, Y_FIN, 0), (A_L, Y_FIN, z_norte(Y_FIN)), (0, Y_FIN, z_norte(Y_FIN))],
-         "#efece5")  # fmt: skip
-    cara([(0, Y_N2, z_norte(Y_N2)), (A_L, Y_N2, z_norte(Y_N2)), (A_L, Y_FIN, z_norte(Y_FIN)),
-          (0, Y_FIN, z_norte(Y_FIN))], "#c9653f")  # fmt: skip
+    cara([(0, Y_ESC, 0), (0, Y_N2, 0), (0, Y_N2, Z_LOSA2), (0, Y_ESC, Z_LOSA2)], "#efece5")
+    # (sin volumen en el fondo, después del nivel 2: usuario)
     v0, v1, w0, w1 = VENTANA
     lam.polilinea([P(v0, Y_N + 2, w0), P(v1, Y_N + 2, w0), P(v1, Y_N + 2, w1), P(v0, Y_N + 2, w1)],
                   "NOTA", cerrada=True, relleno="#cfe0ea")  # fmt: skip

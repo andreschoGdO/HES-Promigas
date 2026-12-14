@@ -322,47 +322,52 @@ def _escena(lam, P, prof, filas, dc, ac, enlace, f=1.0) -> None:
     """Vista desde el noroeste: agua 2, división, agua 1 y la losa lateral de equipos."""
     lam.polilinea([P(-1500, -1500, 0), P(W + 1500, -1500, 0), P(W + 1500, Y_FIN + 1500, 0),
                    P(-1500, Y_FIN + 1500, 0)], "NOTA", cerrada=True, relleno="#e2e8da")  # fmt: skip
-    caras: list = []
 
     def cara(pts3, rel, capa="CUBIERTA"):
-        c = [sum(q[i] for q in pts3) / len(pts3) for i in range(3)]
-        caras.append((prof(*c), [P(*q) for q in pts3], capa, rel))
+        lam.polilinea([P(*q) for q in pts3], capa, cerrada=True, relleno=rel)
 
-    # Agua 2 (cara oeste y teja) y división (cara oeste y corona)
+    def tope(y):  # corona del muro de la losa (bajo el borde del agua 1)
+        return z_norte(y) + 200
+
+    # Orden fijo de atrás hacia adelante (vista desde el noroeste)
+    # 1) Agua 2 y división, con el muro de la ventana (cara norte de la división sobre la losa)
     cara([(0, 0, 0), (0, Y_S, 0), (0, Y_S, Z_ALTO), (0, 0, z_sur(0))], "#efece5")
     cara([(0, 0, z_sur(0)), (W, 0, z_sur(0)), (W, Y_S, Z_ALTO), (0, Y_S, Z_ALTO)], "#c9653f")
     cara([(0, Y_S, 0), (0, Y_N, 0), (0, Y_N, Z_ALTO), (0, Y_S, Z_ALTO)], "#f1ece3")
     cara([(0, Y_S, Z_ALTO), (W, Y_S, Z_ALTO), (W, Y_N, Z_ALTO), (0, Y_N, Z_ALTO)], "#f7f7f7")
-    # Muro de la ventana (cara norte de la división sobre la losa)
     cara([(0, Y_N, Z_LOSA), (A_L, Y_N, Z_LOSA), (A_L, Y_N, Z_ALTO), (0, Y_N, Z_ALTO)], "#f4f4f4")
-    # Agua 1: muro oeste (el de los equipos), fachada a la vía y teja
-    cara([(A_L, Y_N, Z_LOSA2), (A_L, Y_FIN, Z_LOSA2), (A_L, Y_FIN, z_norte(Y_FIN)),
-          (A_L, Y_N, Z_ALTO)], "#f1ece3")  # fmt: skip
-    cara([(A_L, Y_FIN, 0), (W, Y_FIN, 0), (W, Y_FIN, z_norte(Y_FIN)),
-          (A_L, Y_FIN, z_norte(Y_FIN))], "#efece5")  # fmt: skip
+    # 2) Agua 1 (teja y fachada a la vía)
     cara([(A_L, Y_N, Z_ALTO), (W, Y_N, Z_ALTO), (W, Y_FIN, z_norte(Y_FIN)),
           (A_L, Y_FIN, z_norte(Y_FIN))], "#c9653f")  # fmt: skip
-    # Losa de equipos: volumen bajo los dos niveles, escalón y pisos
+    cara([(A_L, Y_FIN, 0), (W, Y_FIN, 0), (W, Y_FIN, z_norte(Y_FIN)),
+          (A_L, Y_FIN, z_norte(Y_FIN))], "#efece5")  # fmt: skip
+    # 3) Muro de los equipos (cara oeste del volumen del agua 1, hacia la losa)
+    cara([(A_L, Y_N, Z_LOSA), (A_L, Y_ESC, Z_LOSA), (A_L, Y_ESC, tope(Y_ESC)),
+          (A_L, Y_N, tope(Y_N))], "#f1ece3")  # fmt: skip
+    cara([(A_L, Y_ESC, Z_LOSA2), (A_L, Y_N2, Z_LOSA2), (A_L, Y_N2, tope(Y_N2)),
+          (A_L, Y_ESC, tope(Y_ESC))], "#ebe5d9")  # fmt: skip
+    # 4) Pisos de la losa (nivel 1 y nivel 2) y escalón
+    cara([(0, Y_ESC, Z_LOSA2), (A_L, Y_ESC, Z_LOSA2), (A_L, Y_N2, Z_LOSA2), (0, Y_N2, Z_LOSA2)],
+         "#5a5a5a")  # fmt: skip
+    cara([(0, Y_ESC, Z_LOSA2), (A_L, Y_ESC, Z_LOSA2), (A_L, Y_ESC, Z_LOSA), (0, Y_ESC, Z_LOSA)],
+         "#e9e5dc")  # fmt: skip
+    cara([(0, Y_N, Z_LOSA), (A_L, Y_N, Z_LOSA), (A_L, Y_ESC, Z_LOSA), (0, Y_ESC, Z_LOSA)],
+         "#3c3c3c")  # fmt: skip
+    # 5) Fachada oeste bajo la losa
     cara([(0, Y_N, 0), (0, Y_ESC, 0), (0, Y_ESC, Z_LOSA), (0, Y_N, Z_LOSA)], "#efece5")
     cara([(0, Y_ESC, 0), (0, Y_N2, 0), (0, Y_N2, Z_LOSA2), (0, Y_ESC, Z_LOSA2)], "#efece5")
-    cara([(0, Y_N, Z_LOSA), (A_L, Y_N, Z_LOSA), (A_L, Y_ESC, Z_LOSA), (0, Y_ESC, Z_LOSA)],
-         "#3c3c3c")  # nivel 1  # fmt: skip
-    cara([(0, Y_ESC, Z_LOSA2), (A_L, Y_ESC, Z_LOSA2), (A_L, Y_ESC, Z_LOSA), (0, Y_ESC, Z_LOSA)],
-         "#e9e5dc")  # escalón  # fmt: skip
-    cara([(0, Y_ESC, Z_LOSA2), (A_L, Y_ESC, Z_LOSA2), (A_L, Y_N2, Z_LOSA2), (0, Y_N2, Z_LOSA2)],
-         "#5a5a5a")  # nivel 2  # fmt: skip
-    for _p, pts, capa, rel in sorted(caras, key=lambda c: -c[0]):
-        lam.polilinea(pts, capa, cerrada=True, relleno=rel)
+    # 6) Fondo: hasta donde no llega la losa sigue el agua 1 (volumen cerrado)
+    cara([(0, Y_N2, 0), (0, Y_FIN, 0), (0, Y_FIN, z_norte(Y_FIN)), (0, Y_N2, z_norte(Y_N2))],
+         "#efece5")  # fmt: skip
+    cara([(0, Y_FIN, 0), (A_L, Y_FIN, 0), (A_L, Y_FIN, z_norte(Y_FIN)), (0, Y_FIN, z_norte(Y_FIN))],
+         "#efece5")  # fmt: skip
+    cara([(0, Y_N2, z_norte(Y_N2)), (A_L, Y_N2, z_norte(Y_N2)), (A_L, Y_FIN, z_norte(Y_FIN)),
+          (0, Y_FIN, z_norte(Y_FIN))], "#c9653f")  # fmt: skip
     v0, v1, w0, w1 = VENTANA
     lam.polilinea([P(v0, Y_N + 2, w0), P(v1, Y_N + 2, w0), P(v1, Y_N + 2, w1), P(v0, Y_N + 2, w1)],
                   "NOTA", cerrada=True, relleno="#cfe0ea")  # fmt: skip
     caja3d(lam, P, (COLUMNA[0], COLUMNA[1], COLUMNA[2], COLUMNA[3], Z_LOSA, Z_ALTO + 300),
            "#d9824f", "CUBIERTA")  # fmt: skip
-    # Fondo de la losa lateral (no llega la losa) en alambre
-    for yy in (Y_N2, Y_FIN):
-        lam.linea(P(0, yy, 0), P(0, yy, z_norte(yy)), "CUBIERTA", "discontinuo")
-    lam.polilinea([P(0, Y_N2, z_norte(Y_N2)), P(0, Y_FIN, z_norte(Y_FIN)),
-                   P(A_L, Y_FIN, z_norte(Y_FIN))], "CUBIERTA", trazo="discontinuo")  # fmt: skip
     # Módulos sobre la teja (coplanares)
     for x0, y0, x1, y1 in modulos(filas):
         za, zb = z_sur(y0) + H_MOD, z_sur(y1) + H_MOD

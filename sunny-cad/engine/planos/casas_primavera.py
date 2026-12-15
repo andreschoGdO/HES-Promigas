@@ -182,8 +182,9 @@ def es_fachada() -> bool:
 
 Z_DC_F, Z_E_F, Z_PASE_F = 1200.0, 1050.0, 2450.0  # 174: DC bajo el inversor, canaleta, pasamuro
 Z_DC_TOP = 2700.0  # 174: la DC cruza la cara de la columna sobre el pasamuro
-A_COL, L_COL, H_COL = 2000.0, 2000.0, 2800.0  # 174: columna de la bajante (supuesta): a lo largo
+A_COL, L_COL, H_COL = 2000.0, 2000.0, 2800.0  # 174: muro de la bajante (supuesto): a lo largo
 # de la fachada desde la esquina del frente, saliente hacia el patio y altura
+E_COL = 150.0  # 174: es un muro delgado (usuario), no un volumen
 
 
 def es_callejon() -> bool:
@@ -460,7 +461,7 @@ def geometria(casa: str) -> dict[str, Any]:
             g["bajante_ac"] = mapa_(W(fr, a_pase(g), 0))
         elif es_fachada():  # 174: sin callejón; bajante por la columna y pasamuro en la fachada
             g["bajante_dc"] = mapa_(W(fr, a_bajante(g), 90))  # baja a los equipos
-            q0, q1 = W(fr, 0, 0), W(fr, L_COL, A_COL)
+            q0, q1 = W(fr, 0, 0), W(fr, L_COL, -E_COL)
             g["columna"] = affinity.rotate(box(min(q0[0], q1[0]), min(q0[1], q1[1]),
                                                max(q0[0], q1[0]), max(q0[1], q1[1])),
                                            ROT_MAPA_DEG, origin=(0, 0))  # fmt: skip
@@ -1660,7 +1661,7 @@ def _escena3d(lam, P, prof, g, mods, R) -> None:
             lam.polilinea([P(x, y, 0) for x, y in cub], "NOTA", cerrada=True, relleno="#e3ddd2")
         elif es_fachada():  # 174: columna de la bajante (equipos en su cara lateral)
             cub = None
-            q0, q1 = W(fr, 0, 0), W(fr, L_COL, A_COL)
+            q0, q1 = W(fr, 0, 0), W(fr, L_COL, -E_COL)
             caja3d(lam, P, (min(q0[0], q1[0]), max(q0[0], q1[0]), min(q0[1], q1[1]),
                             max(q0[1], q1[1]), 0, H_COL), "#ecebe6", "CUBIERTA")  # fmt: skip
         else:  # patio descubierto (usuario) y callejón como en la 31
@@ -1821,7 +1822,7 @@ def isometrico(lam, area, g, mods, d) -> None:
             pb = W(fr, 90, 90)
             rot = [
                 (P(*dc[0]), f"Arreglo FV · caja de paso, salida {nombres_string(d)}", 1),
-                (P(*pb, 3800), 'DC: coraza 1" baja por la columna de la bajante', 1),
+                (P(*pb, 3800), 'DC: coraza 1" baja por el muro de la bajante', 1),
                 (P(*p_pase, Z_PASE_F), "AC: al pasamuro del comedor (canaleta interior)", 1),
                 (c_("auto"), "Autotransformador (gabinete IP)", 1),
                 (c_("inversor"), "Inversor (sobre la batería)", -1),
@@ -2621,14 +2622,14 @@ DESC_CIELO = [
 
 
 # Prado Verde 174 (foto del usuario): canaleta desde el pasamuro de la fachada, adosada al techo del
-# comedor, pasa frente a la columna, sigue sobre la escalera y baja por su muro al P.C. (x a la
+# comedor, pasa frente a la columna, sigue junto al muro de la escalera y baja al P.C. (x a la
 # derecha, y hacia el fondo, z arriba; vista desde el comedor)
-COMEDOR_RUTA = [(0.0, 3200.0, 2480.0), (4450.0, 3200.0, 2480.0), (4450.0, 4980.0, 2480.0),
-                (4450.0, 4980.0, 2100.0)]  # fmt: skip
+COMEDOR_RUTA = [(0.0, 3200.0, 2480.0), (4235.0, 3200.0, 2480.0), (4235.0, 4475.0, 2480.0),
+                (4235.0, 4475.0, 2100.0)]  # fmt: skip
 DESC_COMEDOR = [
     "Canaleta desde el pasamuro, adosada al techo, frente a la columna",
-    "Sobre la escalera hasta el muro del fondo",
-    "Baja por el muro de la escalera al P.C.",
+    "Por el techo junto al muro de la escalera",
+    "Baja por el muro de la escalera al P.C. (mira a la cocina)",
 ]
 
 
@@ -2910,7 +2911,7 @@ def detalle_equipos_fachada(lam, x, y, d, g) -> None:
     lam.rect(x, y, Wd, H_COL * k, "CUBIERTA", relleno="#f3f1ec")  # cara de la columna
     lam.rect(x + Wd, y, 6, (H_COL + 400) * k, "CUBIERTA", relleno="#dcd8d0")  # fachada (de canto)
     lam.rect(x - 2, y - 1.2, Wd + 10, 1.2, "CUBIERTA", relleno="#bdbdbd")
-    lam.texto((x + Wd / 2, y + H_COL * k + 2.5), "CARA LATERAL DE LA COLUMNA DE LA BAJANTE",
+    lam.texto((x + Wd / 2, y + H_COL * k + 2.5), "MURO DE LA BAJANTE (CARA LATERAL, DELGADO)",
               1.2, "NOTA", "centro")  # fmt: skip
     lam.texto((x + Wd + 3, y + (H_COL + 400) * k + 1.5), "fachada", 0.95, "NOTA", "centro")
     lam.texto((x + 1, y - 3.4), "Piso del patio (bajo la polisombra) · vista desde la puerta",
@@ -2951,7 +2952,7 @@ def detalle_equipos_fachada(lam, x, y, d, g) -> None:
     _cota(lam, px(L_COL, -250), px(0, -250), f"{L_COL / 1000:.2f}", off=-2, h=0.9)
     xl, xr = x - 6, x + Wd + 9
     _caja_texto(lam, (xl, y + (H_COL + 400) * k), ['DC: coraza 1" baja por la esquina',
-                "con la fachada, cruza la columna", "sobre el pasamuro y baja entre",
+                "con la fachada, cruza el muro", "sobre el pasamuro y baja entre",
                 "el SmartGuard y el inversor"], h=1.0, alinear="der")  # fmt: skip
     _guia(lam, px(ab, 2300), (xl, y + (H_COL + 400) * k - 3))
     _caja_texto(lam, (xl, y + 30), ["Canaleta inferior con división:", "SmartGuard, inversor,",
@@ -2972,7 +2973,7 @@ def render_comedor(lam, area) -> None:
     corrediza al patio a la izquierda, cocina al fondo, columna, escalera a la derecha y la
     canaleta desde el pasamuro hasta el P.C. Muebles y medidas supuestos, sin escala."""
     x0, y0, w, h = area
-    cam = (2500.0, -2700.0, 1250.0)
+    cam = (1700.0, -2700.0, 1250.0)
     XR, YF, ZT = 6500.0, 5000.0, 2600.0
 
     def proy(x, y_, z):
@@ -3029,10 +3030,28 @@ def render_comedor(lam, area) -> None:
     for yy0, yy1, z_0, z_1 in ((2000, 2700, 1500, 2000), (3300, 3900, 1650, 2050)):
         plano([(XR, yy0, z_0), (XR, yy1, z_0), (XR, yy1, z_1), (XR, yy0, z_1)], "#c9b9a0", "NOTA")
     caja((3500, 3850, 3300, 3650, 0, ZT), "#f6f5f1")  # columna
-    for i in range(8):  # escalera: sube hacia el fondo
-        caja((4300, 6300, 2400 + i * 320, YF, 0, (i + 1) * 170), "#d6cfc3")
-    caja((4300, 4600, YF - 80, YF, 1500, 2100), "#ffffff", "EQUIPO")  # P.C.
-    qpc = P(4450, YF - 80, 1800)
+    # escalera: 9 pasos de 170 × 280 mm que suben hacia el fondo, apoyada en su muro izquierdo
+    xs0, xs1, n_p, hp, tp = 4300.0, 5700.0, 9, 170.0, 280.0
+    ys0 = YF - n_p * tp
+    for i in range(n_p - 1, -1, -1):  # de atrás hacia adelante
+        ya, za = ys0 + i * tp, i * hp
+        plano([(xs0, ya, za), (xs1, ya, za), (xs1, ya, za + hp), (xs0, ya, za + hp)], "#cbc3b6")
+        if za + hp < cam[2]:
+            plano([(xs0, ya, za + hp), (xs1, ya, za + hp), (xs1, ya + tp, za + hp),
+                   (xs0, ya + tp, za + hp)], "#e2dbcf")  # fmt: skip
+        lam.linea(P(xs0, ya, za + hp), P(xs1, ya, za + hp), "NOTA")
+    y_muro = 3700.0  # muro de la escalera (mira a la cocina) desde la columna hasta el fondo
+    perfil = [(xs0, ys0, 0.0)]
+    for i in range(n_p):
+        ya = ys0 + i * tp
+        if ya >= y_muro:
+            break
+        perfil += [(xs0, ya, (i + 1) * hp), (xs0, min(ya + tp, y_muro), (i + 1) * hp)]
+    perfil.append((xs0, y_muro, 0.0))
+    plano(perfil, "#d8d0c3")  # costado de la escalera delante del muro
+    plano([(xs0, y_muro, 0), (xs0, YF, 0), (xs0, YF, ZT), (xs0, y_muro, ZT)], "#ece4d6")
+    caja((4170, 4300, 4300, 4650, 1500, 2100), "#ffffff", "EQUIPO")  # P.C. mira a la cocina
+    qpc = P(4170, 4475, 1800)
     lam.texto(qpc, "P.C.", 1.2, "ROJO", "centro", negrita=True)
     ruta = COMEDOR_RUTA
     tubo(lam, [P(*c_) for c_ in ruta], 1.8, "AC", "#e8ebee", abrazaderas=8)
@@ -3046,8 +3065,12 @@ def render_comedor(lam, area) -> None:
         (pm, "Pasamuro desde el patio (equipos al otro lado del muro)", (4, 14)),
         (P(2200, 3200, 2480), "Canaleta metálica con división, adosada al techo", (-20, 22)),
         (P(3500, 3200, 2480), "Pasa frente a la columna", (6, 30)),
-        (P(4450, 4100, 2480), "Sobre la escalera hasta el muro del fondo", (12, 18)),
-        (P(4600, YF - 80, 1500), "Tablero de distribución (P.C.) · punto de conexión", (14, -24)),
+        (P(4235, 3900, 2480), "Por el techo junto al muro de la escalera", (12, 18)),
+        (
+            P(4170, 4650, 1500),
+            "Tablero (P.C.) en el muro de la escalera, mirando a la cocina",
+            (-60, -26),
+        ),
     ]
     for p_, t, (dx, dy) in rot:
         tx, ty = p_[0] + dx, p_[1] + dy
@@ -3374,8 +3397,8 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
                           else 'Tubería IMC 2" adosada, abrazaderas c/ 1,5 m'),
             *texto_alim_ac(d)[:3],
             *(["Entra por el pasamuro de la fachada, sigue en canaleta",
-               "adosada al techo frente a la columna, pasa sobre la",
-               "escalera y baja por el muro del fondo al P.C."] if es_fachada() else
+               "adosada al techo frente a la columna, sigue junto al",
+               "muro de la escalera y baja al P.C. (mira a la cocina)."] if es_fachada() else
               ["Entra por un pasamuro sobre los muebles altos, va bajo",
                "el techo hasta la columna, la atraviesa por un segundo",
                "pasamuro y baja al tablero de distribución (P.C.)."] if es_callejon() else

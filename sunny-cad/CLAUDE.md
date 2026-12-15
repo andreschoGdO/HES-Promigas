@@ -215,15 +215,16 @@ Tomadas de un layout de referencia (Revit, Cali, HP3-15KL2 + BHF 3 módulos) y f
   por ese muro; AC cruza la ventana de la esquina; autotransformador y medidor al otro lado (interior)
   y baja al tablero de la cocina (modo `equipos: losa1`).
   Casa 174 (manzana P, modo `equipos: fachada` de `casas_primavera`, fotos y respuestas del usuario
-  2026-12-15): misma distribución de módulos; equipos en la cara lateral de la columna de la
-  bajante (perpendicular a la fachada hacia el patio, mirando a la puerta; columna supuesta de
-  2 × 2 × 2,8 m), vistos desde la puerta: SmartGuard (afuera), inversor sobre la batería y trafo
+  2026-12-15): misma distribución de módulos; equipos en la cara lateral del muro de la bajante
+  (muro delgado de ≈ 15 cm perpendicular a la fachada hacia el patio, mirando a la puerta;
+  saliente de 2 m y 2,8 m de alto supuestos), vistos desde la puerta: SmartGuard (afuera), inversor sobre la batería y trafo
   (gabinete IP) junto a la fachada. DC baja por la esquina de la fachada con la columna, cruza la
   cara sobre el pasamuro y baja entre el inversor y el SmartGuard, entra por debajo; canaleta
   inferior con división une los equipos; AC del trafo sube a 2,45 m y entra por un pasamuro en la
   fachada; adentro, canaleta metálica con división adosada al techo del comedor, frente a la
-  columna, sobre la escalera y baja por el muro del fondo al P.C.; toda la AC en canaleta. Hoja 5:
-  vista interior en perspectiva desde el comedor (patio a la izquierda, escalera a la derecha).
+  columna, junto al muro de la escalera y baja al P.C., que está en ese muro mirando a la cocina;
+  toda la AC en canaleta. Hoja 5: vista interior en perspectiva desde el comedor (patio a la
+  izquierda, escalera de 9 pasos a la derecha subiendo hacia el fondo).
 - Primavera: todas las casas con la tipología casa 60, techo en dos cubiertas (usuario): una fila de hasta
   9 módulos verticales/portrait en la cubierta baja (fondo 2,9 m) y una fila de hasta 7 en la alta; el
   tanque en una esquina de la alta y los aires en su borde norte (posiciones supuestas), sin reubicar

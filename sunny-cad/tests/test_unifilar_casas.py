@@ -455,11 +455,14 @@ def test_pradoverde_174_fachada() -> None:
         g = cp.geometria("174")
         assert cp.es_fachada() and cp.en_callejon() and not cp.en_losa1()
         a = cp._a_equipos(g)
-        # de izquierda a derecha (usuario): SmartGuard, inversor sobre la batería, autotransf.
-        assert a["tablero"][1] < a["inversor"][0] < a["inversor"][1] < a["auto"][0]
+        # cara lateral de la columna (usuario), desde la fachada: trafo, inversor sobre la
+        # batería y SmartGuard (afuera); pasamuro en la fachada, junto al trafo
+        assert cp.a_pase(g) < a["auto"][0] < a["auto"][1] < a["inversor"][0]
+        assert a["inversor"][1] < a["tablero"][0]
         assert a["baterias"][0] <= a["inversor"][0] and a["inversor"][1] <= a["baterias"][1]
-        assert a["tablero"][1] < cp.a_bajante(g) < a["inversor"][0]  # DC entre SG e inversor
-        assert a["auto"][1] < cp.a_pase(g)  # pasamuro a la derecha del autotransformador
+        assert a["inversor"][1] < cp.a_bajante(g) < a["tablero"][0]  # DC entre INV y SG
+        fr = cp.marco_muro(g)
+        assert abs(fr["u"][1]) < 1e-9 and abs(fr["n"][0]) < 1e-9  # perpendicular a la fachada
         eq = cp.equipos_callejon(g)
         # la canaleta inferior va por debajo de los equipos y de la entrada DC (no se cruzan)
         assert cp.Z_E_F < cp.Z_DC_F < eq["inversor"][4]  # DC entra por debajo al inversor

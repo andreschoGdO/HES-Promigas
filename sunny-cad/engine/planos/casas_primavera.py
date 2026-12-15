@@ -180,8 +180,9 @@ def es_fachada() -> bool:
     return CASA_MODO.get("equipos") == "fachada"
 
 
-Z_DC_F, Z_E_F, Z_PASE_F = 1200.0, 1050.0, 2450.0  # 174: DC bajo el inversor, canaleta, pasamuro
-Z_DC_TOP = 2700.0  # 174: la DC cruza la cara de la columna sobre el pasamuro
+Z_DC_F, Z_E_F, Z_PASE_F = 1200.0, 1010.0, 2450.0  # 174: DC bajo el inversor, canaleta, pasamuro
+Z_DC_TOP = 2900.0  # 174: la DC cruza por la corona del muro (2,8 m), lejos del pasamuro
+D_DC_F = 230.0  # 174: eje de la DC sobre el muro, por delante de la AC (90 mm) para no montarse
 A_COL, L_COL, H_COL = 2000.0, 2000.0, 2800.0  # 174: muro de la bajante (supuesto): a lo largo
 # de la fachada desde la esquina del frente, saliente hacia el patio y altura
 E_COL = 150.0  # 174: es un muro delgado (usuario), no un volumen
@@ -1344,7 +1345,7 @@ def _rutas_callejon(g, loc_mods):
     if es_fachada():  # 174: baja por la fachada entre el SmartGuard y el inversor
         xc, sx = fr["x_casa"], fr["sx"]
         ab = a_bajante(g)
-        yb = W(fr, 90, 90)[1]
+        yb = W(fr, 90, -E_COL - 90)[1]
         cerca = min(loc_mods, key=lambda m_: m_.distance(Point(xc, yb)))
         cy_ = cerca.centroid.y
         xb0 = cerca.bounds[0] if sx > 0 else cerca.bounds[2]
@@ -1352,11 +1353,14 @@ def _rutas_callejon(g, loc_mods):
         dc = _fusionar([
             (xb0 - sx * 150, cy_, _z_modulo(Z_CUB) + DESNIVEL / 2),  # caja de paso del arreglo
             (xb0 - sx * 150, cy_, zr), (xc + sx * 75, cy_, zr),  # al borde hacia el patio
-            (xc + sx * 75, yb, zr), P3(90, 90, zr),  # junto al borde y lo cruza
-            P3(90, 90, Z_DC_TOP),  # baja por la esquina de la fachada con la columna
-            P3(ab, 90, Z_DC_TOP),  # por la cara de la columna, sobre el pasamuro
-            P3(ab, 90, Z_DC_F),  # baja entre el inversor y el SmartGuard
-            P3(a_in, 90, Z_DC_F), P3(a_in, 90, inv[4]),  # entra por debajo al inversor
+            (xc + sx * 75, yb, zr), P3(90, -E_COL - 90, zr),  # cruza el borde
+            P3(90, -E_COL - 90, Z_DC_TOP),  # baja por la fachada, al otro lado del muro
+            P3(90, -E_COL / 2, Z_DC_TOP),  # sube a la corona del muro
+            P3(ab, -E_COL / 2, Z_DC_TOP),  # por la corona del muro hacia el patio
+            P3(ab, D_DC_F, Z_DC_TOP),  # pasa a la cara de los equipos
+            P3(ab, D_DC_F, Z_DC_F),  # baja entre el inversor y el SmartGuard
+            P3(a_in, D_DC_F, Z_DC_F), P3(a_in, 90, Z_DC_F),  # bajo el inversor
+            P3(a_in, 90, inv[4]),  # entra por debajo al inversor
         ])  # fmt: skip
         au = eq["auto"]
         aat = sum(a["auto"]) / 2
@@ -1369,16 +1373,18 @@ def _rutas_callejon(g, loc_mods):
             "Por la cubierta hasta el borde hacia el patio",
             "Junto al borde hasta la bajante",
             "Cruza el borde hacia el patio",
-            "Baja por la esquina de la fachada con la columna",
-            "Por la cara de la columna, sobre el pasamuro",
+            "Baja por la fachada, al otro lado del muro de la bajante",
+            "Sobre la corona del muro",
+            "Por la corona del muro hacia el patio (lejos del pasamuro)",
+            "Pasa a la cara de los equipos",
             "Baja entre el inversor y el SmartGuard",
             "Bajo el inversor",
+            "Hacia el muro, bajo el inversor",
             "Entra por debajo al inversor",
         ]
         desc_ac = [
-            "Sube del autotransformador por la columna",
-            "Por la columna hasta la fachada",
-            "Pasamuro al comedor (sigue en canaleta por el interior)",
+            "Sube del autotransformador por el muro",
+            "Por el muro a la fachada; pasamuro al comedor",
         ]
         return dc, ac, desc_dc, desc_ac
     tab = eq["tablero"]
@@ -2911,7 +2917,7 @@ def detalle_equipos_fachada(lam, x, y, d, g) -> None:
     lam.rect(x, y, Wd, H_COL * k, "CUBIERTA", relleno="#f3f1ec")  # cara de la columna
     lam.rect(x + Wd, y, 6, (H_COL + 400) * k, "CUBIERTA", relleno="#dcd8d0")  # fachada (de canto)
     lam.rect(x - 2, y - 1.2, Wd + 10, 1.2, "CUBIERTA", relleno="#bdbdbd")
-    lam.texto((x + Wd / 2, y + H_COL * k + 2.5), "MURO DE LA BAJANTE (CARA LATERAL, DELGADO)",
+    lam.texto((x + Wd / 2 - 6, y + (H_COL + 450) * k), "MURO DE LA BAJANTE (CARA LATERAL, DELGADO)",
               1.2, "NOTA", "centro")  # fmt: skip
     lam.texto((x + Wd + 3, y + (H_COL + 400) * k + 1.5), "fachada", 0.95, "NOTA", "centro")
     lam.texto((x + 1, y - 3.4), "Piso del patio (bajo la polisombra) · vista desde la puerta",
@@ -2935,9 +2941,9 @@ def detalle_equipos_fachada(lam, x, y, d, g) -> None:
     inv, au = eq["inversor"], eq["auto"]
     ab = a_bajante(g)
     a_in = a["inversor"][1] - 100
-    tubo(lam, [px(90, H_COL + 400), px(90, Z_DC_TOP), px(ab, Z_DC_TOP), px(ab, Z_DC_F),
-               px(a_in, Z_DC_F), px(a_in, inv[4])], 1.1, "DC", "#f6c9c4",
-         abrazaderas=6)  # fmt: skip
+    lam.polilinea([px(90, H_COL + 600), px(90, Z_DC_TOP)], "DC", trazo="discontinuo")  # detrás
+    tubo(lam, [px(90, Z_DC_TOP), px(ab, Z_DC_TOP), px(ab, Z_DC_F), px(a_in, Z_DC_F),
+               px(a_in, inv[4])], 1.1, "DC", "#f6c9c4", abrazaderas=6)  # fmt: skip
     for tr in canaleta_equipos(g):
         pts = [px((q[0] - ox_) * ux + (q[1] - oy_) * uy, q[2]) for q in tr]
         tubo(lam, pts, 1.3, "AC", "#cfe0f5")
@@ -2951,9 +2957,9 @@ def detalle_equipos_fachada(lam, x, y, d, g) -> None:
           h=0.9)  # fmt: skip
     _cota(lam, px(L_COL, -250), px(0, -250), f"{L_COL / 1000:.2f}", off=-2, h=0.9)
     xl, xr = x - 6, x + Wd + 9
-    _caja_texto(lam, (xl, y + (H_COL + 400) * k), ['DC: coraza 1" baja por la esquina',
-                "con la fachada, cruza el muro", "sobre el pasamuro y baja entre",
-                "el SmartGuard y el inversor"], h=1.0, alinear="der")  # fmt: skip
+    _caja_texto(lam, (xl, y + (H_COL + 400) * k), ['DC: coraza 1" baja por la fachada al',
+                "otro lado del muro (punteado), cruza", "por su corona y baja entre el",
+                "SmartGuard y el inversor"], h=1.0, alinear="der")  # fmt: skip
     _guia(lam, px(ab, 2300), (xl, y + (H_COL + 400) * k - 3))
     _caja_texto(lam, (xl, y + 30), ["Canaleta inferior con división:", "SmartGuard, inversor,",
                 "batería y trafo"], h=1.0, alinear="der")  # fmt: skip

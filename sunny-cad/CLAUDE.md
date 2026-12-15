@@ -218,8 +218,9 @@ Tomadas de un layout de referencia (Revit, Cali, HP3-15KL2 + BHF 3 módulos) y f
   2026-12-15): misma distribución de módulos; equipos en la cara lateral del muro de la bajante
   (muro delgado de ≈ 15 cm perpendicular a la fachada hacia el patio, mirando a la puerta;
   saliente de 2 m y 2,8 m de alto supuestos), vistos desde la puerta: SmartGuard (afuera), inversor sobre la batería y trafo
-  (gabinete IP) junto a la fachada. DC baja por la esquina de la fachada con la columna, cruza la
-  cara sobre el pasamuro y baja entre el inversor y el SmartGuard, entra por debajo; canaleta
+  (gabinete IP) junto a la fachada. DC baja por la fachada al otro lado del muro, cruza por su
+  corona (2,9 m) y baja por la cara de los equipos entre el inversor y el SmartGuard, lejos del
+  pasamuro (sin cruzarse con la AC), y entra por debajo; ejes: AC a 90 mm del muro, DC a 230 mm; canaleta
   inferior con división une los equipos; AC del trafo sube a 2,45 m y entra por un pasamuro en la
   fachada; adentro, canaleta metálica con división adosada al techo del comedor, frente a la
   columna, junto al muro de la escalera y baja al P.C., que está en ese muro mirando a la cocina;

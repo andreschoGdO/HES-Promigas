@@ -21,6 +21,7 @@ DISTANCIAS: dict[tuple[str, str], tuple[float, float]] = {
     ("ROSALESDELCASTILLO", "55"): (7.0, 12.0),
     ("ALAMEDADECANASGORD", "21"): (6.0, 14.0),
     ("PARAISODELAMORADA", "31"): (7.0, 9.0),
+    ("POBLADO", "13"): (8.0, 20.0),  # Poblado Villa Campestre (plano de ejemplo, 2026-12-15)
 }
 
 

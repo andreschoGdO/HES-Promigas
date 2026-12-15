@@ -42,7 +42,12 @@ CAPAS.update(
     }
 )
 
-DEPARTAMENTO = {"CARTAGENA": "Bolívar", "TURBACO": "Bolívar", "CALI": "Valle del Cauca"}
+DEPARTAMENTO = {
+    "CARTAGENA": "Bolívar",
+    "TURBACO": "Bolívar",
+    "CALI": "Valle del Cauca",
+    "PUERTO COLOMBIA": "Atlántico",
+}
 MODULO_REF = "ja-solar-jam72d40-595-mb"
 SALIDA = validar.RAIZ / "unifilares" / "privado"
 

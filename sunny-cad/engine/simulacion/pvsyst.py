@@ -25,7 +25,7 @@ RAIZ = Path(__file__).resolve().parents[2]
 DIR_PVSYST = RAIZ / "library" / "pvsyst"
 
 # SUPUESTOS: mínima ambiente de diseño (°C) para la tensión absoluta. Confirmar con datos del sitio.
-TMIN_C = {"CARTAGENA": 20.0, "TURBACO": 18.0, "CALI": 12.0}
+TMIN_C = {"CARTAGENA": 20.0, "TURBACO": 18.0, "CALI": 12.0, "PUERTO COLOMBIA": 20.0}
 T_VERANO_C = 60.0  # temperatura de celda para Vmp mínima (valor por defecto de PVsyst)
 T_INVIERNO_C = 20.0  # temperatura de celda para Vmp máxima (valor por defecto de PVsyst)
 

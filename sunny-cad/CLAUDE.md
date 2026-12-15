@@ -165,6 +165,15 @@ Tomadas de un layout de referencia (Revit, Cali, HP3-15KL2 + BHF 3 módulos) y f
   frente, piscina) junto a la casa; DC por la teja y baja por la esquina de la casa; AC sube a la
   corona del muro, dobla por la cara este sobre las ventanas hasta un pasamuro y entra al
   autotransformador junto al P.C. (interior). 3D desde el sureste.
+- Poblado Villa Campestre 13 (`engine/planos/casas_poblado.py`, Puerto Colombia, usuario
+  2026-12-15): no está en el Excel (fila del usuario: DEYE 15 kW trifásico, 8 módulos, 4 baterías,
+  1 BMS; coordenadas aproximadas en `privado/insumos/poblado.json`). Franja de teja de fibrocemento
+  de 10 × 2,55 m al este (no recibe carga): estructura tipo carport de acero galvanizado con
+  columnas sobre las coronas de los muros laterales (6 pórticos, tubo 100×100×3, vigas C 150×50×3,
+  amarres C 100×50×2, riostras en X en los vanos extremos, platina base y anclajes químicos ½"),
+  módulos verticales en una fila a 5° hacia el sur (predimensionamiento: verificar con ingeniero
+  estructural). Equipos en la fachada este (patio) como el plano de ejemplo Revit; DC 8 m, AC 20 m.
+  Genera 5 hojas (hojas 4 y 5 de estructura) y el unifilar.
 - No poner fotos de referencia en los planos (usuario): solo usarlas para dibujar.
 - Distancias lineales de obra de Cali (`engine/planos/distancias.py`, usuario): DC (módulos →
   inversor) y AC (tablero FV → punto de conexión) por casa. Reemplazan el trazado 3D en los textos de

@@ -177,6 +177,7 @@ def main(argv: list[str] | None = None) -> int:
         *[("casas_paraiso", [x, "--casa", c, *f]) for c in ("19", "20")],
         ("casas_alameda", [x, "--casa", "21", *f]),
         ("casas_morada", [x, "--casa", "31", *f]),
+        ("casas_poblado", f),  # también genera su unifilar
         *[("unifilar_casas", [x, "--proyecto", pr, *f])
           for pr in ("Primavera", "Prado verde", "DORAL", "PANCE CAMPESTRE",
                      "Porton de la rivera", "PARAISO DE CIUDAD JARDIN 2",

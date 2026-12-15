@@ -178,6 +178,9 @@ Tomadas de un layout de referencia (Revit, Cali, HP3-15KL2 + BHF 3 módulos) y f
   riostras en X en los vanos extremos, platina base y anclajes químicos ½"; módulos verticales en
   una fila (predimensionamiento: verificar con ingeniero estructural). Equipos en la fachada este (patio) como el plano de ejemplo Revit; DC 8 m, AC 20 m.
   Genera 5 hojas (hojas 4 y 5 de estructura) y el unifilar.
+  Fotomontajes (`engine/planos/fotomontaje_poblado.py`, usuario: "que se vea como algo ya real"):
+  carport y módulos sobre las fotos de dron del usuario (cenital y oblicua), calibrados con la teja
+  este; salen en `unifilares/privado/` (con la foto, fuera de git). No son planos.
 - No poner fotos de referencia en los planos (usuario): solo usarlas para dibujar.
 - Distancias lineales de obra de Cali (`engine/planos/distancias.py`, usuario): DC (módulos →
   inversor) y AC (tablero FV → punto de conexión) por casa. Reemplazan el trazado 3D en los textos de

@@ -41,15 +41,34 @@ CONJUNTO = {
 }
 # Casas de Prado Verde: manzana, lado (espejo si el frente da a la izquierda del mapa) y posición
 # en el plano de viviendas del usuario (píxeles de pradoverde_viviendas.webp)
-CASAS = {"110": {"manzana": "I", "espejo": False, "lote": "pequeno", "mapa": (347, 309)}}
+CASAS = {
+    "110": {"manzana": "I", "espejo": False, "lote": "pequeno", "mapa": (347, 309)},
+    # 174 (usuario, 2026-12-15): manzana P; equipos en la fachada hacia el patio, junto a la
+    # puerta; DC baja por esa fachada; AC al pasamuro y canaleta interior hasta el P.C.
+    "174": {"manzana": "P", "espejo": False, "lote": "pequeno", "mapa": (606, 205),
+            "equipos": "fachada"},
+}  # fmt: skip
+# Configuración por casa que reemplaza la del conjunto (la 174 no usa el modo de la losa)
+CONJUNTO_CASA = {
+    "174": {
+        "equipos": None,
+        "fotos": [],
+        "supuestos": [
+            "Geometría de la vivienda tomada del plano tipo de Prado Verde Primavera (casa 60).",
+            "Equipos en la fachada hacia el patio (1° piso), junto a la puerta, bajo la "
+            "polisombra; autotransformador en gabinete IP; P.C. en el muro de la escalera.",
+        ],
+    },
+}
 
 
 def laminas(d, fecha: str, disenador: str = ""):
     """Láminas con la configuración del conjunto Prado Verde (se restaura la de Primavera)."""
     previo = dict(cp.CONJUNTO)
     cp.CONJUNTO.update(CONJUNTO)
+    cp.CONJUNTO.update(CONJUNTO_CASA.get(str(d["casa"]), {}))
     for k, v in CASAS.items():
-        cp.CASAS.setdefault(k, v)
+        cp.CASAS[k] = v
     try:
         return cp.laminas(d, fecha, disenador)
     finally:

@@ -440,3 +440,33 @@ def test_poblado_13_carport() -> None:
     dc, ac, _en, dd, da, _L = cp_.rutas()
     assert dc[-1][2] == cp_.EQ["inversor"][4]  # la DC entra por debajo al inversor
     assert len(dd) == len(dc) - 1 and len(da) == len(ac) - 1
+
+
+def test_pradoverde_174_fachada() -> None:
+    from engine.planos import casas_pradoverde as pv
+    from engine.planos import casas_primavera as cp
+
+    for k, v in pv.CASAS.items():
+        cp.CASAS[k] = v
+    previo = dict(cp.CONJUNTO)
+    cp.CONJUNTO.update(pv.CONJUNTO)
+    cp.CONJUNTO.update(pv.CONJUNTO_CASA["174"])
+    try:
+        g = cp.geometria("174")
+        assert cp.es_fachada() and cp.en_callejon() and not cp.en_losa1()
+        a = cp._a_equipos(g)
+        # de izquierda a derecha (usuario): SmartGuard, inversor sobre la batería, autotransf.
+        assert a["tablero"][1] < a["inversor"][0] < a["inversor"][1] < a["auto"][0]
+        assert a["baterias"][0] <= a["inversor"][0] and a["inversor"][1] <= a["baterias"][1]
+        assert a["tablero"][1] < cp.a_bajante(g) < a["inversor"][0]  # DC entre SG e inversor
+        assert a["auto"][1] < cp.a_pase(g)  # pasamuro a la derecha del autotransformador
+        eq = cp.equipos_callejon(g)
+        # la canaleta inferior va por debajo de los equipos y de la entrada DC (no se cruzan)
+        assert cp.Z_E_F < cp.Z_DC_F < eq["inversor"][4]  # DC entra por debajo al inversor
+        assert cp.Z_E_F < min(eq[k][4] for k in ("tablero", "auto"))
+        ruta, _d = cp.ruta_interior()
+        assert ruta[-1][2] < ruta[0][2]  # la canaleta interior baja al P.C.
+    finally:
+        cp.CONJUNTO.clear()
+        cp.CONJUNTO.update(previo)
+        cp.CASA_MODO["equipos"] = None

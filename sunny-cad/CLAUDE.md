@@ -214,6 +214,14 @@ Tomadas de un layout de referencia (Revit, Cali, HP3-15KL2 + BHF 3 módulos) y f
   Casa 110 (manzana I): equipos sobre la losa del 1° piso contra el muro del volumen alto; DC baja
   por ese muro; AC cruza la ventana de la esquina; autotransformador y medidor al otro lado (interior)
   y baja al tablero de la cocina (modo `equipos: losa1`).
+  Casa 174 (manzana P, modo `equipos: fachada` de `casas_primavera`, fotos y respuestas del usuario
+  2026-12-15): misma distribución de módulos; equipos en la fachada de la casa hacia el patio
+  (1° piso, bajo la polisombra), junto a la puerta corrediza, de izquierda a derecha: SmartGuard,
+  inversor sobre la batería y autotransformador en gabinete IP. DC baja por esa fachada entre el
+  SmartGuard y el inversor y entra por debajo; canaleta inferior con división une los equipos por
+  debajo (no cruza la DC); AC del autotransformador sube a un pasamuro a 2,45 m y sigue en canaleta
+  metálica con división bajo el techo del comedor, rodea la columna, pasa sobre la cocina y baja
+  por el muro de la escalera al P.C.; toda la AC en canaleta (sin IMC). Hoja 5: vista del comedor.
 - Primavera: todas las casas con la tipología casa 60, techo en dos cubiertas (usuario): una fila de hasta
   9 módulos verticales/portrait en la cubierta baja (fondo 2,9 m) y una fila de hasta 7 en la alta; el
   tanque en una esquina de la alta y los aires en su borde norte (posiciones supuestas), sin reubicar

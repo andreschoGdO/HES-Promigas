@@ -159,17 +159,27 @@ def montaje() -> Image.Image:
     return out
 
 
-# ------------------------------------------------------------------------------- vista oblicua
-FOTO_OBL = SALIDA / "insumos" / "poblado13_150.png"
-ESC_OBL = 4  # la foto oblicua es pequeña: se trabaja a 4× y se entrega a 3×
-# calibración de la teja este (plano de la corona, z = 0) en la foto a 4×
-PUNTOS_OBL = {
-    (cp.X_LS, 0.0): (640.0, 795.0),
-    (cp.W_C, 0.0): (930.0, 830.0),
-    (cp.W_C, cp.D_T): (915.0, 300.0),
-    (cp.X_LS, cp.D_T): (655.0, 300.0),
-}
-VERT = 0.72  # px verticales por px horizontales (cámara a ≈ 44° sobre el horizonte)
+# ------------------------------------------------------------------------------- vistas oblicuas
+VERT = 0.72  # px verticales por px horizontales (cámara a ≈ 45° sobre el horizonte)
+# Calibración de la teja este (plano de la corona, z = 0) en cada foto oblicua, en px de la foto
+# original: (x, y) del modelo → (u, v). Esquinas: fachada (y = 0) y fin de la teja (y = D_T).
+VISTAS = {
+    "OBLICUO": ("poblado13_150.png", {(cp.X_LS, 0.0): (160.0, 198.75),
+                                     (cp.W_C, 0.0): (232.5, 207.5),
+                                     (cp.W_C, cp.D_T): (228.75, 75.0),
+                                     (cp.X_LS, cp.D_T): (163.75, 75.0)}),
+    "NORTE": ("poblado13_152.webp", {(cp.W_C, 0.0): (165.0, 78.0), (cp.X_LS, 0.0): (215.0, 80.0),
+                                    (cp.W_C, cp.D_T): (150.0, 190.0),
+                                    (cp.X_LS, cp.D_T): (218.0, 190.0)}),
+    "SUROESTE": ("poblado13_153.webp", {(cp.X_LS, 0.0): (393.0, 158.0),
+                                       (cp.W_C, 0.0): (472.0, 162.0),
+                                       (cp.W_C, cp.D_T): (408.0, 62.0),
+                                       (cp.X_LS, cp.D_T): (335.0, 58.0)}),
+    "ESTE": ("poblado13_154.webp", {(cp.W_C, 0.0): (154.0, 177.5), (cp.X_LS, 0.0): (205.0, 145.0),
+                                   (cp.W_C, cp.D_T): (317.5, 265.0),
+                                   (cp.X_LS, cp.D_T): (355.0, 227.5)}),
+}  # fmt: skip
+ESC_OBL = 4  # las fotos oblicuas son pequeñas: se trabaja a 4× y se entrega a 3×
 
 
 def _homografia(src, dst) -> np.ndarray:
@@ -182,28 +192,60 @@ def _homografia(src, dst) -> np.ndarray:
     return np.append(h, 1).reshape(3, 3)
 
 
-H_OBL = _homografia(list(PUNTOS_OBL), list(PUNTOS_OBL.values()))
-
-
-def po(x: float, y: float, z: float = 0.0) -> tuple[float, float]:
-    """Punto del modelo (mm; z sobre la corona del muro este) → foto oblicua a 4×."""
-    q = H_OBL @ np.array([x, y, 1.0])
-    u, v = q[0] / q[2], q[1] / q[2]
-    q2 = H_OBL @ np.array([x + 1000, y, 1.0])
-    esc = math.hypot(q2[0] / q2[2] - u, q2[1] / q2[2] - v)  # px por metro en ese punto
-    return u, v - z / 1000 * esc * VERT
-
-
 def _coef_perspectiva(dst, src) -> list[float]:
     """Coeficientes de PIL (salida → entrada) para llevar el cuadrilátero src a dst."""
     h = _homografia(dst, src)
     return list((h / h[2, 2]).flatten()[:8])
 
 
-def montaje_oblicuo() -> Image.Image:
-    foto = Image.open(FOTO_OBL).convert("RGB")
+class Camara:
+    """Proyección aproximada: homografía del plano de la corona y vertical de la foto."""
+
+    def __init__(self, puntos: dict, esc: float):
+        self.h = _homografia(list(puntos), [(u * esc, v * esc) for u, v in puntos.values()])
+
+    def _plano(self, x, y):
+        q = self.h @ np.array([x, y, 1.0])
+        return q[0] / q[2], q[1] / q[2]
+
+    def __call__(self, x: float, y: float, z: float = 0.0) -> tuple[float, float]:
+        u, v = self._plano(x, y)
+        u2, v2 = self._plano(x + 1000, y)
+        u3, v3 = self._plano(x, y + 1000)
+        esc = (math.hypot(u2 - u, v2 - v) + math.hypot(u3 - u, v3 - v)) / 2  # px por metro
+        return u, v - z / 1000 * esc * VERT
+
+
+def _area(pts) -> float:
+    return 0.5 * sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(pts, pts[1:] + pts[:1], strict=True))
+
+
+def _caja(d, P, caja, color, signo, tapa=True) -> None:
+    """Caja (x0, x1, y0, y1, z0, z1) con sus caras visibles (orientación) y sombreado: luz del
+    oeste y de arriba."""
+    x0, x1, y0, y1, z0, z1 = caja
+    caras = [
+        ([(x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1)], 0.80),  # sur
+        ([(x1, y1, z0), (x0, y1, z0), (x0, y1, z1), (x1, y1, z1)], 0.72),  # norte
+        ([(x1, y0, z0), (x1, y1, z0), (x1, y1, z1), (x1, y0, z1)], 0.62),  # este (sombra)
+        ([(x0, y1, z0), (x0, y0, z0), (x0, y0, z1), (x0, y1, z1)], 0.95),  # oeste (sol)
+    ]
+    if tapa:
+        caras.append(([(x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)], 1.0))
+    for pts, f in caras:
+        q = [P(*p) for p in pts]
+        if _area(q) * signo > 0:
+            c = tuple(min(255, round(v * f)) for v in color[:3]) + (255,)
+            d.polygon(q, fill=c, outline=tuple(round(v * 0.6) for v in color[:3]) + (255,))
+
+
+def montaje_vista(nombre: str) -> Image.Image:
+    archivo, puntos = VISTAS[nombre]
+    foto = Image.open(SALIDA / "insumos" / archivo).convert("RGB")
     foto = foto.resize((foto.width * ESC_OBL, foto.height * ESC_OBL), Image.LANCZOS)
     W, H = foto.size
+    P = Camara(puntos, ESC_OBL)
+    signo = 1 if _area([P(0, 0, 0), P(1000, 0, 0), P(1000, 1000, 0), P(0, 1000, 0)]) > 0 else -1
     zr = cp.Z_PR
     zm = cp.z_mod(cp.P_Y[0]) - zr  # cara inferior de los módulos sobre la corona
     zc = cp.z_cab(cp.P_Y[0]) - zr
@@ -211,44 +253,37 @@ def montaje_oblicuo() -> Image.Image:
     y0m, y1m = cp.Y0, cp.Y0 + cp.L_FILA
     # sombra sobre la teja (sol del oeste: hacia el este), recortada a la teja
     s_ = Image.new("L", (W, H), 0)
-    ds = ImageDraw.Draw(s_)
-    dx = 700
-    zt = cp.Z_FIB - zr
-    ds.polygon([po(x0m + dx, y0m, zt), po(min(x1m + dx, cp.W_C - 150), y0m, zt),
-                po(min(x1m + dx, cp.W_C - 150), min(y1m, cp.D_T), zt),
-                po(x0m + dx, min(y1m, cp.D_T), zt)], fill=190)  # fmt: skip
-    ds.polygon([po(cp.X_LS, 0, zt), po(x0m + dx, 0, zt), po(x0m + dx, cp.D_T, zt),
-                po(cp.X_LS, cp.D_T, zt)], fill=90)  # fmt: skip
-    s_ = s_.filter(ImageFilter.GaussianBlur(6))
+    zt, dx = cp.Z_FIB - zr, 700
+    xs1 = min(x1m + dx, cp.W_C - cp.E_M)
+    ImageDraw.Draw(s_).polygon([P(x0m + dx, y0m, zt), P(xs1, y0m, zt), P(xs1, cp.D_T, zt),
+                                P(x0m + dx, cp.D_T, zt)], fill=185)  # fmt: skip
+    s_ = s_.filter(ImageFilter.GaussianBlur(5))
     foto = Image.composite(Image.blend(foto, Image.new("RGB", (W, H), (30, 30, 34)), 0.6), foto,
                            s_)  # fmt: skip
     capa = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(capa)
-    gal, gal_osc, gal_cla = (168, 174, 180, 255), (118, 123, 128, 255), (205, 210, 214, 255)
-    # columnas (de atrás hacia adelante) y vigas
-    for yp in sorted(cp.P_Y, reverse=True):
-        for x, y, _ in [c for c in cp.estructura()["columnas"] if c[1] == yp]:
-            zb = cp.base(y) - zr
-            d.polygon([po(x - 50, y - 50, zb), po(x + 50, y - 50, zb), po(x + 50, y - 50, zc),
-                       po(x - 50, y - 50, zc)], fill=gal, outline=gal_osc)  # fmt: skip
-            d.polygon([po(x + 50, y - 50, zb), po(x + 50, y + 50, zb), po(x + 50, y + 50, zc),
-                       po(x + 50, y - 50, zc)], fill=gal_osc)  # fmt: skip
-        xv = cp.x_viga(yp)
-        d.polygon([po(xv, yp - 25, zc + 150), po(cp.W_C, yp - 25, zc + 150),
-                   po(cp.W_C, yp + 25, zc + 150), po(xv, yp + 25, zc + 150)],
-                  fill=gal_cla)  # fmt: skip
-        d.polygon([po(xv, yp - 25, zc), po(cp.W_C, yp - 25, zc), po(cp.W_C, yp - 25, zc + 150),
-                   po(xv, yp - 25, zc + 150)], fill=gal, outline=gal_osc)  # fmt: skip
-        if yp < cp.D_T:  # platina P3 sobre la losa
-            d.polygon([po(cp.X_LS - cp.APOYO, yp - 150, zc - 10), po(cp.X_LS, yp - 150, zc - 10),
-                       po(cp.X_LS, yp - 150, zc), po(cp.X_LS - cp.APOYO, yp - 150, zc)],
-                      fill=(90, 92, 96, 255))  # fmt: skip
-    # coraza DC: baja por la columna P3 y por la fachada
-    xd, yd = cp.X_COL[-1] + 60, cp.Y_DC
-    d.line([po(xd, yd, zc - 80), po(xd, yd, 0), po(cp.W_C + 40, yd, 0), po(cp.W_C + 40, yd, -2500)],
-           fill=(128, 128, 124, 255), width=5)  # fmt: skip
+    gal = (178, 184, 190)
+    cajas = []
+    for x, y, _ in cp.estructura()["columnas"]:
+        cajas.append(((x - 50, x + 50, y - 50, y + 50, cp.base(y) - zr, zc), gal))
+    for yp in cp.P_Y:
+        cajas.append(((cp.x_viga(yp), cp.W_C, yp - 25, yp + 25, zc, zc + cp.H_VIGA), gal))
+        if yp < cp.D_T:
+            cajas.append(((cp.X_LS - cp.APOYO, cp.X_LS, yp - 150, yp + 150, zc - 10, zc),
+                          (95, 98, 102)))  # fmt: skip
+    xa = cp.X_COL[-1] - 75
+    cajas.append(((xa - 25, xa + 25, cp.P_Y[0], cp.P_Y[-1], zc - cp.H_AMARRE, zc), gal))
+    yd = cp.Y_DC  # coraza DC: baja por la columna P3 y por la fachada
+    cajas.append(((cp.X_COL[-1] + 50, cp.X_COL[-1] + 80, yd - 15, yd + 15, 0, zc - 80),
+                  (130, 130, 126)))  # fmt: skip
+    cajas.append(((cp.W_C, cp.W_C + 30, yd - 15, yd + 15, -2500, 0), (130, 130, 126)))
+    for c, col in sorted(
+        cajas, key=lambda it: P((it[0][0] + it[0][1]) / 2, (it[0][2] + it[0][3]) / 2, it[0][5])[1]
+    ):
+        _caja(d, P, c, col, signo)
+    # canto del campo de módulos (marco), luego la cara superior con la textura
+    _caja(d, P, (x0m, x1m, y0m, y1m, zm, zm + 35), (160, 165, 170), signo, tapa=False)
     foto = Image.alpha_composite(foto.convert("RGBA"), capa)
-    # campo de módulos: textura en planta llevada en perspectiva
     k = 0.25  # px de textura por mm
     tw, th = round((x1m - x0m) * k), round((y1m - y0m) * k)
     tex = Image.new("RGB", (tw, th), (40, 44, 50))
@@ -258,33 +293,35 @@ def montaje_oblicuo() -> Image.Image:
         tex.paste(m, (0, round((y1m - yb) * k)))
     t = np.asarray(tex, float)
     yy, xx = np.mgrid[0:th, 0:tw]
-    f = (
-        0.12 + 0.30 * (1 - yy / th) + 0.05 * xx / tw
-    )  # más cielo al fondo
+    dst = [P(x0m, y1m, zm + 35), P(x1m, y1m, zm + 35), P(x1m, y0m, zm + 35), P(x0m, y0m, zm + 35)]
+    lejos = 1 - yy / th if dst[0][1] < dst[3][1] else yy / th  # el borde más alto en la foto
+    f = 0.12 + 0.28 * lejos + 0.05 * xx / tw  # más cielo reflejado en lo lejano (ángulo rasante)
     vid = (t.mean(axis=2) < 110)[..., None]
     t = np.where(vid, t * (1 - f[..., None]) + np.array([188, 200, 216]) * f[..., None], t)
     tex = Image.fromarray(np.clip(t, 0, 255).astype(np.uint8))
-    dst = [po(x0m, y1m, zm + 35), po(x1m, y1m, zm + 35), po(x1m, y0m, zm + 35),
-           po(x0m, y0m, zm + 35)]  # fmt: skip
     src = [(0, 0), (tw, 0), (tw, th), (0, th)]
     plano = tex.transform((W, H), Image.PERSPECTIVE, _coef_perspectiva(dst, src), Image.BICUBIC)
     masc = Image.new("L", (W, H), 0)
     ImageDraw.Draw(masc).polygon(dst, fill=255)
     out = foto.convert("RGB")
     out.paste(plano, (0, 0), masc)
-    # canto frontal del campo (marco del módulo) y leve desenfoque para igualar la foto
-    d2 = ImageDraw.Draw(out)
-    d2.polygon([po(x0m, y0m, zm), po(x1m, y0m, zm), po(x1m, y0m, zm + 35), po(x0m, y0m, zm + 35)],
-               fill=(150, 155, 160))  # fmt: skip
-    bx = [round(min(p[0] for p in dst)) - 60, round(min(p[1] for p in dst)) - 20,
-          round(max(p[0] for p in dst)) + 80, round(max(p[1] for p in dst)) + 160]  # fmt: skip
-    zona = out.crop(bx).filter(ImageFilter.GaussianBlur(1.6))
-    out.paste(zona, bx[:2])
+    # igualar la nitidez de la foto ampliada
+    todos = dst + [P(cp.X_LS - cp.APOYO, cp.P_Y[0], 0), P(cp.W_C, cp.P_Y[0], -2500)]
+    bx = [
+        max(0, round(min(p[0] for p in todos)) - 40),
+        max(0, round(min(p[1] for p in todos)) - 40),
+        min(W, round(max(p[0] for p in todos)) + 40),
+        min(H, round(max(p[1] for p in todos)) + 40),
+    ]
+    out.paste(out.crop(bx).filter(ImageFilter.GaussianBlur(1.6)), bx[:2])
     return out.resize((W * 3 // 4, H * 3 // 4), Image.LANCZOS)
 
 
 def main() -> int:
-    for nombre, f in (("FOTOMONTAJE", montaje), ("FOTOMONTAJE-OBLICUO", montaje_oblicuo)):
+    trabajos = [("FOTOMONTAJE", montaje)] + [
+        (f"FOTOMONTAJE-{v}", lambda v=v: montaje_vista(v)) for v in VISTAS
+    ]
+    for nombre, f in trabajos:
         ruta = SALIDA / f"PRO-ELE-POBLADOVILLA-C13-{nombre}.jpg"
         f().save(ruta, quality=93)
         print(ruta)

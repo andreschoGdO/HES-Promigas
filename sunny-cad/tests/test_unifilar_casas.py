@@ -488,18 +488,19 @@ def test_pradoverde_137_lateral() -> None:
         g = cp.geometria("137")
         assert cp.es_lateral() and cp.es_fachada() and not cp.en_losa1()
         a = cp._a_equipos(g)
-        # muro lateral desde la fachada (usuario): SmartGuard más cerca de la casa, inversor
-        # sobre las baterías y la DC atraviesa el techo del patio junto al inversor
-        assert a["tablero"][1] < a["inversor"][0] < a["inversor"][1] < cp.a_bajante(g)
-        assert a["baterias"][0] <= a["inversor"][0] and a["inversor"][1] <= a["baterias"][1]
-        eq = cp.equipos_callejon(g)
-        # el autotransformador va en la fachada (a ≤ 110 mm del muro de la casa), antes de la
-        # puerta, y el pasamuro sobre la puerta de la cocina
         fr = cp.marco_muro(g)
-        ox, oy = fr["o"]
-        d_at = [(y_ - oy) * fr["n"][1] for y_ in eq["auto"][2:4]]
-        assert max(d_at) < cp.LAT["puerta_d"][0] < cp.LAT["pase_d"] < cp.LAT["puerta_d"][1]
-        assert cp.Z_E_F < cp.Z_DC_F < eq["inversor"][4] < cp.Z_PASE_F < cp.LAT["techo"]
+        # en la fachada hacia el patio (usuario), desde la esquina del lindero: bajante DC,
+        # inversor sobre la batería, SmartGuard, ... y autotransformador junto a la puerta de la
+        # cocina, con el pasamuro sobre ella; el patio entero bajo techo
+        assert cp.a_bajante(g) < a["inversor"][0] < a["inversor"][1] < a["tablero"][0]
+        assert a["baterias"][0] <= a["inversor"][0] and a["inversor"][1] <= a["baterias"][1]
+        c0, c1, hc = cp.LAT["cocina"]
+        assert a["tablero"][1] < c0 < cp.LAT["pase"] < c1 < a["auto"][0] < fr["a1"]
+        assert hc < cp.LAT["z_pase"] < cp.LAT["z_ac"] < cp.LAT["techo"]
+        eq = cp.equipos_callejon(g)
+        assert cp.Z_E_F < cp.Z_DC_F < eq["inversor"][4] < cp.LAT["techo"]
+        # la DC entra al inversor por el lado de la esquina y la canaleta por el del SmartGuard
+        assert a["inversor"][0] < cp.LAT["a_dc_in"] < cp.LAT["a_can"] < a["inversor"][1]
     finally:
         cp.CONJUNTO.clear()
         cp.CONJUNTO.update(previo)

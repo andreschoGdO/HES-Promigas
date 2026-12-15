@@ -489,18 +489,20 @@ def test_pradoverde_137_lateral() -> None:
         assert cp.es_lateral() and cp.es_fachada() and not cp.en_losa1()
         a = cp._a_equipos(g)
         fr = cp.marco_muro(g)
-        # en la fachada hacia el patio (usuario), desde la esquina del lindero: bajante DC,
-        # inversor sobre la batería, SmartGuard, ... y autotransformador junto a la puerta de la
-        # cocina, con el pasamuro sobre ella; el patio entero bajo techo
+        # muro corto del patio junto a la cocina (usuario), desde la esquina con el muro largo:
+        # bajante DC, inversor sobre la batería y SmartGuard hacia la casa
         assert cp.a_bajante(g) < a["inversor"][0] < a["inversor"][1] < a["tablero"][0]
+        assert a["tablero"][1] < fr["a1"] < fr["largo"]
         assert a["baterias"][0] <= a["inversor"][0] and a["inversor"][1] <= a["baterias"][1]
+        # autotransformador en la fachada antes de la puerta de la cocina, pasamuro sobre ella
         c0, c1, hc = cp.LAT["cocina"]
-        assert a["tablero"][1] < c0 < cp.LAT["pase"] < c1 < a["auto"][0] < fr["a1"]
+        assert cp.LAT["auto_t"][1] < c0 < cp.LAT["pase_t"] < c1
         assert hc < cp.LAT["z_pase"] < cp.LAT["z_ac"] < cp.LAT["techo"]
         eq = cp.equipos_callejon(g)
         assert cp.Z_E_F < cp.Z_DC_F < eq["inversor"][4] < cp.LAT["techo"]
         # la DC entra al inversor por el lado de la esquina y la canaleta por el del SmartGuard
         assert a["inversor"][0] < cp.LAT["a_dc_in"] < cp.LAT["a_can"] < a["inversor"][1]
+        assert cp.vista_casa() == "NO"
     finally:
         cp.CONJUNTO.clear()
         cp.CONJUNTO.update(previo)

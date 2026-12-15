@@ -226,15 +226,16 @@ Tomadas de un layout de referencia (Revit, Cali, HP3-15KL2 + BHF 3 módulos) y f
   columna, junto al muro de la escalera y baja al P.C., que está en ese muro mirando a la cocina;
   toda la AC en canaleta. Hoja 5: vista interior en perspectiva desde el comedor (patio a la
   izquierda, escalera de 9 pasos a la derecha subiendo hacia el fondo).
-  Casa 137 (manzana N, modo `equipos: lateral`, fotos y croquis del usuario 2026-12-15): todo el
-  patio bajo techo (guadua, ≈ 2,7 m). Equipos en la fachada de la casa hacia el patio (el muro de
-  las puertas, no el lindero; usuario), desde la esquina del lindero, a la derecha vista desde el
-  patio: bajante DC, inversor sobre las 2 baterías y SmartGuard; luego mueble, puerta corrediza,
-  puerta y puerta de la cocina, con el autotransformador (bajo techo, sin gabinete) junto a ella.
-  DC baja por la esquina, atraviesa el techo del patio y entra por debajo al inversor; canaleta
-  inferior une SmartGuard e inversor; AC en canaleta con división bajo el techo del patio sobre las
-  puertas, baja al autotransformador y vuelve a un pasamuro sobre la puerta de la cocina (2,3 m);
-  P.C. como en la 174. Vanos, mueble y posiciones supuestos.
+  Casa 137 (manzana N, modo `equipos: lateral`, fotos, croquis y marcas del usuario 2026-12-15):
+  todo el patio bajo techo (guadua, ≈ 2,7 m). Equipos en el muro corto del patio junto a la cocina
+  (perpendicular a la casa, ≈ 3,5 m; "pared equipos" del usuario); el muro largo, paralelo a la
+  casa, es la "pared". Vistos desde el patio: inversor sobre las 2 baterías en la esquina con el
+  muro largo (derecha) y SmartGuard hacia la casa. DC baja por la fachada, va sobre el techo del
+  patio por el muro de equipos y baja en la esquina al inversor (por debajo); canaleta inferior une
+  SmartGuard e inversor; AC en canaleta con división bajo el techo del patio hasta la fachada, baja
+  al autotransformador (en la fachada, bajo techo, sin gabinete, antes de la puerta de la cocina) y
+  entra por un pasamuro sobre esa puerta (2,3 m); P.C. como en la 174. 3D desde el noroeste local.
+  Puerta de la cocina y posiciones supuestas.
   Si faltan los insumos privados (mapa del conjunto, json de coordenadas), la hoja 1 deja el
   recuadro del mapa con aviso y usa las coordenadas de la casa.
 - Primavera: todas las casas con la tipología casa 60, techo en dos cubiertas (usuario): una fila de hasta

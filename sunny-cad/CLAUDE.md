@@ -167,11 +167,14 @@ Tomadas de un layout de referencia (Revit, Cali, HP3-15KL2 + BHF 3 módulos) y f
   autotransformador junto al P.C. (interior). 3D desde el sureste.
 - Poblado Villa Campestre 13 (`engine/planos/casas_poblado.py`, Puerto Colombia, usuario
   2026-12-15): no está en el Excel (fila del usuario: DEYE 15 kW trifásico, 8 módulos, 4 baterías,
-  1 BMS; coordenadas aproximadas en `privado/insumos/poblado.json`). Franja de teja de fibrocemento
-  de 10 × 2,55 m al este (no recibe carga) junto al volumen del piso superior, cuya losa está
-  ≈ 1 m sobre la teja (foto del usuario). Carport de acero galvanizado horizontal y a nivel de esa
-  losa (usuario): 6 vigas C 150×50×3 apoyadas al oeste 300 mm sobre el borde de la losa (platina P3)
-  y al este en columnas de tubo 100×100×3 sobre la corona del muro de la fachada, amarre C 100×50×2,
+  1 BMS; coordenadas aproximadas en `privado/insumos/poblado.json`). Cubierta de oeste a este (foto
+  y Maps, área y perímetro): teja oeste y teja este de fibrocemento iguales (≈ 8,05 × 3,17 m, no
+  reciben carga) y entre ellas el volumen del piso superior, con su losa ≈ 7,15 × 2,76 m alineada
+  al norte y ≈ 1 m sobre la teja; al norte, la losa de los aires (≈ 2,4 m, supuesta). Carport de
+  acero galvanizado horizontal a nivel de esa losa (usuario) sobre la teja este, ≈ 9,4 m de largo
+  (sobresale ≈ 1,2 m sobre la losa de los aires, usuario): vigas C 150×50×3 P1–P6 apoyadas al oeste
+  300 mm sobre el borde de la losa (platina P3) y al este en columnas de tubo 100×100×3 sobre la
+  corona del muro de la fachada; P7 con dos columnas en la losa de los aires; amarre C 100×50×2,
   riostras en X en los vanos extremos, platina base y anclajes químicos ½"; módulos verticales en
   una fila (predimensionamiento: verificar con ingeniero estructural). Equipos en la fachada este (patio) como el plano de ejemplo Revit; DC 8 m, AC 20 m.
   Genera 5 hojas (hojas 4 y 5 de estructura) y el unifilar.

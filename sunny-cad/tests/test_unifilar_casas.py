@@ -420,23 +420,23 @@ def test_morada_31_teja_y_rutas() -> None:
 
 
 def test_poblado_13_carport() -> None:
-    import math
 
     from shapely.geometry import box
 
     from engine.planos import casas_poblado as cp_
 
-    franja = box(cp_.X_F0, 0, cp_.W_C, cp_.D_C)
+    franja = box(cp_.X_LS, 0, cp_.W_C, cp_.D_C)
     mods = cp_.modulos()
     assert len(mods) == 8 and all(box(*m).within(franja) for m in mods)
+    assert cp_.Y0 + cp_.L_FILA > cp_.D_T  # la fila pasa sobre la losa de los aires (usuario)
     e = cp_.estructura()
-    assert len(e["columnas"]) == 6  # columnas solo sobre la corona este
-    assert all(x in cp_.X_COL for x, _, _ in e["columnas"])
-    assert e["vano"] < 1800  # pórticos cada ≈ 1,75 m
+    assert len(e["columnas"]) == 8  # 6 sobre la corona este + 2 en la losa de los aires (P7)
+    losa = [y for y in cp_.P_Y if cp_.Y_LS0 <= y <= cp_.D_T]
+    assert len(losa) == cp_.N_LOSA  # las vigas P1–P6 se apoyan en la losa del piso superior
+    assert max(b - a for a, b in zip(cp_.P_Y, cp_.P_Y[1:], strict=False)) < 1800
     # carport horizontal, a nivel de la losa del piso superior (usuario)
     assert {round(cp_.z_mod(y)) for y in cp_.P_Y} == {round(cp_.z_mod(cp_.P_Y[0]))}
     assert 0 <= cp_.z_mod(cp_.P_Y[0]) - cp_.Z_LS < 250
-    assert math.isclose(cp_.z_cab(cp_.P_Y[0]), cp_.Z_LS + cp_.PLATINA[2])  # viga sobre P3
     dc, ac, _en, dd, da, _L = cp_.rutas()
     assert dc[-1][2] == cp_.EQ["inversor"][4]  # la DC entra por debajo al inversor
     assert len(dd) == len(dc) - 1 and len(da) == len(ac) - 1

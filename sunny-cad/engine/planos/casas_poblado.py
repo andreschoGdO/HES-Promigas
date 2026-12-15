@@ -81,13 +81,19 @@ CASA = {
 }
 
 # ------------------------------------------------------------------------------- vivienda (mm)
-# x al este, y al norte, origen en la esquina suroeste. Franja de fibrocemento al este (medición
-# del usuario en Maps: 10 × 2,55 m), junto a la fachada este (patio). Niveles del plano de ejemplo.
-D_C = 10000.0  # fondo de la casa (largo de la franja)
-A_F = 2550.0  # ancho de la franja de fibrocemento
-W_C = 8200.0  # ancho de la casa (supuesto, del plano de ejemplo)
-X_F0 = W_C - A_F  # muro oeste de la franja
+# x al este, y al norte, origen en la esquina suroeste. De oeste a este (foto y mediciones del
+# usuario en Maps, área y perímetro): teja oeste, losa del piso superior y teja este (paneles), las
+# dos tejas iguales (≈ 8,05 × 3,17 m) y la losa ≈ 7,15 × 2,76 m alineada al norte; al norte, la
+# losa de cubierta con los aires. Niveles del plano de ejemplo.
+D_T = 8050.0  # largo de las tejas (norte–sur)
+A_F = 3170.0  # ancho de cada teja
+A_LS, L_LS = 2760.0, 7150.0  # losa del piso superior: ancho y largo
+D_N = 2400.0  # losa de los aires al norte de las tejas (foto del dron; supuesto)
+D_C = D_T + D_N  # fondo de la casa
+W_C = 2 * A_F + A_LS  # ancho de la casa
 E_M = 150.0  # espesor de los muros
+X_F0 = W_C - A_F - E_M  # muro del volumen del piso superior hacia la teja este
+Y_LS0 = D_T - L_LS  # la losa empieza ≈ 0,9 m detrás de la fachada (alineada al norte)
 Z_N2, Z_CUB = 3000.0, 6000.0  # nivel 2 y nivel de cubierta (ejemplo)
 Z_PR = 6300.0  # corona de los muros a los lados de la franja (supuesto)
 Z_FIB = 6050.0  # teja de fibrocemento (esquemática)
@@ -95,7 +101,7 @@ Z_FIB = 6050.0  # teja de fibrocemento (esquemática)
 # usuario). Carport sin inclinación, a nivel de esa losa (usuario): las vigas se apoyan al oeste
 # sobre el borde de la losa y al este en columnas sobre la corona del muro de la fachada.
 Z_LS = 7000.0  # losa del piso superior (≈ 1 m sobre la teja; supuesto)
-X_LS = X_F0 + E_M  # borde de la losa del piso superior (cara hacia la franja)
+X_LS = X_F0 + E_M  # borde este de la losa del piso superior (cara hacia la teja este)
 APOYO = 300.0  # apoyo de cada viga sobre la losa
 # Carport: módulos verticales (largo de 2278 mm de este a oeste) en una fila a lo largo de la
 # franja, horizontales (usuario)
@@ -104,11 +110,13 @@ TAN, COS = math.tan(math.radians(INCL)), math.cos(math.radians(INCL))
 N_MOD = 8
 SEP = 20.0
 L_FILA = (N_MOD * ANCHO_MOD + (N_MOD - 1) * SEP) * COS  # en planta
-Y0 = (D_C - L_FILA) / 2
+Y0 = 300.0  # la fila empieza 0,3 m detrás de la fachada y pasa ≈ 1,2 m sobre la losa de los aires
 XC = (X_LS + W_C) / 2  # eje entre el borde de la losa y la fachada este
 X_COL = (W_C - E_M / 2,)  # eje de columnas sobre la corona del muro de la fachada este
-N_P = 6  # pórticos (columnas cada ≈ 1,75 m)
-P_Y = [Y0 + 200 + i * (L_FILA - 400) / (N_P - 1) for i in range(N_P)]
+N_LOSA = 6  # pórticos apoyados en la losa del piso superior (P1–P6)
+P_Y = [Y_LS0 + 100 + i * (L_LS - 200) / (N_LOSA - 1) for i in range(N_LOSA)]
+P_Y.append(Y0 + L_FILA - 200)  # P7 sobre la losa de los aires (dos columnas)
+N_P = len(P_Y)
 COL, E_COL = 100.0, 3.0  # tubo cuadrado 100 × 100 × 3 mm
 H_VIGA, B_VIGA = 150.0, 50.0  # perfil C 150 × 50 × 3 mm (vigas transversales)
 H_AMARRE = 100.0  # perfil C 100 × 50 × 2 mm (amarres longitudinales)
@@ -116,17 +124,20 @@ H_RIEL = 40.0  # riel de aluminio (esquemático)
 X_RIEL = (XC - LARGO_MOD / 4, XC + LARGO_MOD / 4)  # rieles a 1/4 del largo del módulo
 PLATINA = (150.0, 300.0, 9.5)  # platina base: ancho (muro) × largo × espesor
 PASO_PERNO = (90.0, 220.0)  # pernos de anclaje: entre ejes (a lo ancho, a lo largo)
-# la viga se apoya sobre la platina P3 en la losa: columna de la corona a la cara inferior de V1
-H_COL0 = Z_LS + PLATINA[2] - Z_PR
+
+
+def base(y: float) -> float:
+    """Apoyo de las columnas: corona del muro este (tejas) o losa de los aires (al norte)."""
+    return Z_CUB if y > D_T else Z_PR
 
 
 def h_col(y: float) -> float:
-    return H_COL0 + (y - P_Y[0]) * TAN
+    return z_cab(y) - base(y)
 
 
 def z_cab(y: float) -> float:
-    """Cara inferior de la viga (cabeza de la columna) en el pórtico de ordenada y."""
-    return Z_PR + h_col(y)
+    """Cara inferior de la viga (cabeza de la columna): sobre la platina P3 en la losa."""
+    return Z_LS + PLATINA[2] + (y - P_Y[0]) * TAN
 
 
 def z_mod(y: float) -> float:
@@ -145,13 +156,14 @@ EQ = {
     "tablero": (W_C, W_C + 200, 5050.0, 5450.0, 1500.0, 2100.0),
 }
 X_T = W_C + 60  # eje de las tuberías sobre la fachada
+AIRES = [800.0, 2000.0, 3200.0, 5600.0, 6800.0, 8000.0]  # condensadoras (foto; esquemáticas)
 Y_DC = P_Y[2] + 90  # la DC baja por la cara norte de la columna del tercer pórtico
 Y_IN = EQ["inversor"][2] + 100  # entrada DC por debajo del inversor
 Y_BAT = 4450.0  # coraza baterías → inversor
 Y_TAB = 5250.0  # salida AC por encima del tablero
 SUPUESTOS = [
-    "Casa de 8,2 × 10 m (plano de ejemplo); franja de fibrocemento de 10 × 2,55 m (medición del "
-    "usuario); corona del muro este a 6,3 m y losa del piso superior a 7,0 m: verificar en obra.",
+    "Tejas de 8,05 × 3,17 m y losa de 7,15 × 2,76 m (Maps); losa de los aires de 2,4 m al norte; "
+    "corona del muro este a 6,3 m y losa del piso superior a 7,0 m: verificar en obra.",
     "Estructura carport: predimensionamiento. Verificar perfiles, anclajes y la capacidad de la "
     "corona y del borde de la losa (viento de la costa) con un ingeniero estructural antes de "
     "fabricar.",
@@ -164,13 +176,21 @@ def modulos() -> list[tuple[float, float, float, float]]:
             for i in range(N_MOD)]  # fmt: skip
 
 
+VANOS_R = (0, N_LOSA - 2)  # vanos con riostras en X (extremos sobre la corona)
+
+
+def x_viga(y: float) -> float:
+    """Extremo oeste de la viga: sobre la losa (P3) o sobre la columna oeste de P7."""
+    return X_LS - APOYO if y < D_T else X_LS
+
+
 def estructura() -> dict[str, Any]:
     """Elementos de la estructura con sus longitudes (mm) para la lista y los planos."""
-    cols = [(x, y, h_col(y)) for y in P_Y for x in X_COL]
+    cols = [(X_COL[-1], y, h_col(y)) for y in P_Y] + [(X_LS + COL, P_Y[-1], h_col(P_Y[-1]))]
     l_amarre = (P_Y[-1] - P_Y[0] + COL) / COS
     l_riel = (L_FILA + 120) / COS
     vano = P_Y[1] - P_Y[0]
-    diag = [math.hypot(vano, (h_col(P_Y[i]) + h_col(P_Y[i + 1])) / 2) for i in (0, N_P - 2)]
+    diag = [math.hypot(vano, (h_col(P_Y[i]) + h_col(P_Y[i + 1])) / 2) for i in VANOS_R]
     return {
         "columnas": cols,
         "l_amarre": l_amarre,
@@ -179,6 +199,7 @@ def estructura() -> dict[str, Any]:
         "l_diag": max(diag),
         "n_diag": len(X_COL) * 2 * 2,  # ejes × 2 vanos extremos × 2 diagonales
         "l_viga": W_C - (X_LS - APOYO),
+        "l_viga7": W_C - X_LS,
     }
 
 
@@ -201,12 +222,13 @@ def lista_elementos() -> list[tuple[str, str, str, int, str]]:
     return [
         ("C1", "Columna", "Tubo 100×100×3", len(e["columnas"]),
          f"h = {hs[0]}…{hs[-1]} mm (+ 9,5 de platinas)"),
-        ("V1", "Viga transversal", "C 150×50×3", N_P, f"L = {e['l_viga']:.0f} mm"),
+        ("V1", "Viga transversal", "C 150×50×3", N_P,
+         f"L = {e['l_viga']:.0f} (P1–P6), {e['l_viga7']:.0f} mm (P7)"),
         ("A1", "Amarre longitudinal", "C 100×50×2", len(X_COL), f"L = {e['l_amarre']:.0f} mm"),
         ("R1", "Riostra en X", "L 1½\"×⅛\"", e["n_diag"], f"L ≈ {e['l_diag']:.0f} mm"),
         ("P1", "Platina base", "150×300×9,5", len(e["columnas"]), "4 anclajes químicos ½\""),
         ("P2", "Platina de cabeza", "150×150×9,5", len(e["columnas"]), "4 pernos ½\" a V1"),
-        ("P3", "Platina de apoyo", "150×300×9,5", N_P, "Sobre la losa: 2 anclajes ½\" + 2 pernos"),
+        ("P3", "Platina de apoyo", "150×300×9,5", N_LOSA, "Sobre la losa: 2 anclajes + 2 pernos"),
         ("RL", "Riel de aluminio", "Fabricante", 2, f"L = {e['l_riel']:.0f} mm"),
     ]  # fmt: skip
 
@@ -263,18 +285,19 @@ def rutas():
             ("ESTRUCTURA CARPORT", "Columna tubo cuadrado 100×100×3 mm galvanizado (C1)", "m",
              math.ceil(sum(h for *_, h in e["columnas"]) / 1000 * 1.1), f"{n_col} columnas"),
             ("", "Viga perfil C 150×50×3 mm galvanizado (V1)", "m",
-             math.ceil(N_P * e["l_viga"] / 1000 * 1.05), f"{N_P} pórticos"),
+             math.ceil(((N_P - 1) * e["l_viga"] + e["l_viga7"]) / 1000 * 1.05),
+             f"{N_P} pórticos"),
             ("", "Amarre perfil C 100×50×2 mm galvanizado (A1)", "m",
              math.ceil(len(X_COL) * e["l_amarre"] / 1000 * 1.05), "Eje de columnas"),
             ("", "Riostra ángulo 1½\"×1½\"×⅛\" galvanizado (R1)", "m",
              math.ceil(e["n_diag"] * e["l_diag"] / 1000 * 1.1), "Vanos extremos, en X"),
             ("", "Platina base 150×300×9,5 mm galvanizada (P1)", "und", n_col, ""),
             ("", "Platina de cabeza 150×150×9,5 mm (P2)", "und", n_col, "Soldada a la columna"),
-            ("", "Platina de apoyo 150×300×9,5 mm sobre la losa (P3)", "und", N_P, ""),
-            ("", "Anclaje químico varilla ½\" × 150 mm + epóxico", "und", 4 * n_col + 2 * N_P,
-             "Corona y losa de concreto"),
+            ("", "Platina de apoyo 150×300×9,5 mm sobre la losa (P3)", "und", N_LOSA, ""),
+            ("", "Anclaje químico varilla ½\" × 150 mm + epóxico", "und", 4 * n_col + 2 * N_LOSA,
+             "Corona y losas de concreto"),
             ("", "Perno ½\" × 1½\" grado 5 galvanizado con tuerca y arandelas", "und",
-             4 * n_col + 2 * N_P + 2 * n_col + 4 * e["n_diag"], "Vigas, amarres y riostras"),
+             4 * n_col + 2 * N_LOSA + 2 * n_col + 4 * e["n_diag"], "Vigas, amarres y riostras"),
             ("", "Riel de aluminio para módulos", "m", math.ceil(2 * e["l_riel"] / 1000),
              "2 rieles"),
             ("", "Fijación riel – viga (L-foot / grapa)", "und", 2 * N_P, ""),
@@ -293,11 +316,15 @@ def _planta(lam, m: Marco, rotulos=True) -> None:
         lam.polilinea([m(q) for q in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))], capa,
                       cerrada=True, relleno=rel, trazo=trazo)  # fmt: skip
 
-    rect(0, W_C, 0, D_C, "CUBIERTA", "#eceae4")  # losa de cubierta
-    rect(X_F0, W_C, 0, D_C, "CUBIERTA", "#d6d2c8")  # franja de fibrocemento
+    rect(0, W_C, 0, D_C, "CUBIERTA", "#eceae4")  # losa de cubierta (aires al norte)
+    rect(0, A_F, 0, D_T, "CUBIERTA", "#d6d2c8")  # teja oeste
+    rect(X_LS, W_C, 0, D_T, "CUBIERTA", "#d6d2c8")  # teja este (paneles)
+    rect(A_F, X_LS, Y_LS0, D_T, "CUBIERTA", "#c9c4ba")  # losa del piso superior
     rect(W_C, W_C + 3000, 0, D_C, "NOTA", "#eef5e8")  # patio
-    for x0 in (X_F0, W_C - E_M):
-        rect(x0, x0 + E_M, 0, D_C, "CUBIERTA", "#bdbdbd")
+    for x0 in (0, W_C - E_M):
+        rect(x0, x0 + E_M, 0, D_T, "CUBIERTA", "#bdbdbd")
+    for xa in AIRES:
+        rect(xa, xa + 800, D_C - 900, D_C - 600, "NOTA", "#ffffff")
     for i, (x0, y0, x1, y1) in enumerate(modulos(), 1):
         rect(x0, x1, y0, y1, "MODULO", "#b4e8b0")
         if rotulos:
@@ -310,10 +337,14 @@ def _planta(lam, m: Marco, rotulos=True) -> None:
         x0, x1, y0, y1, *_ = EQ[k]
         rect(x0, x1, y0, y1, "EQUIPO", col)
     if rotulos:
-        lam.texto(m((X_F0 / 2, D_C / 2)), "LOSA PISO SUPERIOR (+7,00)", 1.3, "NOTA", "centro",
-                  negrita=True)  # fmt: skip
+        cx = (A_F + X_LS) / 2
+        lam.texto(m((cx, D_T / 2 + 400)), "LOSA", 1.2, "NOTA", "centro", negrita=True)
+        lam.texto(m((cx, D_T / 2 - 400)), "+7,00", 1.1, "NOTA", "centro")
+        lam.texto(m((A_F / 2, D_T / 2)), "TEJA", 1.2, "NOTA", "centro", negrita=True)
+        lam.texto(m((W_C / 2, D_C - 1500)), "LOSA DE LOS AIRES (+6,00)", 1.1, "NOTA", "centro")
         lam.texto(m((W_C + 1500, D_C / 2)), "PATIO", 1.3, "NOTA", "centro", negrita=True)
-        lam.texto(m((XC, -700)), "Carport horizontal (nivel de la losa)", 1.1, "NOTA", "centro")
+        lam.texto(m((XC + 600, -700)), "Carport horizontal (nivel de la losa)", 1.1, "NOTA",
+                  "centro")  # fmt: skip
         lam.texto(m((W_C / 2, -1500)), "FACHADA PRINCIPAL (VÍA) · SUR", 1.3, "NOTA", "centro")
 
 
@@ -322,17 +353,18 @@ def _carport(lam, P, f=1.0, modulos_=True) -> None:
     """Columnas, vigas, amarres, riostras, rieles y módulos (de atrás hacia adelante, desde SE)."""
     e = estructura()
     for x in X_COL:  # riostras en X de los vanos extremos (detrás de las columnas)
-        for i in (0, N_P - 2):
+        for i in VANOS_R:
             ya, yb = P_Y[i], P_Y[i + 1]
-            lam.linea(P(x, ya, Z_PR), P(x, yb, z_cab(yb)), "ESTRUCTURA")
-            lam.linea(P(x, yb, Z_PR), P(x, ya, z_cab(ya)), "ESTRUCTURA")
+            lam.linea(P(x, ya, base(ya)), P(x, yb, z_cab(yb)), "ESTRUCTURA")
+            lam.linea(P(x, yb, base(yb)), P(x, ya, z_cab(ya)), "ESTRUCTURA")
     for y in sorted(P_Y, reverse=True):  # del norte (atrás) al sur
-        for x in X_COL:
-            caja3d(lam, P, (x - COL / 2, x + COL / 2, y - COL / 2, y + COL / 2, Z_PR, z_cab(y)),
+        for x in sorted({c[0] for c in e["columnas"] if c[1] == y}):
+            caja3d(lam, P, (x - COL / 2, x + COL / 2, y - COL / 2, y + COL / 2, base(y), z_cab(y)),
                    "#9aa3ab", "ESTRUCTURA")  # fmt: skip
-        caja3d(lam, P, (X_LS - APOYO, X_LS, y - PLATINA[1] / 2, y + PLATINA[1] / 2, Z_LS,
-                        z_cab(y)), "#555555", "ESTRUCTURA")  # P3 sobre la losa  # fmt: skip
-        caja3d(lam, P, (X_LS - APOYO, W_C, y - B_VIGA / 2, y + B_VIGA / 2, z_cab(y),
+        if y < D_T:
+            caja3d(lam, P, (X_LS - APOYO, X_LS, y - PLATINA[1] / 2, y + PLATINA[1] / 2, Z_LS,
+                            z_cab(y)), "#555555", "ESTRUCTURA")  # P3 sobre la losa  # fmt: skip
+        caja3d(lam, P, (x_viga(y), W_C, y - B_VIGA / 2, y + B_VIGA / 2, z_cab(y),
                         z_cab(y) + H_VIGA), "#b7bec5", "ESTRUCTURA")  # fmt: skip
     for x in X_COL:  # amarres longitudinales bajo las vigas, por la cara interior de las columnas
         xi = x + (COL / 2 + 25) * (1 if x < XC else -1)
@@ -363,20 +395,32 @@ def _escena(lam, P, prof, dc, ac, enlace, f=1.0) -> None:
     def cara(pts3, rel, capa="CUBIERTA"):
         lam.polilinea([P(*q) for q in pts3], capa, cerrada=True, relleno=rel)
 
-    cara([(0, 0, Z_LS), (X_LS, 0, Z_LS), (X_LS, D_C, Z_LS), (0, D_C, Z_LS)], "#eceae4")
-    cara([(X_F0 + E_M, 0, Z_FIB), (W_C - E_M, 0, Z_FIB), (W_C - E_M, D_C, Z_FIB),
-          (X_F0 + E_M, D_C, Z_FIB)], "#d6d2c8")  # fmt: skip
-    for i in range(1, 9):  # ondas de la teja de fibrocemento (esquemáticas)
-        xx = X_F0 + E_M + i * (A_F - 2 * E_M) / 9
-        lam.linea(P(xx, 0, Z_FIB), P(xx, D_C, Z_FIB), "NOTA")
-    cara([(X_LS, 0, Z_FIB), (X_LS, D_C, Z_FIB), (X_LS, D_C, Z_LS), (X_LS, 0, Z_LS)],
-         "#e9e5dc")  # cara del volumen del piso superior hacia la franja  # fmt: skip
-    cara([(W_C - E_M, 0, Z_FIB), (W_C - E_M, D_C, Z_FIB), (W_C - E_M, D_C, Z_PR),
+    cara([(0, D_T, Z_CUB), (W_C, D_T, Z_CUB), (W_C, D_C, Z_CUB), (0, D_C, Z_CUB)], "#eceae4")
+    for xa in AIRES:  # condensadoras en la losa de los aires
+        caja3d(lam, P, (xa, xa + 800, D_C - 900, D_C - 600, Z_CUB, Z_CUB + 600), "#f7f7f7",
+               "NOTA")  # fmt: skip
+
+    def teja(x0, x1):
+        cara([(x0, 0, Z_FIB), (x1, 0, Z_FIB), (x1, D_T, Z_FIB), (x0, D_T, Z_FIB)], "#d6d2c8")
+        for i in range(1, 9):  # ondas (esquemáticas)
+            xx = x0 + i * (x1 - x0) / 9
+            lam.linea(P(xx, 0, Z_FIB), P(xx, D_T, Z_FIB), "NOTA")
+
+    teja(E_M, A_F)
+    cara([(A_F, 0, Z_CUB), (X_LS, 0, Z_CUB), (X_LS, Y_LS0, Z_CUB), (A_F, Y_LS0, Z_CUB)],
+         "#e2ded5")  # franja delante del volumen del piso superior  # fmt: skip
+    cara([(A_F, Y_LS0, Z_CUB), (X_LS, Y_LS0, Z_CUB), (X_LS, Y_LS0, Z_LS), (A_F, Y_LS0, Z_LS)],
+         "#f1ede6")  # cara sur del volumen del piso superior  # fmt: skip
+    cara([(A_F, Y_LS0, Z_LS), (X_LS, Y_LS0, Z_LS), (X_LS, D_T, Z_LS), (A_F, D_T, Z_LS)],
+         "#c9c4ba")  # losa del piso superior  # fmt: skip
+    cara([(X_LS, Y_LS0, Z_FIB), (X_LS, D_T, Z_FIB), (X_LS, D_T, Z_LS), (X_LS, Y_LS0, Z_LS)],
+         "#e9e5dc")  # cara este del volumen del piso superior  # fmt: skip
+    teja(X_LS, W_C - E_M)
+    cara([(W_C - E_M, 0, Z_FIB), (W_C - E_M, D_T, Z_FIB), (W_C - E_M, D_T, Z_PR),
           (W_C - E_M, 0, Z_PR)], "#e4e0d8")  # fmt: skip
-    cara([(W_C - E_M, 0, Z_PR), (W_C, 0, Z_PR), (W_C, D_C, Z_PR), (W_C - E_M, D_C, Z_PR)],
+    cara([(W_C - E_M, 0, Z_PR), (W_C, 0, Z_PR), (W_C, D_T, Z_PR), (W_C - E_M, D_T, Z_PR)],
          "#f4f1ea")  # fmt: skip
-    cara([(0, 0, 0), (W_C, 0, 0), (W_C, 0, Z_PR), (X_LS, 0, Z_PR), (X_LS, 0, Z_LS),
-          (0, 0, Z_LS)], "#f4f1ea")  # fachada sur (con el piso superior)  # fmt: skip
+    cara([(0, 0, 0), (W_C, 0, 0), (W_C, 0, Z_PR), (0, 0, Z_PR)], "#f4f1ea")  # fachada sur
     cara([(W_C, 0, 0), (W_C, D_C, 0), (W_C, D_C, Z_PR), (W_C, 0, Z_PR)], "#efece5")  # este
     for y0, y1, z0, z1 in (VENT, *PUERTAS):
         lam.polilinea([P(W_C + 2, y0, z0), P(W_C + 2, y1, z0), P(W_C + 2, y1, z1),
@@ -406,14 +450,15 @@ def isometrico(lam, area, dc, ac, enlace) -> None:
     ym = Y0 + L_FILA / 2
     rot = [
         (P(XC, ym, z_mod(ym) + 35), "Módulos horizontales (nivel de la losa)", -1),
-        (P(X_LS / 2, D_C - 1500, Z_LS), "Losa del piso superior (+7,00)", -1),
+        (P((A_F + X_LS) / 2, D_T - 1500, Z_LS), "Losa del piso superior (+7,00)", -1),
+        (P(AIRES[1] + 400, D_C - 750, Z_CUB + 600), "Losa de los aires (+6,00)", -1),
         (P(X_COL[-1], P_Y[0], Z_PR + 200), "Columnas sobre la corona del muro", 1),
         (P(X_T, Y_DC, 4000), 'DC: coraza 1" baja por la fachada', 1),
         (P(inv[1], (inv[2] + inv[3]) / 2, (inv[4] + inv[5]) / 2), "Inversor DEYE 15 kW", 1),
         (P(bat[1], (bat[2] + bat[3]) / 2, (bat[4] + bat[5]) / 2), "Baterías DEYE (4 mód.)", 1),
         (P(tab[1], (tab[2] + tab[3]) / 2, (tab[4] + tab[5]) / 2), "Tablero FV", 1),
         (P(X_T, D_C - 300, Z_N2), "AC: IMC a 3 m hacia el P.C.", 1),
-        (P((X_F0 + W_C) / 2 - 600, D_C - 400, Z_FIB), "Teja de fibrocemento (sin carga)", -1),
+        (P(A_F / 2, D_T / 2, Z_FIB), "Teja de fibrocemento (sin carga)", -1),
     ]
     for lado, xcol in ((-1, x0 + 40), (1, x0 + w - 44)):
         items = sorted(((p, t) for p, t, s in rot if s == lado), key=lambda it: -it[0][1])
@@ -435,7 +480,7 @@ def alzado_fachada(lam, x, y, d, k=1 / 50) -> None:
     def px(ym, zm):
         return (x + ym * k, y + zm * k)
 
-    q0, q1 = px(0, Z_PR), px(D_C, Z_LS)  # volumen del piso superior (detrás, al oeste)
+    q0, q1 = px(Y_LS0, Z_PR), px(D_T, Z_LS)  # volumen del piso superior (detrás, al oeste)
     lam.rect(q0[0], q0[1], q1[0] - q0[0], q1[1] - q0[1], "CUBIERTA", relleno="#e2ded5")
     lam.texto(((q0[0] + q1[0]) / 2 - 40, (q0[1] + q1[1]) / 2 - 0.5), "Piso superior (detrás)",
               0.9, "NOTA", "centro")  # fmt: skip
@@ -503,7 +548,7 @@ def alzado_fachada(lam, x, y, d, k=1 / 50) -> None:
 
 
 # ------------------------------------------------------------------------------- estructura
-def planta_estructura(lam, x, y, k=1 / 50) -> None:
+def planta_estructura(lam, x, y, k=1 / 60) -> None:
     """Planta de la estructura girada (norte a la derecha): columnas, vigas, amarres, rieles y
     módulos punteados, con cotas."""
 
@@ -514,9 +559,10 @@ def planta_estructura(lam, x, y, k=1 / 50) -> None:
         lam.polilinea([px(x0, y0), px(x1, y0), px(x1, y1), px(x0, y1)], capa, cerrada=True,
                       relleno=rel, trazo=trazo)  # fmt: skip
 
-    rect(X_LS - 900, X_LS, 0, D_C, "CUBIERTA", "#e2ded5")  # losa del piso superior (borde)
-    rect(W_C - E_M, W_C, 0, D_C, "CUBIERTA", "#d9d4cb")
-    rect(X_LS, W_C - E_M, 0, D_C, "NOTA", "#eeeeee")
+    rect(X_LS - 900, W_C, D_T, D_C, "NOTA", "#f2f0ea")  # losa de los aires
+    rect(X_LS - 900, X_LS, Y_LS0, D_T, "CUBIERTA", "#e2ded5")  # losa del piso superior (borde)
+    rect(W_C - E_M, W_C, 0, D_T, "CUBIERTA", "#d9d4cb")
+    rect(X_LS, W_C - E_M, 0, D_T, "NOTA", "#eeeeee")
     for x0, y0, x1, y1 in modulos():
         rect(x0, x1, y0, y1, "MODULO", None, "discontinuo")
     for xr in X_RIEL:
@@ -525,15 +571,16 @@ def planta_estructura(lam, x, y, k=1 / 50) -> None:
         xi = xa + (COL / 2 + 25) * (1 if xa < XC else -1)
         rect(xi - 25, xi + 25, P_Y[0] - COL / 2, P_Y[-1] + COL / 2, "ESTRUCTURA", "#c9ced3")
     for yp in P_Y:
-        rect(X_LS - APOYO, X_LS, yp - PLATINA[1] / 2, yp + PLATINA[1] / 2, "ESTRUCTURA",
-             "#7a7a7a")  # P3 sobre la losa  # fmt: skip
-        rect(X_LS - APOYO, W_C, yp - B_VIGA / 2, yp + B_VIGA / 2, "ESTRUCTURA", "#b7bec5")
-        for xa in X_COL:
-            rect(xa - PLATINA[0] / 2, xa + PLATINA[0] / 2, yp - PLATINA[1] / 2, yp + PLATINA[1] / 2,
-                 "ESTRUCTURA", None)  # fmt: skip
-            rect(xa - COL / 2, xa + COL / 2, yp - COL / 2, yp + COL / 2, "ESTRUCTURA", "#8b5e3c")
+        if yp < D_T:
+            rect(X_LS - APOYO, X_LS, yp - PLATINA[1] / 2, yp + PLATINA[1] / 2, "ESTRUCTURA",
+                 "#7a7a7a")  # P3 sobre la losa  # fmt: skip
+        rect(x_viga(yp), W_C, yp - B_VIGA / 2, yp + B_VIGA / 2, "ESTRUCTURA", "#b7bec5")
+    for xa, yp, _ in estructura()["columnas"]:
+        rect(xa - PLATINA[0] / 2, xa + PLATINA[0] / 2, yp - PLATINA[1] / 2, yp + PLATINA[1] / 2,
+             "ESTRUCTURA", None)  # fmt: skip
+        rect(xa - COL / 2, xa + COL / 2, yp - COL / 2, yp + COL / 2, "ESTRUCTURA", "#8b5e3c")
     for xa in X_COL:  # riostras en X (vanos extremos)
-        for i in (0, N_P - 2):
+        for i in VANOS_R:
             lam.linea(px(xa, P_Y[i]), px(xa, P_Y[i + 1]), "ESTRUCTURA", "discontinuo")
     # cotas
     for i in range(N_P - 1):
@@ -549,6 +596,8 @@ def planta_estructura(lam, x, y, k=1 / 50) -> None:
         lam.texto(px(X_LS - 650, yp), f"P{i}", 1.1, "TEXTO", "centro", negrita=True)
     lam.texto(px(X_LS - 650, (P_Y[0] + P_Y[1]) / 2), "Losa piso superior (+7,00)", 0.95, "NOTA",
               "centro")  # fmt: skip
+    lam.texto(px(X_LS - 350, (D_T + P_Y[-1]) / 2 - 100), "Losa aires", 0.95, "NOTA",
+              "centro")  # fmt: skip
     lam.texto(px(XC, -550), "SUR", 1.0, "NOTA", "centro", rotacion=90)
     lam.texto(px(XC, D_C + 550), "NORTE", 1.0, "NOTA", "centro", rotacion=90)
     lam.texto(px(W_C + 450, D_C / 2), "Fachada este (patio)", 1.0, "NOTA", "centro")
@@ -559,36 +608,40 @@ def planta_estructura(lam, x, y, k=1 / 50) -> None:
         lam.texto((b[0] + 1.5, b[1] - 1.5), t, 1.5, "COTA", negrita=True)
 
 
-def corte_longitudinal(lam, x, y, k=1 / 50) -> None:
+def corte_longitudinal(lam, x, y, k=1 / 60) -> None:
     """Corte A-A (a lo largo de la franja, visto desde el este): columnas, vigas, riel y módulos
     horizontales a nivel de la losa del piso superior (al fondo), con las alturas."""
-    zb = Z_PR - 400
+    zb = Z_CUB - 300
 
     def px(ym, zm):
         return (x + (ym + 300) * k, y + (zm - zb) * k)
 
-    a, b = px(0, Z_FIB), px(D_C, Z_LS)  # cara del volumen del piso superior (al fondo)
+    a, b = px(Y_LS0, Z_FIB), px(D_T, Z_LS)  # cara del volumen del piso superior (al fondo)
     lam.rect(a[0], a[1], b[0] - a[0], b[1] - a[1], "NOTA", relleno="#eeebe4")
     lam.linea(px(-300, Z_LS), px(D_C + 300, Z_LS), "NOTA", "discontinuo")
     lam.texto(px(D_C + 350, Z_LS + 40), "+7,00 losa", 0.9, "NOTA")
-    a, b = px(0, Z_PR - 300), px(D_C, Z_PR)
+    a, b = px(D_T, Z_CUB - 250), px(D_C, Z_CUB)  # losa de los aires
+    lam.rect(a[0], a[1], b[0] - a[0], b[1] - a[1], "CUBIERTA", relleno="#cfcac0")
+    lam.texto(((a[0] + b[0]) / 2, a[1] - 2.5), "Losa de los aires (+6,00)", 0.9, "NOTA", "centro")
+    a, b = px(0, Z_PR - 300), px(D_T, Z_PR)
     lam.rect(a[0], a[1], b[0] - a[0], b[1] - a[1], "CUBIERTA", relleno="#d9d4cb")
     lam.texto(((a[0] + b[0]) / 2, a[1] - 2.5), "Corona del muro (viga de concreto)", 1.0, "NOTA",
               "centro")  # fmt: skip
-    for i in (0, N_P - 2):
+    for i in VANOS_R:
         ya_, yb_ = P_Y[i], P_Y[i + 1]
         lam.linea(px(ya_, Z_PR), px(yb_, z_cab(yb_)), "ESTRUCTURA")
         lam.linea(px(yb_, Z_PR), px(ya_, z_cab(ya_)), "ESTRUCTURA")
     for i, yp in enumerate(P_Y, 1):
-        a, b = px(yp - COL / 2, Z_PR + PLATINA[2]), px(yp + COL / 2, z_cab(yp))
+        zb_ = base(yp)
+        a, b = px(yp - COL / 2, zb_ + PLATINA[2]), px(yp + COL / 2, z_cab(yp))
         lam.rect(a[0], a[1], b[0] - a[0], b[1] - a[1], "ESTRUCTURA", relleno="#9aa3ab")
-        a, b = px(yp - PLATINA[1] / 2, Z_PR), px(yp + PLATINA[1] / 2, Z_PR + PLATINA[2])
+        a, b = px(yp - PLATINA[1] / 2, zb_), px(yp + PLATINA[1] / 2, zb_ + PLATINA[2])
         lam.rect(a[0], a[1], b[0] - a[0], b[1] - a[1], "ESTRUCTURA", relleno="#555555")
         a, b = px(yp - B_VIGA / 2, z_cab(yp)), px(yp + B_VIGA / 2, z_cab(yp) + H_VIGA)
         lam.rect(a[0], a[1], b[0] - a[0], b[1] - a[1], "ESTRUCTURA", relleno="#b7bec5")
         c = px(yp, Z_PR)
-        lam.texto((c[0], c[1] - 8.5), f"P{i}", 1.0, "TEXTO", "centro", negrita=True)
-        _cota(lam, px(yp + 120, Z_PR), px(yp + 120, z_cab(yp)), f"{h_col(yp):.0f}", off=-1.5,
+        lam.texto((c[0], c[1] - 9.5), f"P{i}", 1.0, "TEXTO", "centro", negrita=True)
+        _cota(lam, px(yp + 120, zb_), px(yp + 120, z_cab(yp)), f"{h_col(yp):.0f}", off=-1.5,
               h=0.85)  # fmt: skip
     lam.polilinea([px(P_Y[0] - COL / 2, z_cab(P_Y[0]) - H_AMARRE),
                    px(P_Y[-1] + COL / 2, z_cab(P_Y[-1]) - H_AMARRE),
@@ -614,7 +667,7 @@ def corte_longitudinal(lam, x, y, k=1 / 50) -> None:
     lam.texto(px(D_C + 200, Z_PR - 250), "NORTE", 1.0, "NOTA")
 
 
-def corte_transversal(lam, x, y, d, k=1 / 25) -> None:
+def corte_transversal(lam, x, y, d, k=1 / 30) -> None:
     """Corte B-B por el pórtico P1, visto desde el sur: borde de la losa del piso superior con el
     apoyo de la viga (P3), columna sobre la corona este, viga, amarre, rieles y módulo."""
     yp = P_Y[0]
@@ -671,7 +724,7 @@ def corte_transversal(lam, x, y, d, k=1 / 25) -> None:
           f"{X_RIEL[1] - X_RIEL[0]:.0f} entre rieles", off=-2.5, h=1.0)  # fmt: skip
     lam.texto(px(W_C + 250, Z_PR + 40), "+6,30 corona", 1.0, "NOTA")
     lam.texto(px(W_C + 250, Z_FIB - 40), "+6,05 teja", 1.0, "NOTA")
-    lam.texto(px(X_F0 - 500, zt + 280), "+7,00 losa piso superior", 1.0, "NOTA")
+    lam.texto(px(X_F0 - 500, Z_LS - 450), "+7,00 losa piso superior", 1.0, "NOTA")
     lam.texto(px(W_C + 250, zb + 150), "Patio →", 1.0, "NOTA")
 
 
@@ -868,10 +921,11 @@ def iso_estructura(lam, area) -> None:
     esq = [(x, y, z) for x in (X_LS - 1000, W_C + 300) for y in (-300, D_C + 300)
            for z in (Z_PR - 600, z_mod(P_Y[-1]) + 300)]  # fmt: skip
     P, prof, _k = _vista((x0 + 2, y0 + 2, w - 4, h - 4), esq, desde="SE")
-    caja3d(lam, P, (X_LS - 900, X_LS, 0, D_C, Z_PR - 500, Z_LS), "#e2ded5", "CUBIERTA")
-    caja3d(lam, P, (W_C - E_M, W_C, 0, D_C, Z_PR - 500, Z_PR), "#d9d4cb", "CUBIERTA")
-    lam.polilinea([P(X_F0 + E_M, 0, Z_FIB), P(W_C - E_M, 0, Z_FIB), P(W_C - E_M, D_C, Z_FIB),
-                   P(X_F0 + E_M, D_C, Z_FIB)], "NOTA", cerrada=True,
+    caja3d(lam, P, (X_LS - 900, W_C, D_T, D_C, Z_CUB - 300, Z_CUB), "#eceae4", "CUBIERTA")
+    caja3d(lam, P, (X_LS - 900, X_LS, Y_LS0, D_T, Z_PR - 500, Z_LS), "#e2ded5", "CUBIERTA")
+    caja3d(lam, P, (W_C - E_M, W_C, 0, D_T, Z_PR - 500, Z_PR), "#d9d4cb", "CUBIERTA")
+    lam.polilinea([P(X_F0 + E_M, 0, Z_FIB), P(W_C - E_M, 0, Z_FIB), P(W_C - E_M, D_T, Z_FIB),
+                   P(X_F0 + E_M, D_T, Z_FIB)], "NOTA", cerrada=True,
                   relleno="#eeeeee")  # fmt: skip
     _carport(lam, P, modulos_=False)
     for x0m, y0m, x1m, y1m in modulos():
@@ -938,9 +992,9 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
     _escala(lam, 116, 64, m.n)
     _titulo_vista(lam, 116, 58 + 0, 2, "Distribución de módulos (cubierta)", f"ESC 1:{m.n}")
     _caja_texto(lam, (16, 190), [
-        "Franja de teja de fibrocemento (10 × 2,55 m): no recibe carga.",
-        f"Carport de acero galvanizado: {N_P} vigas apoyadas en la losa del piso",
-        f"superior y en {N_P} columnas sobre la corona este; hojas 4 y 5.",
+        "Tejas de fibrocemento (8,05 × 3,17 m): no reciben carga.",
+        f"Carport de acero galvanizado: {N_P} vigas; P1–P{N_LOSA} apoyadas en la losa del",
+        "piso superior y en columnas sobre la corona este; P7 sobre la losa de los aires.",
         "Módulos verticales en una fila, horizontales, a nivel de la losa (+7,00).",
     ], h=1.25)  # fmt: skip
     tabla_materiales_compacta(lam, 256, 250, materiales_obra(d, L))
@@ -991,12 +1045,12 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
     # --- Hoja 4 ----------------------------------------------------------------------------
     lam = nueva(4, "EST", "Estructura carport: planta, cortes y elementos")
     lam.texto((14, 258), f"ESTRUCTURA CARPORT · {titulo}", 3.0, "TEXTO", negrita=True)
-    _titulo_vista(lam, 16, 248, 1, "Planta de la estructura (norte a la derecha)", "ESC 1:50")
+    _titulo_vista(lam, 16, 248, 1, "Planta de la estructura (norte a la derecha)", "ESC 1:60")
     planta_estructura(lam, 34, 176)
-    _titulo_vista(lam, 16, 164, 2, "Corte A-A (longitudinal, visto desde el este)", "ESC 1:50")
+    _titulo_vista(lam, 16, 164, 2, "Corte A-A (longitudinal, visto desde el este)", "ESC 1:60")
     corte_longitudinal(lam, 34, 128)
-    _titulo_vista(lam, 268, 248, 3, "Corte B-B (pórtico P1, visto desde el sur)", "ESC 1:25")
-    corte_transversal(lam, 258, 168, d)
+    _titulo_vista(lam, 268, 248, 3, "Corte B-B (pórtico P1, visto desde el sur)", "ESC 1:30")
+    corte_transversal(lam, 248, 172, d)
     yy = tabla_elementos(lam, 16, 112)
     for i, t in enumerate(NOTAS_EST):
         lam.texto((16, yy - 3.5 - i * 3.0), t, 1.15 if i else 1.3, "TEXTO", negrita=i == 0)

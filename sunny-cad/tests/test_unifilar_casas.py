@@ -430,12 +430,13 @@ def test_poblado_13_carport() -> None:
     mods = cp_.modulos()
     assert len(mods) == 8 and all(box(*m).within(franja) for m in mods)
     e = cp_.estructura()
-    assert len(e["columnas"]) == 12
-    assert all(x in cp_.X_COL for x, _, _ in e["columnas"])  # sobre las coronas de los muros
-    assert e["vano"] < 1800  # columnas cada ≈ 1,75 m
-    # 5° hacia el sur: la columna norte es más alta en (y_N - y_S) · tan 5°
-    dh = cp_.h_col(cp_.P_Y[-1]) - cp_.h_col(cp_.P_Y[0])
-    assert math.isclose(dh, (cp_.P_Y[-1] - cp_.P_Y[0]) * math.tan(math.radians(5)))
+    assert len(e["columnas"]) == 6  # columnas solo sobre la corona este
+    assert all(x in cp_.X_COL for x, _, _ in e["columnas"])
+    assert e["vano"] < 1800  # pórticos cada ≈ 1,75 m
+    # carport horizontal, a nivel de la losa del piso superior (usuario)
+    assert {round(cp_.z_mod(y)) for y in cp_.P_Y} == {round(cp_.z_mod(cp_.P_Y[0]))}
+    assert 0 <= cp_.z_mod(cp_.P_Y[0]) - cp_.Z_LS < 250
+    assert math.isclose(cp_.z_cab(cp_.P_Y[0]), cp_.Z_LS + cp_.PLATINA[2])  # viga sobre P3
     dc, ac, _en, dd, da, _L = cp_.rutas()
     assert dc[-1][2] == cp_.EQ["inversor"][4]  # la DC entra por debajo al inversor
     assert len(dd) == len(dc) - 1 and len(da) == len(ac) - 1

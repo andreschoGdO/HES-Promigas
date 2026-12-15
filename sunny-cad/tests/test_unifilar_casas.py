@@ -473,3 +473,34 @@ def test_pradoverde_174_fachada() -> None:
         cp.CONJUNTO.clear()
         cp.CONJUNTO.update(previo)
         cp.CASA_MODO["equipos"] = None
+
+
+def test_pradoverde_137_lateral() -> None:
+    from engine.planos import casas_pradoverde as pv
+    from engine.planos import casas_primavera as cp
+
+    for k, v in pv.CASAS.items():
+        cp.CASAS[k] = v
+    previo = dict(cp.CONJUNTO)
+    cp.CONJUNTO.update(pv.CONJUNTO)
+    cp.CONJUNTO.update(pv.CONJUNTO_CASA["137"])
+    try:
+        g = cp.geometria("137")
+        assert cp.es_lateral() and cp.es_fachada() and not cp.en_losa1()
+        a = cp._a_equipos(g)
+        # muro lateral desde la fachada (usuario): SmartGuard más cerca de la casa, inversor
+        # sobre las baterías y la DC atraviesa el techo del patio junto al inversor
+        assert a["tablero"][1] < a["inversor"][0] < a["inversor"][1] < cp.a_bajante(g)
+        assert a["baterias"][0] <= a["inversor"][0] and a["inversor"][1] <= a["baterias"][1]
+        eq = cp.equipos_callejon(g)
+        # el autotransformador va en la fachada (a ≤ 110 mm del muro de la casa), antes de la
+        # puerta, y el pasamuro sobre la puerta de la cocina
+        fr = cp.marco_muro(g)
+        ox, oy = fr["o"]
+        d_at = [(y_ - oy) * fr["n"][1] for y_ in eq["auto"][2:4]]
+        assert max(d_at) < cp.LAT["puerta_d"][0] < cp.LAT["pase_d"] < cp.LAT["puerta_d"][1]
+        assert cp.Z_E_F < cp.Z_DC_F < eq["inversor"][4] < cp.Z_PASE_F < cp.LAT["techo"]
+    finally:
+        cp.CONJUNTO.clear()
+        cp.CONJUNTO.update(previo)
+        cp.CASA_MODO["equipos"] = None

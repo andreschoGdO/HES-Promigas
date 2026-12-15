@@ -226,6 +226,15 @@ Tomadas de un layout de referencia (Revit, Cali, HP3-15KL2 + BHF 3 módulos) y f
   columna, junto al muro de la escalera y baja al P.C., que está en ese muro mirando a la cocina;
   toda la AC en canaleta. Hoja 5: vista interior en perspectiva desde el comedor (patio a la
   izquierda, escalera de 9 pasos a la derecha subiendo hacia el fondo).
+  Casa 137 (manzana N, modo `equipos: lateral`, fotos y croquis del usuario 2026-12-15): patio
+  techado (guadua, ≈ 2,7 m); equipos en el muro lateral (lindero) del patio: SmartGuard más cerca
+  de la casa e inversor más atrás con las 2 baterías debajo. DC baja por la esquina de la fachada,
+  corre por el muro lateral sobre el techo del patio y lo atraviesa junto al inversor; canaleta
+  inferior une SmartGuard e inversor; AC en canaleta con división bajo el techo del patio por el
+  muro lateral y la fachada, pasa sobre el autotransformador (en la fachada, bajo techo, sin
+  gabinete) y entra por un pasamuro sobre la puerta de la cocina; P.C. como en la 174.
+  Si faltan los insumos privados (mapa del conjunto, json de coordenadas), la hoja 1 deja el
+  recuadro del mapa con aviso y usa las coordenadas de la casa.
 - Primavera: todas las casas con la tipología casa 60, techo en dos cubiertas (usuario): una fila de hasta
   9 módulos verticales/portrait en la cubierta baja (fondo 2,9 m) y una fila de hasta 7 en la alta; el
   tanque en una esquina de la alta y los aires en su borde norte (posiciones supuestas), sin reubicar

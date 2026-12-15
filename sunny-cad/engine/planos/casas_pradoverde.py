@@ -47,9 +47,20 @@ CASAS = {
     # puerta; DC baja por esa fachada; AC al pasamuro y canaleta interior hasta el P.C.
     "174": {"manzana": "P", "espejo": False, "lote": "pequeno", "mapa": (606, 205),
             "equipos": "fachada"},
+    # 137 (usuario, 2026-12-15): manzana N; equipos en el muro lateral del patio techado;
+    # autotransformador junto a la puerta de la cocina; P.C. como en la 174
+    "137": {"manzana": "N", "espejo": False, "lote": "pequeno", "mapa": (515, 165),
+            "equipos": "lateral"},
 }  # fmt: skip
 # Configuración por casa que reemplaza la del conjunto (la 174 no usa el modo de la losa)
 CONJUNTO_CASA = {
+    "137": {
+        "equipos": None,
+        "fotos": [],
+        "supuestos": [
+            "Plano tipo de Prado Verde (casa 60); techo del patio a 2,7 m (supuestos).",
+        ],
+    },
     "174": {
         "equipos": None,
         "fotos": [],

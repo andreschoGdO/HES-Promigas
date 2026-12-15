@@ -171,13 +171,25 @@ VISTA = {"desde": "NE"}  # observador de la vista 3D en curso (caras visibles de
 def en_callejon() -> bool:
     """Equipos en un muro del 1° piso (callejón de la casa 31; patio de la 423; fachada de la casa
     hacia el patio en Prado Verde 174)."""
-    return CASA_MODO.get("equipos") in ("callejon", "patio1", "fachada")
+    return CASA_MODO.get("equipos") in ("callejon", "patio1", "fachada", "lateral")
 
 
 def es_fachada() -> bool:
-    """Prado Verde 174 (usuario): equipos en la fachada de la casa hacia el patio (1° piso), junto
-    a la puerta; DC baja por esa fachada; AC al pasamuro y canaleta interior hasta el P.C."""
-    return CASA_MODO.get("equipos") == "fachada"
+    """Prado Verde 174 y 137 (usuario): equipos Huawei en un muro del patio (1° piso), AC en
+    canaleta hasta un pasamuro y por el interior hasta el P.C."""
+    return CASA_MODO.get("equipos") in ("fachada", "lateral")
+
+
+def es_lateral() -> bool:
+    """Prado Verde 137 (usuario): equipos en el muro lateral del patio techado; autotransformador en
+    la fachada junto a la puerta de la cocina y pasamuro sobre la puerta."""
+    return CASA_MODO.get("equipos") == "lateral"
+
+
+# 137: posiciones en el muro lateral (a, desde la fachada) y en la fachada (d, desde el muro)
+LAT = {"tablero": (800.0, 1285.0), "inversor": (1500.0, 1925.0), "baterias": (1378.0, 2048.0),
+       "a_dc": 2100.0, "auto_d": (1000.0, 1214.0), "puerta_d": (1450.0, 2350.0),
+       "pase_d": 2150.0, "techo": 2700.0, "largo": 2600.0}  # fmt: skip
 
 
 Z_DC_F, Z_E_F, Z_PASE_F = 1200.0, 1010.0, 2450.0  # 174: DC bajo el inversor, canaleta, pasamuro
@@ -211,6 +223,10 @@ def marco_muro(g) -> dict[str, Any]:
         este = (px0 + px1) / 2 > (cx0 + cx1) / 2
         xc = cx1 if este else cx0
         sx = -1.0 if este else 1.0  # del patio hacia la casa
+        if es_lateral():  # 137: muro lateral del patio techado (lindero), desde la fachada
+            return {"o": (xc, py1), "u": (-sx, 0.0), "n": (0.0, -1.0), "a0": 0.0,
+                    "a1": LAT["largo"], "fin": -1, "x_casa": xc, "y_frente": py1,
+                    "sx": sx}  # fmt: skip
         return {"o": (xc, py1 - A_COL), "u": (-sx, 0.0), "n": (0.0, -1.0), "a0": 0.0,
                 "a1": L_COL, "fin": -1, "x_casa": xc, "y_frente": py1, "sx": sx}  # fmt: skip
     # casa 423 (usuario): muro del frente del patio descubierto, el que forma la L con la casa;
@@ -244,6 +260,10 @@ def _a_equipos(g) -> dict[str, tuple[float, float]]:
                "tablero": (am + 450, am + 850)}  # fmt: skip
         out["pase"] = (out["tablero"][1] + 350,) * 2
         return out
+    if es_lateral():  # 137 (usuario): SmartGuard más cerca de la casa, inversor sobre baterías
+        out = {k: LAT[k] for k in ("tablero", "inversor", "baterias")}
+        out["pase"] = (0.0, 0.0)
+        return out
     if es_fachada():  # 174 (foto del usuario, desde la puerta): SmartGuard (afuera), inversor
         # sobre la batería y trafo junto a la fachada, donde está el pasamuro
         out = {"auto": (150.0, 450.0), "inversor": (600.0, 1025.0), "tablero": (1200.0, 1685.0),
@@ -261,6 +281,13 @@ def equipos_callejon(g) -> dict[str, tuple]:
     """Cajas de los equipos en el muro del 1° piso (callejón o patio)."""
     fr = marco_muro(g)
     a = _a_equipos(g)
+    if es_lateral():  # 137: autotransformador (ficha Victron) en la fachada, bajo techo
+        return {
+            "baterias": caja_muro(fr, *a["baterias"], 0, 220, 0, 900),
+            "inversor": caja_muro(fr, *a["inversor"], 0, 150, 1300, 1676.5),
+            "tablero": caja_muro(fr, *a["tablero"], 0, 150, 1300, 1655),
+            "auto": caja_muro(fr, 0, 110, *LAT["auto_d"], 1200, 1660),
+        }
     if es_fachada():  # Huawei (fichas): SmartGuard 485 × 355, SUN2000 425 × 376,5 × 150 mm;
         # batería LUNA2000-7-E1 y gabinete IP del autotransformador esquemáticos
         return {
@@ -291,6 +318,8 @@ def a_bajante(g) -> float:
     fr = marco_muro(g)
     if es_callejon():
         return a_esquina(g) + fr["fin"] * 90
+    if es_lateral():  # 137: atraviesa el techo del patio junto al inversor (foto)
+        return LAT["a_dc"]
     if es_fachada():  # 174: entre el inversor y el SmartGuard
         return 1110.0
     return fr["a0"]  # 423: la DC llega por la esquina de la L
@@ -300,6 +329,8 @@ def pase_423(g) -> tuple[float, float]:
     """Pasamuro de la 423: en el muro de la casa hacia el patio, junto a la esquina de la L (174:
     en la fachada, a la derecha del autotransformador)."""
     fr = marco_muro(g)
+    if es_lateral():  # 137: sobre la puerta de la cocina
+        return W(fr, 0, LAT["pase_d"])
     if es_fachada():  # en la fachada, junto a la cara de la columna
         return W(fr, 0, 90)
     return (fr["x_casa"], fr["y_frente"] - 400)
@@ -460,6 +491,9 @@ def geometria(casa: str) -> dict[str, Any]:
                                             ROT_MAPA_DEG, origin=(0, 0))  # fmt: skip
             g["bajante_dc"] = mapa_(W(fr, a_esquina(g) + fr["fin"] * 90, -75))
             g["bajante_ac"] = mapa_(W(fr, a_pase(g), 0))
+        elif es_lateral():  # 137: bajante junto al inversor y pasamuro sobre la puerta
+            g["bajante_dc"] = mapa_(W(fr, a_bajante(g), D_DC_F))
+            g["bajante_ac"] = mapa_(pase_423(g))
         elif es_fachada():  # 174: sin callejón; bajante por la columna y pasamuro en la fachada
             g["bajante_dc"] = mapa_(W(fr, a_bajante(g), 90))  # baja a los equipos
             q0, q1 = W(fr, 0, 0), W(fr, L_COL, -E_COL)
@@ -1342,6 +1376,53 @@ def _rutas_callejon(g, loc_mods):
             P3(90, 90, Z_DC_C),  # por el muro de la casa hasta la esquina de la L
             P3(ai + fin * 100, 90, Z_DC_C), P3(ai + fin * 100, 90, inv[5]),  # al inversor
         ])  # fmt: skip
+    if es_lateral():  # 137: por la esquina sobre el techo del patio y el muro lateral
+        xc, sx = fr["x_casa"], fr["sx"]
+        ab = a_bajante(g)
+        z_t = LAT["techo"] + 250
+        yq = W(fr, 90, D_DC_F)[1]
+        cerca = min(loc_mods, key=lambda m_: m_.distance(Point(xc, yq)))
+        cy_ = cerca.centroid.y
+        xb0 = cerca.bounds[0] if sx > 0 else cerca.bounds[2]
+        a_in = a["inversor"][1] - 100
+        dc = _fusionar([
+            (xb0 - sx * 150, cy_, _z_modulo(Z_CUB) + DESNIVEL / 2),  # caja de paso del arreglo
+            (xb0 - sx * 150, cy_, zr), (xc + sx * 75, cy_, zr),  # al borde hacia el patio
+            (xc + sx * 75, yq, zr), P3(90, D_DC_F, zr),  # hasta la esquina y cruza el borde
+            P3(90, D_DC_F, z_t),  # baja por la esquina sobre el techo del patio
+            P3(ab, D_DC_F, z_t),  # por el muro lateral, sobre el techo del patio
+            P3(ab, D_DC_F, Z_DC_F),  # atraviesa el techo y baja junto al inversor
+            P3(a_in, D_DC_F, Z_DC_F), P3(a_in, 90, Z_DC_F),  # bajo el inversor
+            P3(a_in, 90, inv[4]),  # entra por debajo al inversor
+        ])  # fmt: skip
+        tab = eq["tablero"]
+        asg = sum(a["tablero"]) / 2
+        pd = LAT["pase_d"]
+        ac = _fusionar([
+            P3(asg, 90, tab[5]), P3(asg, 90, Z_PASE_F),  # sube del SmartGuard
+            P3(90, 90, Z_PASE_F),  # por el muro lateral bajo el techo del patio
+            P3(90, pd, Z_PASE_F),  # por la fachada, sobre el autotransformador
+            P3(-250, pd, Z_PASE_F),  # pasamuro sobre la puerta a la cocina
+        ])  # fmt: skip
+        desc_dc = [
+            "Caja de paso del arreglo, baja a la cubierta",
+            "Por la cubierta hasta el borde hacia el patio",
+            "Junto al borde hasta la esquina del patio",
+            "Cruza el borde hacia el patio",
+            "Baja por la esquina sobre el techo del patio",
+            "Por el muro lateral sobre el techo del patio",
+            "Atraviesa el techo del patio y baja junto al inversor",
+            "Bajo el inversor",
+            "Hacia el muro, bajo el inversor",
+            "Entra por debajo al inversor",
+        ]
+        desc_ac = [
+            "Sube del SmartGuard por el muro lateral",
+            "Por el muro lateral bajo el techo del patio",
+            "Por la fachada, sobre el autotransformador",
+            "Pasamuro sobre la puerta a la cocina",
+        ]
+        return dc, ac, desc_dc, desc_ac
     if es_fachada():  # 174: baja por la fachada entre el SmartGuard y el inversor
         xc, sx = fr["x_casa"], fr["sx"]
         ab = a_bajante(g)
@@ -1451,12 +1532,19 @@ def canaleta_equipos(g) -> list[list[tuple]]:
     fr = marco_muro(g)
     a = _a_equipos(g)
     eq = equipos_callejon(g)
-    asg, aat = sum(a["tablero"]) / 2, sum(a["auto"]) / 2
     ai = a["inversor"][0] + 80  # bajada del inversor (la DC entra por el otro extremo)
 
     def P3(a_, z):
         return (*W(fr, a_, 90), z)
 
+    asg = sum(a["tablero"]) / 2
+    if es_lateral():  # 137: SmartGuard ↔ inversor por debajo; el trafo sube a la canaleta alta
+        dm = sum(LAT["auto_d"]) / 2
+        return [
+            [P3(asg, eq["tablero"][4]), P3(asg, Z_E_F), P3(ai, Z_E_F), P3(ai, eq["inversor"][4])],
+            [(*W(fr, 90, dm), eq["auto"][5]), (*W(fr, 90, dm), Z_PASE_F)],
+        ]
+    aat = sum(a["auto"]) / 2
     return [
         [P3(asg, eq["tablero"][4]), P3(asg, Z_E_F), P3(aat, Z_E_F), P3(aat, eq["auto"][4])],
         [P3(ai, eq["inversor"][4]), P3(ai, Z_E_F)],
@@ -1665,6 +1753,17 @@ def _escena3d(lam, P, prof, g, mods, R) -> None:
             cub = [W(fr, fr["a0"], 0), W(fr, fr["a1"], 0), W(fr, fr["a1"], ANCHO_CALLEJON),
                    W(fr, fr["a0"], ANCHO_CALLEJON)]  # fmt: skip
             lam.polilinea([P(x, y, 0) for x, y in cub], "NOTA", cerrada=True, relleno="#e3ddd2")
+        elif es_lateral():  # 137: muro lateral (lindero) y techo del patio en alambre
+            cub = None
+            q0, q1 = W(fr, 0, 0), W(fr, LAT["largo"], 0)
+            lam.polilinea([P(*q0, 0), P(*q1, 0), P(*q1, LAT["techo"] + 600),
+                           P(*q0, LAT["techo"] + 600)], "CUBIERTA", cerrada=True,
+                          relleno="#ebe7e0")  # fmt: skip
+            t_ = [W(fr, 0, 0), W(fr, LAT["largo"], 0), W(fr, LAT["largo"], 3200), W(fr, 0, 3200)]
+            lam.polilinea([P(*q, LAT["techo"]) for q in t_], "CUBIERTA", cerrada=True)
+            for i_ in range(1, 5):
+                q_a, q_b = W(fr, LAT["largo"] * i_ / 5, 0), W(fr, LAT["largo"] * i_ / 5, 3200)
+                lam.linea(P(*q_a, LAT["techo"]), P(*q_b, LAT["techo"]), "NOTA", "discontinuo")
         elif es_fachada():  # 174: columna de la bajante (equipos en su cara lateral)
             cub = None
             q0, q1 = W(fr, 0, 0), W(fr, L_COL, -E_COL)
@@ -1825,12 +1924,30 @@ def isometrico(lam, area, g, mods, d) -> None:
         p_pase = W(fr, a_pase(g), 0) if es_callejon() else pase_423(g)
         lg_ = lg
         if es_fachada():
-            pb = W(fr, 90, 90)
+            pb = W(fr, 90, D_DC_F if es_lateral() else 90)
             rot = [
                 (P(*dc[0]), f"Arreglo FV · caja de paso, salida {nombres_string(d)}", 1),
-                (P(*pb, 3800), 'DC: coraza 1" baja por el muro de la bajante', 1),
-                (P(*p_pase, Z_PASE_F), "AC: al pasamuro del comedor (canaleta interior)", 1),
-                (c_("auto"), "Autotransformador (gabinete IP)", 1),
+                (
+                    P(*pb, 3800),
+                    'DC: coraza 1" baja por la esquina sobre el techo del patio'
+                    if es_lateral()
+                    else 'DC: coraza 1" baja por el muro de la bajante',
+                    1,
+                ),
+                (
+                    P(*p_pase, Z_PASE_F),
+                    "AC: canaleta al pasamuro sobre la puerta de la cocina"
+                    if es_lateral()
+                    else "AC: al pasamuro del comedor (canaleta interior)",
+                    1,
+                ),
+                (
+                    c_("auto"),
+                    "Autotransformador (bajo el techo del patio)"
+                    if es_lateral()
+                    else "Autotransformador (gabinete IP)",
+                    1,
+                ),
                 (c_("inversor"), "Inversor (sobre la batería)", -1),
                 (c_("tablero"), "SmartGuard-63A-S0", -1),
                 (c_("baterias"), "Batería LUNA2000", -1),
@@ -2779,7 +2896,7 @@ def detalle_pase_callejon(lam, x, y) -> None:
     lam.rect(a[0], a[1], b[0] - a[0], b[1] - a[1], "CUBIERTA", relleno="#cfcfcf")
     if es_callejon():
         lam.texto(px(a0 - 100, Z_PATIO + 250), f"Cubierta del {lugar()}", 1.1, "NOTA")
-    sala = "comedor" if es_fachada() else "cocina"
+    sala = "comedor" if es_fachada() and not es_lateral() else "cocina"
     zp = Z_PASE_F - 150 if es_fachada() else Z_AC_C
     lam.texto(px(-e_m - 100, 2600 - 250), f"Techo del {sala}" if es_fachada() else
               "Techo de la cocina", 1.1, "NOTA")  # fmt: skip
@@ -2974,6 +3091,88 @@ def detalle_equipos_fachada(lam, x, y, d, g) -> None:
     _guia(lam, px(aat, au[4] + 60), (xr, y + 27))
 
 
+def detalle_equipos_lateral(lam, x, y, d, g) -> None:
+    """Prado Verde 137: alzado del muro lateral del patio techado (equipos) y, desplegada a su
+    derecha, la fachada con el autotransformador, la puerta de la cocina y el pasamuro (1:50)."""
+    k = 1 / 50
+    fr = marco_muro(g)
+    eq = equipos_callejon(g)
+    a = _a_equipos(g)
+    ox_, oy_ = fr["o"]
+    (ux, uy) = fr["u"]
+    A_M, D_M, Z_M = LAT["largo"], 2700.0, LAT["techo"] + 600
+
+    def pw(a_, zz):  # muro lateral: la fachada (a = 0) a la derecha
+        return (x + (A_M - a_) * k, y + zz * k)
+
+    def pf(d_, zz):  # fachada desplegada a la derecha de la esquina
+        return (x + (A_M + d_) * k, y + zz * k)
+
+    lam.rect(x, y, A_M * k, Z_M * k, "CUBIERTA", relleno="#f3f1ec")
+    lam.rect(x + A_M * k, y, D_M * k, Z_M * k, "CUBIERTA", relleno="#ece9e2")
+    lam.linea(pw(A_M, 0), pw(A_M, Z_M), "CUBIERTA")
+    lam.linea(pf(0, 0), pf(0, Z_M), "NOTA", "discontinuo")
+    lam.rect(x - 2, y - 1.2, (A_M + D_M) * k + 4, 1.2, "CUBIERTA", relleno="#bdbdbd")
+    zt = LAT["techo"]
+    lam.rect(x, y + zt * k, (A_M + D_M) * k, 120 * k, "CUBIERTA", relleno="#8b6a45")
+    lam.texto((x + 1, y + (zt + 160) * k), "techo del patio (guadua, +2,70)", 0.85, "NOTA")
+    lam.texto((x + A_M * k / 2, y + Z_M * k + 2), "MURO LATERAL (EQUIPOS)", 1.1, "NOTA", "centro")
+    lam.texto((x + (A_M + D_M / 2) * k, y + Z_M * k + 2), "FACHADA (DESPLEGADA)", 1.1, "NOTA",
+              "centro")  # fmt: skip
+    lam.texto((x + 1, y - 3.4), "Piso del patio techado · vista desde el patio", 0.95, "NOTA")
+    q0, q1 = pf(LAT["puerta_d"][0], 0), pf(LAT["puerta_d"][1], 2100)
+    lam.rect(q0[0], q0[1], q1[0] - q0[0], q1[1] - q0[1], "NOTA", relleno="#f7f7f7")
+    lam.texto(((q0[0] + q1[0]) / 2, q0[1] + 2.5), "puerta cocina", 0.85, "NOTA", "centro")
+    b = d["bat"]
+    tw = cajas_torres(eq["baterias"], b, d.get("familia", ""), True)
+    av = [(xx - ox_) * ux + (yy - oy_) * uy for cj, _n in tw for xx in cj[:2] for yy in cj[2:4]]
+    bz1 = max(cj[5] for cj, _n in tw)
+    q0, q1 = pw(max(av), 0), pw(min(av), bz1)
+    torres_papel(lam, q0[0], q0[1] + 2.2, q1[0] - q0[0], q1[1] - q0[1] - 2.2, b)
+    for kk, col, capa, t1 in (("inversor", "#e9eef3", "AC", "INV."),
+                              ("tablero", "#e6e6e6", "EQUIPO", "SG")):  # fmt: skip
+        z0, z1 = eq[kk][4], eq[kk][5]
+        q0, q1 = pw(a[kk][1], z0), pw(a[kk][0], z1)
+        lam.rect(q0[0], q0[1], q1[0] - q0[0], q1[1] - q0[1], capa, relleno=col)
+        lam.texto(((q0[0] + q1[0]) / 2, (q0[1] + q1[1]) / 2), t1, 1.0, "TEXTO", "centro",
+                  negrita=True)  # fmt: skip
+    au = eq["auto"]
+    q0, q1 = pf(LAT["auto_d"][0], au[4]), pf(LAT["auto_d"][1], au[5])
+    lam.rect(q0[0], q0[1], q1[0] - q0[0], q1[1] - q0[1], "EQUIPO", relleno="#fff2cc")
+    lam.texto(((q0[0] + q1[0]) / 2, (q0[1] + q1[1]) / 2), "AT", 0.95, "TEXTO", "centro",
+              negrita=True)  # fmt: skip
+    inv = eq["inversor"]
+    ab, a_in = a_bajante(g), a["inversor"][1] - 100
+    z_t = zt + 250
+    tubo(lam, [pf(0, Z_M), pw(90, z_t), pw(ab, z_t), pw(ab, Z_DC_F), pw(a_in, Z_DC_F),
+               pw(a_in, inv[4])], 1.0, "DC", "#f6c9c4", abrazaderas=5)  # fmt: skip
+    for tr in canaleta_equipos(g)[:1]:
+        pts = [pw((q[0] - ox_) * ux + (q[1] - oy_) * uy, q[2]) for q in tr]
+        tubo(lam, pts, 1.2, "AC", "#cfe0f5")
+    asg, pd, dm = sum(a["tablero"]) / 2, LAT["pase_d"], sum(LAT["auto_d"]) / 2
+    tubo(lam, [pw(asg, eq["tablero"][5]), pw(asg, Z_PASE_F), pw(0, Z_PASE_F)], 1.4, "AC",
+         "#cfe0f5", abrazaderas=3)  # fmt: skip
+    tubo(lam, [pf(0, Z_PASE_F), pf(pd, Z_PASE_F)], 1.4, "AC", "#cfe0f5", abrazaderas=3)
+    tubo(lam, [pf(dm, au[5]), pf(dm, Z_PASE_F)], 1.1, "AC", "#cfe0f5")
+    pm = pf(pd, Z_PASE_F)
+    lam.rect(pm[0] - 1.2, pm[1] - 1.2, 2.4, 2.4, "ROJO", relleno="#ffffff")
+    lam.linea((pm[0] - 1.2, pm[1] - 1.2), (pm[0] + 1.2, pm[1] + 1.2), "ROJO")
+    xl, xr = x - 3, x + (A_M + D_M) * k + 3
+    _caja_texto(lam, (xl, y + Z_M * k), ['DC: coraza 1" baja por la esquina,',
+                "corre sobre el techo del patio y", "lo atraviesa junto al inversor"], h=0.95,
+                alinear="der")  # fmt: skip
+    _guia(lam, pw(ab, z_t - 100), (xl, y + Z_M * k - 3))
+    _caja_texto(lam, (xl, y + 22), ["Canaleta inferior con división:", "SmartGuard e inversor"],
+                h=0.95, alinear="der")  # fmt: skip
+    _guia(lam, pw(asg, Z_E_F), (xl, y + 19))
+    _caja_texto(lam, (xr, y + Z_M * k), ["AC: canaleta con división bajo el", "techo del patio; "
+                "pasamuro sobre", "la puerta de la cocina (2,45 m)"], h=0.95)  # fmt: skip
+    _guia(lam, pm, (xr, y + Z_M * k - 3))
+    _caja_texto(lam, (xr, y + 26), ["Autotransformador Victron 120/240 V", "50 A (IP21), bajo "
+                "el techo del patio", f"Batería {b['texto']} ({b['n']} mód.)"], h=0.95)  # fmt: skip
+    _guia(lam, pf(dm, au[4] + 60), (xr, y + 23))
+
+
 def render_comedor(lam, area) -> None:
     """Prado Verde 174: vista interior en perspectiva desde el comedor (foto del usuario): puerta
     corrediza al patio a la izquierda, cocina al fondo, columna, escalera a la derecha y la
@@ -3140,7 +3339,12 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
                else "en la cubierta baja")  # fmt: skip
     g["_modulos"] = mods
     info = CASAS[str(d["casa"])]
-    conj = json.loads((INSUMOS / CONJUNTO["json"]).read_text(encoding="utf-8"))
+    ruta_conj = INSUMOS / CONJUNTO["json"]
+    conj = (
+        json.loads(ruta_conj.read_text(encoding="utf-8"))
+        if ruta_conj.is_file()
+        else {"lat": d["lat"], "lon": d["lon"]}
+    )  # sin el insumo: coordenadas de la casa
     b = d["bat"]
     fam_txt = f"Inversor {d['inversor_modelo']} · baterías {b['texto']} ({_f(b['kwh'])} kWh)"
     patron = horiz or en_alta or len({round(md.bounds[1] / 200) for md in mods}) > 1
@@ -3175,6 +3379,9 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
             "Equipos en el callejón (1° piso), en el muro de la casa, bajo su "
             "cubierta; AC por pasamuros hasta el P.C. en la cocina."
             if es_callejon()
+            else "Equipos en el muro lateral del patio techado; AC en canaleta hasta el "
+            "pasamuro sobre la puerta de la cocina y al P.C."
+            if es_lateral()
             else "Equipos en el patio (1° piso), en la fachada de la casa junto a la puerta; AC "
             "por pasamuro y canaleta interior hasta el P.C. (muro de la escalera)."
             if es_fachada()
@@ -3205,7 +3412,11 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
     iw, ih = CONJUNTO["mapa_px"]
     mx, my, mw = 14, 136, 84
     mh = min(112.0, mw * ih / iw)
-    lam.imagen(mapa, mx, my, mw, mh)
+    if mapa.is_file():
+        lam.imagen(mapa, mx, my, mw, mh)
+    else:  # insumo privado no disponible: recuadro con aviso
+        lam.texto((mx + mw / 2, my + mh / 2), "Plano del conjunto (insumo pendiente)", 1.4,
+                  "NOTA", "centro")  # fmt: skip
     lam.rect(mx, my, mw, mh, "CAJETIN")
     if info.get("mapa"):
         px, py = info["mapa"]
@@ -3264,7 +3475,8 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
         "RUTA DC (rojo)",
         'Coraza 1" adosada a la cubierta, soportes c/ 1,5 m',
         "Cable FV 2x4 mm² (+/-) + 1N° 8 AWG Cu verde",
-        (f"Baja {L['dc_vertical']:.1f} m por la fachada al patio (↓)" if es_fachada()
+        (f"Baja {L['dc_vertical']:.1f} m por la esquina y el muro del patio (↓)" if es_lateral()
+         else f"Baja {L['dc_vertical']:.1f} m por la fachada al patio (↓)" if es_fachada()
          else f"Baja {L['dc_vertical']:.1f} m por la esquina de la casa (↓)" if es_callejon()
          else f"Baja {L['dc_vertical']:.1f} m por el muro de la casa al patio (↓)" if en_callejon()
          else f"Baja {L['dc_vertical']:.1f} m por el muro a la losa del 1° piso (↓)" if en_losa1()
@@ -3278,7 +3490,8 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
          else 'Tubería IMC 2", abrazaderas c/ 1,5 m'),
         ("2 x [2N° 6 AWG (F) + 1N° 6 (N) + 1N° 8 (T)] Cu" if es_huawei(d)
          else "2 x [3N° 6 AWG (F) + 1N° 6 (N) + 1N° 6 (T)] Cu"),
-        ("Pasamuro al comedor y canaleta interior hasta el P.C. (hoja 5)" if es_fachada()
+        ("Pasamuro sobre la puerta de la cocina y canaleta hasta el P.C. (hoja 5)" if es_lateral()
+         else "Pasamuro al comedor y canaleta interior hasta el P.C. (hoja 5)" if es_fachada()
          else "Pasamuro a la cocina y por el interior hasta el P.C. (hoja 5)" if en_callejon()
          else "Cruza la ventana: autotransformador, medidor y tablero de la cocina" if en_losa1()
          else "Por la fachada del patio y entra al tablero de la cocina" if en_patio()
@@ -3310,7 +3523,15 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
               negrita=True)  # fmt: skip
     isometrico(lam, (14, 58, 196, 186), g, mods, d)
     _titulo_vista(lam, 16, 248, 1, "Esquema 3D de rutas DC (rojo) y AC (azul)", "SIN ESCALA")
-    if es_fachada():
+    if es_lateral():
+        detalle_equipos_lateral(lam, 262, 164, d, g)
+        _titulo_vista(lam, 214, 248, 2, "Equipos en el patio techado: muro lateral y fachada",
+                      "ESC 1:50")  # fmt: skip
+        detalle_pase_callejon(lam, 250, 72)
+        _titulo_vista(lam, 214, 150, 3, "Pasamuro sobre la puerta de la cocina (corte)",
+                      "ESC 1:20")  # fmt: skip
+        extra = ["Alturas supuestas: piso 2,8 m, cubierta 5,6 m; techo del patio 2,7 m."]
+    elif es_fachada():
         detalle_equipos_fachada(lam, 272, 162, d, g)
         _titulo_vista(lam, 214, 248, 2, "Equipos en la fachada hacia el patio (1° piso)",
                       "ESC 1:40")  # fmt: skip
@@ -3402,7 +3623,10 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
             "AC (azul)", ("Canaleta metálica con división, adosada bajo el techo" if es_fachada()
                           else 'Tubería IMC 2" adosada, abrazaderas c/ 1,5 m'),
             *texto_alim_ac(d)[:3],
-            *(["Entra por el pasamuro de la fachada, sigue en canaleta",
+            *(["Entra por el pasamuro sobre la puerta de la cocina, sigue",
+               "en canaleta adosada al techo hasta el muro de la escalera",
+               "y baja al P.C. (mira a la cocina), como en la casa 174."] if es_lateral() else
+              ["Entra por el pasamuro de la fachada, sigue en canaleta",
                "adosada al techo frente a la columna, sigue junto al",
                "muro de la escalera y baja al P.C. (mira a la cocina)."] if es_fachada() else
               ["Entra por un pasamuro sobre los muebles altos, va bajo",
@@ -3556,7 +3780,7 @@ def materiales_obra(d, L) -> list[tuple]:
         ("", 'Tubería 1½" inversor - tablero FV', "m", 2, ""),
         *([("", "Huawei SmartGuard-63A-S0 (tablero común)", "und", 1, "Según unifilar"),
             ("", AUTOTRANSF, "und", 1, "460×214×110 mm, IP21"),
-            *([] if en_losa1() else
+            *([] if en_losa1() or es_lateral() else
               [("", "Gabinete IP para el autotransformador", "und", 1, "Si va a la intemperie")])]
           if es_huawei(d) else
           [("", "Tablero FV 15 kVA 220 V IP65 con componentes", "und", 1,

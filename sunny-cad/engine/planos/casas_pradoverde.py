@@ -86,18 +86,32 @@ CONJUNTO_BASE = {
 }
 
 
-def config_casa(casa: str) -> tuple[dict, dict]:
+# Más de 7 módulos (usuario, 2026-12-16: "mover el tanque"): cubiertas como en Primavera, con el
+# tanque en la esquina de la cubierta alta y los aires en su borde norte, para dos filas completas
+MAX_BASE = 7
+CONJUNTO_BASE_GRANDE = {
+    **CONJUNTO_BASE,
+    "techo": "dos_cubiertas",
+    "supuestos": [
+        CONJUNTO_BASE["supuestos"][0],
+        "Tanque reubicado en la esquina de la cubierta alta y aires en su borde norte para dar "
+        "espacio a los módulos; ubicación y medidas por verificar en sitio.",
+    ],
+}
+
+
+def config_casa(casa: str, modulos: int = 0) -> tuple[dict, dict]:
     """Datos de la casa en el conjunto y configuración que reemplaza la del conjunto."""
     if casa in CASAS:
         return CASAS[casa], CONJUNTO_CASA.get(casa, {})
-    return dict(BASE), CONJUNTO_BASE
+    return dict(BASE), CONJUNTO_BASE_GRANDE if modulos > MAX_BASE else CONJUNTO_BASE
 
 
 def laminas(d, fecha: str, disenador: str = ""):
     """Láminas con la configuración del conjunto Prado Verde (se restaura la de Primavera)."""
     previo = dict(cp.CONJUNTO)
     casa = str(d["casa"])
-    info, extra = config_casa(casa)
+    info, extra = config_casa(casa, int(d["modulos"]))
     cp.CONJUNTO.update(CONJUNTO)
     cp.CONJUNTO.update(extra)
     for k, v in CASAS.items():

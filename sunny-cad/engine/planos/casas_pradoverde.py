@@ -73,13 +73,36 @@ CONJUNTO_CASA = {
 }
 
 
+# Casas sin fotos ni ubicación propias (usuario, 2026-12-16): plano base de la casa 110 (equipos
+# sobre la losa del 1° piso y paso por la ventana); manzana y posición en el mapa por confirmar
+BASE = {"manzana": None, "espejo": False, "lote": "pequeno"}
+CONJUNTO_BASE = {
+    "fotos": [],
+    "supuestos": [
+        "Plano base de Prado Verde (tipología casa 60 y equipos como en la casa 110): equipos "
+        "sobre la losa del 1° piso, AC por la ventana de la esquina hasta el tablero de la cocina.",
+        "Ubicación en el conjunto, orientación y medidas por verificar en sitio.",
+    ],
+}
+
+
+def config_casa(casa: str) -> tuple[dict, dict]:
+    """Datos de la casa en el conjunto y configuración que reemplaza la del conjunto."""
+    if casa in CASAS:
+        return CASAS[casa], CONJUNTO_CASA.get(casa, {})
+    return dict(BASE), CONJUNTO_BASE
+
+
 def laminas(d, fecha: str, disenador: str = ""):
     """Láminas con la configuración del conjunto Prado Verde (se restaura la de Primavera)."""
     previo = dict(cp.CONJUNTO)
+    casa = str(d["casa"])
+    info, extra = config_casa(casa)
     cp.CONJUNTO.update(CONJUNTO)
-    cp.CONJUNTO.update(CONJUNTO_CASA.get(str(d["casa"]), {}))
+    cp.CONJUNTO.update(extra)
     for k, v in CASAS.items():
         cp.CASAS[k] = v
+    cp.CASAS[casa] = info
     try:
         return cp.laminas(d, fecha, disenador)
     finally:
@@ -103,8 +126,6 @@ def main(argv: list[str] | None = None) -> int:
     if not sel:
         print("Casa no encontrada en Prado Verde.")
         return 1
-    if args.casa not in CASAS:
-        CASAS[args.casa] = dict(CASAS["110"])
     d = datos_casa(*sel[0], bib)
     ruta = a_pdf(laminas(d, args.fecha, _disenador()),
                  SALIDA / f"PRO-ELE-PRADOVERDE-C{_slug(args.casa)}-PLANOS.pdf")  # fmt: skip

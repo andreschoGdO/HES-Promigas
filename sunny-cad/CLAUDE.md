@@ -237,6 +237,9 @@ Tomadas de un layout de referencia (Revit, Cali, HP3-15KL2 + BHF 3 módulos) y f
   al autotransformador (en la fachada, bajo techo, sin gabinete, antes de la puerta de la cocina) y
   entra por un pasamuro sobre esa puerta (2,3 m); P.C. como en la 174. 3D desde el noroeste local.
   Puerta de la cocina y posiciones supuestas.
+  Demás casas de Prado Verde (usuario 2026-12-16: "toma el plano base"): plano base de la 110
+  (`BASE` / `CONJUNTO_BASE` de `casas_pradoverde.py`), sin manzana ni posición en el mapa hasta
+  tenerlas. En el plano base caben 7 módulos (6 en la cubierta baja y 1 en la alta, junto al tanque).
   Si faltan los insumos privados (mapa del conjunto, json de coordenadas), la hoja 1 deja el
   recuadro del mapa con aviso y usa las coordenadas de la casa.
 - Primavera: todas las casas con la tipología casa 60, techo en dos cubiertas (usuario): una fila de hasta

@@ -3481,7 +3481,8 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
         )  # fmt: skip
         out.append(lam)
 
-    titulo_casa = f"CASA {d['casa']} - {CONJUNTO['titulo']} (MANZANA {info['manzana']})"
+    mz = f" (MANZANA {info['manzana']})" if info.get("manzana") else ""
+    titulo_casa = f"CASA {d['casa']} - {CONJUNTO['titulo']}{mz}"
     L, ruta_dc, ruta_ac = rutas(g, mods)
     todo = g["lote"].union(g["callejon"]) if g.get("callejon") is not None else g["lote"]
 

@@ -213,7 +213,8 @@ Tomadas de un layout de referencia (Revit, Cali, HP3-15KL2 + BHF 3 módulos) y f
   y, a su salida, autotransformador Victron 120/240 V 50 A (460×214×110 mm, IP21: bajo techo o en gabinete).
   Casa 110 (manzana I): equipos sobre la losa del 1° piso contra el muro del volumen alto; DC baja
   por ese muro; AC cruza la ventana de la esquina; autotransformador y medidor al otro lado (interior)
-  y baja al tablero de la cocina (modo `equipos: losa1`).
+  y baja al tablero de la cocina (modo `equipos: losa1`). Equipos según fichas (inversor sobre la
+  batería, SmartGuard al lado); hoja 3 con el corte por la ventana hasta el P.C. (sin fotos).
   Casa 174 (manzana P, modo `equipos: fachada` de `casas_primavera`, fotos y respuestas del usuario
   2026-12-15): misma distribución de módulos; equipos en la cara lateral del muro de la bajante
   (muro delgado de ≈ 15 cm perpendicular a la fachada hacia el patio, mirando a la puerta;

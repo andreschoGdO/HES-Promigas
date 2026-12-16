@@ -145,18 +145,19 @@ def equipos_losa1(g) -> dict[str, tuple]:
         return (a, b, y0, y1, z0, z1)
 
     # baterías en el piso y, encima, inversor y SmartGuard lado a lado: el tramo de muro libre
-    # antes de la ventana de la esquina es corto (≈ 1,1 m)
-    y = by0 + 150
+    # antes de la ventana de la esquina es corto (≈ 1,1 m). Huawei (fichas): SUN2000 425 × 376,5
+    # × 150 mm, SmartGuard 485 × 355 mm; batería LUNA2000-7-E1 esquemática (como en la 174)
+    y = by0 + 50
     out = {
-        "baterias": caja(200, y, y + 851, zp, zp + 900),
-        "inversor": caja(240, y, y + 392, zp + 1100, zp + 1650),
-        "tablero": caja(200, y + 392 + 150, y + 392 + 150 + 290, zp + 1000, zp + 1800),
+        "baterias": caja(220, y, y + 670, zp, zp + 900),
+        "inversor": caja(150, y + 30, y + 455, zp + 1300, zp + 1676.5),
+        "tablero": caja(150, y + 535, y + 1020, zp + 1300, zp + 1655),
     }
     out["ventana"] = caja(150, by1 - 650, by1 - 150, zp + 900, zp + 2300)
     # al otro lado del muro (interior), junto a la ventana: autotransformador sobre el medidor
     yv0 = by1 - 650
-    out["auto"] = caja(110, yv0 - 282, yv0 - 68, zp + 1100, zp + 1560, -sg)
-    out["medidor"] = caja(110, yv0 - 282, yv0 - 68, zp + 650, zp + 950, -sg)
+    out["auto"] = caja(110, yv0 - 250, yv0 - 36, zp + 1100, zp + 1560, -sg)
+    out["medidor"] = caja(110, yv0 - 250, yv0 - 36, zp + 650, zp + 950, -sg)
     out["pc"] = caja(120, yv0 - 600, yv0 - 100, 1100, 1900, -sg)  # tablero en la cocina (nivel 1)
     out["_xw"] = (xw, sg, 0, 0, 0, 0)
     return out
@@ -2628,6 +2629,66 @@ def detalle_equipos_patio(lam, x, y, d, g) -> None:
                 "o en gabinete IP (intemperie)"], capa="ROJO", h=1.05)  # fmt: skip
 
 
+def detalle_corte_ventana_losa1(lam, x, y, d, g) -> None:
+    """Corte por el muro de la ventana (Prado Verde 110): SmartGuard sobre la losa del 1° piso, la
+    AC cruza la ventana al interior, autotransformador y medidor en la cara interior y baja por la
+    losa al tablero de la cocina (P.C.). Equipos interiores en proyección (discontinuo)."""
+    k = 1 / 50
+    eq = equipos_losa1(g)
+    zp = Z_PISO
+    z0, z1 = 1000.0, zp + 2400
+    e_m = 150.0
+    dmin, dmax = -1250.0, 1250.0  # d > 0: losa (exterior); d < 0: interior
+
+    def px(dd, zz):
+        return (x + (dd - dmin) * k, y + (zz - z0) * k)
+
+    def rect(d0, d1, za, zb, capa, col, trazo="continuo"):
+        q0, q1 = px(min(d0, d1), za), px(max(d0, d1), zb)
+        lam.rect(q0[0], q0[1], q1[0] - q0[0], q1[1] - q0[1], capa, relleno=col, trazo=trazo)
+        return q0, q1
+
+    ven = eq["ventana"]
+    rect(0, -e_m, z0, zp - 150, "CUBIERTA", "#d9d4cb")  # muro del 1° piso
+    rect(0, -e_m, zp, ven[4], "CUBIERTA", "#d9d4cb")  # muro del volumen alto (antepecho)
+    rect(0, -e_m, ven[5], z1, "CUBIERTA", "#d9d4cb")  # dintel
+    rect(-30, -120, ven[4], ven[5], "NOTA", "#cfe3f3")  # ventana
+    rect(dmax, dmin, zp - 150, zp, "CUBIERTA", "#bdbdbd")  # losa del 1° piso / entrepiso
+    lam.texto(px(150, zp + 120), "LOSA 1° PISO (EQUIPOS)", 1.0, "NOTA")
+    lam.texto(px(dmin + 60, zp + 2200), "INTERIOR (2° PISO)", 1.0, "NOTA")
+    lam.texto(px(dmin + 60, z0 + 120), "COCINA (1° PISO)", 1.0, "NOTA")
+    lam.texto(px(60, ven[5] - 150), "ventana", 0.8, "NOTA")
+    tab, au, med, pc = eq["tablero"], eq["auto"], eq["medidor"], eq["pc"]
+    q0, q1 = rect(0, 150, tab[4], tab[5], "EQUIPO", "#e6e6e6")
+    lam.texto(((q0[0] + q1[0]) / 2, (q0[1] + q1[1]) / 2), "SG", 0.9, "TEXTO", "centro",
+              negrita=True)  # fmt: skip
+    for kk, caja, t1 in (("auto", au, "AT"), ("medidor", med, "M"), ("pc", pc, "P.C.")):
+        q0, q1 = rect(-e_m, -e_m - 110, caja[4], caja[5], "EQUIPO",
+                      "#fff2cc" if kk == "auto" else "#ffffff", "discontinuo")  # fmt: skip
+        lam.texto(((q0[0] + q1[0]) / 2, (q0[1] + q1[1]) / 2), t1, 0.8, "TEXTO", "centro",
+                  negrita=True)  # fmt: skip
+    za = zp + 2000
+    xi = -e_m - 90
+    tubo(lam, [px(90, tab[5]), px(90, za), px(xi, za), px(xi, au[5])], 1.2, "AC", "#cfe0f5")
+    tubo(lam, [px(xi, au[4]), px(xi, med[5])], 1.0, "AC", "#cfe0f5")
+    tubo(lam, [px(xi, med[4]), px(xi, pc[5])], 1.2, "AC", "#cfe0f5")
+    pm = px(-75, za)
+    lam.rect(pm[0] - 1.0, pm[1] - 1.0, 2.0, 2.0, "ROJO", relleno="#ffffff")
+    xr, xl = x + (dmax - dmin) * k + 3, x - 3
+    _caja_texto(lam, (xr, y + (za - z0) * k + 3), ['AC: IMC 2" sube del SmartGuard y',
+                "cruza por la ventana (pase sellado)"], h=0.95)  # fmt: skip
+    _guia(lam, pm, (xr, y + (za - z0) * k))
+    _caja_texto(lam, (xr, y + (tab[4] - z0) * k), ["SmartGuard-63A-S0 sobre la losa,",
+                "junto a la ventana"], h=0.95)  # fmt: skip
+    _caja_texto(lam, (xl, y + (au[5] - z0) * k + 2), ["Autotransformador Victron 120/240 V",
+                "50 A y medidor DTSY23S en la cara", "interior (en proyección)"], h=0.95,
+                alinear="der")  # fmt: skip
+    _guia(lam, px(-e_m - 55, au[4] + 100), (xl, y + (au[5] - z0) * k - 1))
+    _caja_texto(lam, (xl, y + (pc[4] - z0) * k + 4), ["Baja por el entrepiso al tablero",
+                "de la cocina (P.C.)", *texto_alim_ac(d)[:1]], h=0.95, alinear="der")  # fmt: skip
+    _guia(lam, px(xi, zp - 75), (xl, y + (pc[4] - z0) * k + 1))
+
+
 def detalle_equipos_losa1(lam, x, y, d, g) -> None:
     """Alzado del muro de equipos sobre la losa del 1° piso, ventana de la esquina,
     autotransformador y medidor al otro lado y tablero de la cocina debajo (ESC 1:75)."""
@@ -3435,7 +3496,7 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
     if mapa.is_file():
         lam.imagen(mapa, mx, my, mw, mh)
     else:  # insumo privado no disponible: recuadro con aviso
-        lam.texto((mx + mw / 2, my + mh / 2), "Plano del conjunto (insumo pendiente)", 1.4,
+        lam.texto((mx + mw / 2, my + 3), "Plano del conjunto (insumo pendiente)", 1.4,
                   "NOTA", "centro")  # fmt: skip
     lam.rect(mx, my, mw, mh, "CAJETIN")
     if info.get("mapa"):
@@ -3578,7 +3639,14 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
         _titulo_vista(lam, 214, 248, 2, "Equipos en la pared del patio (nivel 1)", "ESC 1:50")
     if en_callejon():
         pass
-    elif en_losa1() or en_patio():
+    elif en_losa1():
+        detalle_corte_ventana_losa1(lam, 290, 62, d, g)
+        _titulo_vista(lam, 214, 154, 3, "Paso de la AC por la ventana hasta el P.C. (corte)",
+                      "ESC 1:50")  # fmt: skip
+        extra = [
+            "Alturas supuestas: piso 2,8 m, cubierta 5,6 m; equipos sobre la losa del 1° piso."
+        ]
+    elif en_patio():
         fotos = CONJUNTO.get("fotos", [])
         xx = 214
         for f_, rot_txt, (fw, fh) in fotos:

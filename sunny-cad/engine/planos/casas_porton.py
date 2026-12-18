@@ -691,7 +691,12 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
     obra = distancias(d["proyecto"], str(d["casa"]))  # DC / AC lineales de obra (usuario)
     if obra:
         L["dc_total"], L["ac_total"] = obra
-    conj = json.loads((INSUMOS / "porton.json").read_text(encoding="utf-8"))
+    ruta_conj = INSUMOS / "porton.json"
+    conj = (
+        json.loads(ruta_conj.read_text(encoding="utf-8"))
+        if ruta_conj.is_file()
+        else {"lat": d["lat"], "lon": d["lon"]}
+    )  # sin el insumo privado: coordenadas de la casa
     titulo = f"CASA {d['casa']} - PORTÓN DE LA RIVERA"
     _Y_DC[0] = dc[0][1]
     az = (270 - GIRO_DEG) % 360
@@ -721,12 +726,18 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
     # --- Hoja 1 ----------------------------------------------------------------------------
     lam = nueva(1, "DIS", "Localización, distribución de módulos y materiales")
     lam.texto((14, 258), f"DISTRIBUCIÓN DE MÓDULOS · {titulo}", 3.0, "TEXTO", negrita=True)
-    iw = 62
-    lam.imagen(INSUMOS / "porton28_maps_losa.png", 14, 196, iw, iw * 470 / 514)
-    lam.rect(14, 196, iw, iw * 470 / 514, "CAJETIN")
-    fw = 24
-    lam.imagen(INSUMOS / "porton28_equipos.jpg", 80, 196, fw, fw * 1600 / 734 * 0.62)
-    _titulo_vista(lam, 14, 190, 1, "Medición en Maps y losa de equipos")
+    # sin fotos de referencia en los planos (usuario): localización en texto
+    lam.rect(14, 196, 90, 50, "CAJETIN")
+    for i_, t_ in enumerate([
+        "Portón de la Rivera · Cali (Valle del Cauca)",
+        f"Coordenadas: {conj['lat']:.5f}, {conj['lon']:.5f}",
+        "Cubierta medida en Maps: 99,83 m²",
+        "Teja española a dos aguas (15°), muros de ladrillo",
+        "Equipos en la losa contra el muro de ladrillo",
+        "(ver hojas 2 y 3)",
+    ]):  # fmt: skip
+        lam.texto((18, 238 - i_ * 6), t_, 1.4, "NOTA")
+    _titulo_vista(lam, 14, 190, 1, "Localización de la vivienda")
     lam.texto((22, 185.5), f"Conjunto: {conj['lat']:.5f}, {conj['lon']:.5f} · Cali · 99,83 m²",
               1.4, "NOTA")  # fmt: skip
     _resumen(lam, 14, 180, d, modulos(filas), ancho=96, orientacion=orient,
@@ -798,8 +809,6 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
     _titulo_vista(lam, 16, 248, 1, "Esquema 3D de rutas DC (rojo) y AC (azul)", "SIN ESCALA")
     detalle_equipos(lam, 262, 176, d)
     _titulo_vista(lam, 222, 248, 2, "Equipos en la losa (testero de ladrillo)", "ESC 1:50")
-    lam.imagen(INSUMOS / "porton28_tablero.jpg", 222, 62, 30, 30 * 1600 / 734 * 0.62)
-    lam.texto((222, 60), "Tablero existente (foto)", 1.1, "NOTA")
     detalle_punto_conexion(lam, 330, 70)
     _titulo_vista(lam, 222, 152, 3, "Detalle hasta el punto de conexión", "ESC 1:100")
     cerrar(lam, ["Alimentador AC en 6 AWG Cu hasta el punto final del tablero de conexión."])

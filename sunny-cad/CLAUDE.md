@@ -199,6 +199,8 @@ Tomadas de un layout de referencia (Revit, Cali, HP3-15KL2 + BHF 3 módulos) y f
   sur, 3 en el medio) con puente DC sobre el muro blanco; riel completo con anclajes en L; equipos en
   la losa contra el muro de ladrillo; AC por el muro blanco y el cielo falso (≈ 5 m) a la cocina.
   Casa 25: misma tipología (usuario no la distinguió), 6 módulos (4 + 2), equipos Livoltek 10 kW.
+  Casa 28 (cambio de equipos, correo del usuario 2026-12-18): 7 módulos JA 595, inversor Livoltek
+  HP3-10KL2 y 2 módulos BHF (10,24 kWh), en lugar de DEYE 15 kW con 3 módulos. Sin fotos en los planos.
 - Paraíso de Ciudad Jardín 2, casa 19 (`engine/planos/casas_paraiso.py`): cubierta de un piso (≈ 3,2 m;
   solo el patio tiene 2 pisos), losa al borde y teja casi horizontal con
   perfiles metálicos altos de muro a muro (≈ 1 m sobre la teja, casi a la corona) y riel encima; losa

@@ -183,15 +183,17 @@ Tomadas de un layout de referencia (Revit, Cali, HP3-15KL2 + BHF 3 módulos) y f
   suroeste y este), calibrados con la teja
   este; salen en `unifilares/privado/` (con la foto, fuera de git). No son planos.
 - Quintas II de Villacampestre 77 (`engine/planos/casas_quintas.py`, Barranquilla, usuario
-  2026-12-21; no está en el Excel: Livoltek 10 kW, 7 módulos, 3 baterías BHF, 1 BMS): cubierta en
-  losa (2 pisos, ≈ 5,6 m) con el contorno rojo del usuario escalado a 56,99 m² (Maps) y dos partes
-  amarillas unos centímetros más altas (sin módulos). Marco de la vivienda girado 37,5°. 7 módulos
-  lastrados a 10° en filas seguidas a los lados de la parte alta (4 + 3, mirando a ≈ 218°) con puente
-  DC entre grupos. Equipos en la primera losa (terraza del 2° piso, zona A del usuario, entrante al
-  este): inversor y tablero FV en el muro lateral, batería BHF-S15 bajo la ventana de la fachada; DC
-  por la losa y baja por el extremo del muro lateral; AC sube junto a la esquina, pasamuro sobre la
-  ventana, techo del 2° piso, closet y baja al P.C. del 1° piso (usuario). Ventana, closet y alturas
-  supuestos.
+  2026-12-21; no está en el Excel: Livoltek 10 kW, 7 módulos, 3 baterías BHF, 1 BMS): casa 6 de la
+  foto de dron (bloque de abajo a la izquierda, mitad derecha; frente abajo, hacia la vía). Contorno
+  amarillo del usuario sobre la foto de dron escalado al perímetro de Maps (46,57 m): ≈ 7,9 × 13,9 m,
+  ≈ 110 m², cubierta en losa (2 pisos, ≈ 5,6 m). Marco de la vivienda: la foto girada 180° (+y hacia
+  el frente, azimut ≈ 317°; +x hacia el medianero). Tanque y un objeto oscuro de la foto sin módulos.
+  7 módulos lastrados a 10° en filas seguidas mirando al fondo (≈ 137°), en dos grupos con puente DC
+  (distribución aprobada por el usuario). Equipos en la primera losa (terraza del 2° piso, recuadro
+  rojo del usuario, ≈ 2,4 × 1,9 m junto al medianero): inversor y tablero FV en el muro lateral,
+  batería BHF-S15 bajo la ventana de la fachada; DC por la losa y baja por el extremo del muro
+  lateral; AC sube junto a la esquina, pasamuro sobre la ventana, techo del 2° piso, closet y baja al
+  P.C. del 1° piso (usuario). Ventana, closet y alturas supuestos.
 - No poner fotos de referencia en los planos (usuario): solo usarlas para dibujar.
 - Distancias lineales de obra de Cali (`engine/planos/distancias.py`, usuario): DC (módulos →
   inversor) y AC (tablero FV → punto de conexión) por casa. Reemplazan el trazado 3D en los textos de

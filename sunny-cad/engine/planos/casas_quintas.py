@@ -5,12 +5,13 @@ en planta; 3) esquema 3D, equipos en la primera losa y recorrido hasta el P.C.; 
 lastrada en 3D, corte y rutas DC / AC ampliadas.
 
 Geometría (usuario, 2026-12-21): contorno de la vivienda trazado por el usuario sobre la foto de
-dron (amarillo) y escalado al perímetro medido en Maps (46,57 m): ≈ 7,9 × 13,9 m. Casa de 2 pisos:
-cubierta a ≈ 5,6 m. Equipos en la primera losa (terraza del 2° piso, ≈ 2,8 m; rojo del usuario)
-junto al muro medianero: inversor y tablero FV en el muro lateral, baterías bajo la ventana de la
-fachada (fotos del usuario). AC sube junto a la esquina, entra por un pasamuro sobre la ventana,
-va por el techo del 2° piso y baja por el closet al tablero existente del 1° piso (usuario).
-Marco de la vivienda: x hacia el muro medianero, y hacia el frente (vía). Supuestos en
+dron (amarillo) y escalado al perímetro medido en Maps (46,57 m): ≈ 7,9 × 13,9 m; el recuadro rojo
+es una parte más alta de la losa. Casa de 2 pisos: cubierta a ≈ 5,6 m. Equipos en la primera losa
+(terraza del 2° piso, ≈ 2,8 m), la saliente del costado de la casa: inversor y tablero FV en el
+muro lateral, baterías bajo la ventana de la fachada (fotos del usuario). AC sube junto a la
+esquina, entra por un pasamuro sobre la ventana, va por el techo del 2° piso y baja por el closet
+al tablero existente del 1° piso (usuario).
+Marco de la vivienda: x hacia la saliente de la terraza, y hacia el fondo. Supuestos en
 `SUPUESTOS`.
 
 Uso: python -m engine.planos.casas_quintas [--fecha AAAA-MM-DD]
@@ -40,7 +41,6 @@ from engine.planos.casas_primavera import (
     _fusionar,
     _guia,
     _largos,
-    _norte,
     _resumen,
     _titulo_vista,
     _vista,
@@ -70,43 +70,43 @@ from engine.simulacion import pvsyst
 
 # ------------------------------------------------------------------------------- vivienda (mm)
 # Contorno amarillo del usuario sobre la foto de dron (píxeles de la imagen ampliada ×3; el frente,
-# hacia la vía, abajo) escalado al perímetro medido en Maps (46,57 m); en rojo, la primera losa
-# (terraza de los equipos) junto al muro medianero.
+# hacia la vía, abajo) escalado al perímetro medido en Maps (46,57 m). La primera losa (terraza de
+# los equipos) es la saliente del costado derecho; el recuadro rojo, una parte más alta de la losa.
 _AMARILLO = [(515, 130), (715, 130), (715, 72), (910, 72), (905, 325), (975, 320), (985, 520),
              (915, 520), (915, 768), (585, 768), (583, 720), (518, 718)]  # fmt: skip
-_ROJO = (515, 635, 348, 445)  # primera losa (x0, x1, y0, y1)
-# Objetos oscuros sobre la losa en la foto (tanque y equipos existentes): sin módulos
-_OBST = [(650, 770, 145, 205), (675, 720, 615, 660)]
+_TERRAZA = (910, 985, 320, 520)  # primera losa (x0, x1, y0, y1)
+# Parte más alta (recuadro rojo del usuario) y objetos oscuros de la foto (tanque, equipos)
+_OBST = [(515, 635, 348, 445), (650, 770, 145, 205), (675, 720, 615, 660)]
 _ESC = 46570 / Polygon(_AMARILLO).length  # mm por píxel (≈ 20 mm)
-_XM, _YM = max(x for x, _ in _AMARILLO), min(y for _, y in _AMARILLO)
-# Marco de la vivienda: la foto girada 180° (x = −x de la foto, y hacia el frente); los módulos
-# miran a −y, el fondo de la casa (azimut ≈ 137°, Maps)
-AZ_Y = 317.0  # azimut de +y (hacia el frente y la vía)
-AZ_X = (AZ_Y + 90) % 360  # azimut de +x (hacia el muro medianero)
-GIRO_DEG = (360 - AZ_Y) % 360
+_X0, _YM = min(x for x, _ in _AMARILLO), max(y for _, y in _AMARILLO)
+# Marco de la vivienda: la foto con el fondo arriba (+y hacia el fondo, azimut ≈ 137°, Maps;
+# +x hacia la saliente de la terraza). Los módulos miran a +y (el fondo, al sureste).
+AZ_Y = 137.0  # azimut de +y
+AZ_X = (AZ_Y + 90) % 360  # azimut de +x
+GIRO_DEG = AZ_Y
 
 
 def _pt(x, y):
-    return ((_XM - x) * _ESC, (y - _YM) * _ESC)
+    return ((x - _X0) * _ESC, (_YM - y) * _ESC)
 
 
 def _caja(x0, x1, y0, y1):
-    (a, b), (c, e) = _pt(x1, y0), _pt(x0, y1)
+    (a, b), (c, e) = _pt(x0, y1), _pt(x1, y0)
     return box(min(a, c), min(b, e), max(a, c), max(b, e))
 
 
 CONTORNO = Polygon([_pt(*q) for q in _AMARILLO])  # contorno de la vivienda
-TERRAZA = _caja(*_ROJO)
-CUB = CONTORNO.difference(TERRAZA.buffer(1, join_style=2))  # cubierta (losa del 2° piso)
-ALTAS = [_caja(*o) for o in _OBST]  # tanque / equipos existentes (no reciben módulos)
+TERRAZA = _caja(*_TERRAZA)
+CUB = CONTORNO.difference(TERRAZA.buffer(30, join_style=2))  # cubierta (losa del 2° piso)
+ALTAS = [_caja(*o) for o in _OBST]  # parte más alta y tanque / equipos (no reciben módulos)
 X_FAC = round(TERRAZA.bounds[0])  # fachada de la ventana (cara hacia la terraza)
 Y_MURO = round(TERRAZA.bounds[1])  # muro lateral de los equipos (cara hacia la terraza)
-X_TER = round(TERRAZA.bounds[2])  # muro medianero (borde de la terraza)
-Y_TER = round(TERRAZA.bounds[3])  # otro muro de la terraza
+X_TER = round(TERRAZA.bounds[2])  # borde exterior de la terraza
+Y_TER = round(TERRAZA.bounds[3])  # otro extremo de la terraza
 Z_CUB = 5600.0  # cubierta sobre el 2° piso (usuario: 2 pisos)
 Z_T = 2800.0  # primera losa (terraza del 2° piso)
-H_ALTA = 600.0  # tanque / equipos existentes (esquemático)
-VENT = (Y_MURO + 250, Y_TER - 150, Z_T + 1250, Z_T + 2300)  # ventana (y0, y1, z0, z1), supuesta
+H_ALTA = 300.0  # parte más alta, tanque y equipos (esquemático)
+VENT = (Y_MURO + 250, Y_MURO + 2050, Z_T + 1250, Z_T + 2300)  # ventana (y0, y1, z0, z1), supuesta
 # Equipos (fichas): inversor HP3-10KL2 595 × 485 × 235; batería BHF-S15 (3 módulos)
 # 870 × 1167 × 208,7; tablero FV 400 × 800 × 200 (diagrama unifilar)
 EQ = {
@@ -123,23 +123,43 @@ X_PC = X_FAC - 3000  # closet del 2° piso: la AC baja por él al P.C. del 1° p
 N_EXT = 5  # puntos de la AC por fuera (hasta el pasamuro); el resto va por dentro
 PC = (X_PC - 120, X_PC, Y_E - 250, Y_E + 250, 1100.0, 1900.0)  # tablero existente (1° piso)
 SUPUESTOS = [
-    "Contorno del usuario sobre la foto de dron, escalado al perímetro de Maps (46,57 m); tanque "
-    "y equipos existentes según la foto; cubierta a 5,6 m y primera losa a 2,8 m: verificar.",
+    "Contorno del usuario sobre la foto de dron, escalado al perímetro de Maps (46,57 m); parte "
+    "más alta (usuario), tanque y equipos según la foto; alturas 5,6 y 2,8 m: verificar.",
     "Ventana, closet (≈ 3 m dentro) y P.C. del 1° piso supuestos según las fotos del usuario.",
 ]
 
 
+def _norte_girado(lam, x, y) -> None:
+    """Flecha del norte en el marco de la vivienda (+y apunta al azimut AZ_Y)."""
+    t = math.radians(AZ_Y)
+    ux, uy = -math.sin(t), math.cos(t)  # norte en el papel
+    vx, vy = uy, -ux
+
+    def q(a_, b_):
+        return (x + a_ * ux + b_ * vx, y + a_ * uy + b_ * vy)
+
+    lam.polilinea([q(4, 0), q(-3, 2.5), q(-1, 0), q(-3, -2.5)], "TEXTO", True, "#000000")
+    lam.texto(q(7, 0), "N", 2.2, "TEXTO", "centro", negrita=True)
+
+
 def colocar(n: int):
     """Módulos verticales lastrados a 10°, en filas seguidas (2,3 m) a lo largo de x y mirando a
-    −y (fondo de la casa, azimut ≈ 137°), fuera del tanque y los equipos existentes."""
+    +y (fondo de la casa, azimut ≈ 137°), fuera de la parte más alta, el tanque y los equipos."""
     mods = cp._reticula(CUB, ALTAS, ANCHO_MOD, LARGO_MOD * cp.COS10, cp.PASO_VERT)
     if len(mods) < n:
         raise ValueError(f"no caben {n} módulos (máximo {len(mods)})")
-    esq = (X_FAC, Y_MURO)  # equipos
-    while len(mods) > n:  # quita primero las columnas sueltas, las más lejanas a los equipos
-        cols = [sum(abs(o.bounds[0] - m_.bounds[0]) < 1 for o in mods) for m_ in mods]
-        cand = [m_ for m_, c in zip(mods, cols, strict=True) if c == 1] or mods
-        mods.remove(max(cand, key=lambda m_: math.dist(esq, (m_.centroid.x, m_.centroid.y))))
+    # filas más cercanas a la terraza y, en cada fila, los módulos más cercanos a ella
+    yc = (Y_MURO + Y_TER) / 2
+    filas: dict[int, list] = {}
+    for m_ in mods:
+        filas.setdefault(round(m_.bounds[1]), []).append(m_)
+    elegidos: list = []
+    for y0 in sorted(filas, key=lambda y_: abs(y_ + LARGO_MOD * cp.COS10 / 2 - yc)):
+        fila = sorted(filas[y0], key=lambda m_: X_FAC - m_.bounds[2])
+        elegidos += fila[: n - len(elegidos)]
+        if len(elegidos) == n:
+            break
+    mods = elegidos
     return sorted(mods, key=lambda m_: (round(m_.bounds[1] / 100), -m_.bounds[0]))
 
 
@@ -243,10 +263,10 @@ def _planta(lam, m: Marco, mods, rotulos=True) -> None:
                   "centro", negrita=True)  # fmt: skip
         for a in ALTAS:
             c = a.centroid
-            lam.texto(m((c.x, c.y)), "tanque / equipos", 0.8, "NOTA", "centro")
+            lam.texto(m((c.x, c.y)), "más alta / tanque", 0.8, "NOTA", "centro")
         x0_, _y0, x1_, y1_ = CONTORNO.bounds
-        lam.texto(m(((x0_ + x1_) / 2, y1_ + 450)), "FRENTE · VÍA", 1.1, "NOTA", "centro")
-        lam.texto(m((x1_ + 350, (Y_TER + y1_) / 2)), "medianero", 0.9, "NOTA")
+        lam.texto(m(((x0_ + x1_) / 2, -650)), "FRENTE · VÍA", 1.1, "NOTA", "centro")
+        lam.texto(m((x0_ - 300, (_y0 + y1_) / 2)), "medianero", 0.9, "NOTA", "der")
         c = m(((X_FAC + X_TER) / 2, (Y_MURO + Y_TER) / 2 + 500))
         lam.texto(c, "PRIMERA", 0.9, "NOTA", "centro", negrita=True)
         lam.texto((c[0], c[1] - 1.8), "LOSA", 0.9, "NOTA", "centro", negrita=True)
@@ -329,7 +349,7 @@ def _escena(lam, P, prof, mods, dc, ac, k_=1.0) -> None:
     t = math.radians(10)
     for md in mods:
         mx0, my0, mx1, my1 = md.bounds
-        za, zb = Z_CUB + 250, Z_CUB + 250 + (my1 - my0) * math.tan(t)
+        zb, za = Z_CUB + 250, Z_CUB + 250 + (my1 - my0) * math.tan(t)  # mira a +y
         lam.polilinea([P(mx0, my0, za), P(mx1, my0, za), P(mx1, my1, zb), P(mx0, my1, zb)],
                       "MODULO", cerrada=True, relleno="#2f4f7f")  # fmt: skip
         lam.linea(P(mx0, my0, za), P(mx0, my0, Z_CUB), "ESTRUCTURA")
@@ -519,7 +539,7 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
     mods = colocar(d["modulos"])
     dc, ac, desc_dc, desc_ac, L = rutas(mods)
     titulo = f"CASA {d['casa']} - QUINTAS II DE VILLACAMPESTRE"
-    az = (AZ_Y + 180) % 360
+    az = AZ_Y
     orient = f"{az:.0f}° (sureste), 10°"
     filas = _filas(mods)
     reparto = " + ".join(str(len(f["mods"])) for f in filas)
@@ -527,8 +547,12 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
         f"Sistema de {d['modulos']} módulos JA Solar de 595 Wp ({_f(d['kwp'])} kWp) y un inversor "
         f"{d['inversor_modelo']}.",
         f"Estructura lastrada con bloques de concreto, módulos verticales en filas ({reparto}) "
-        f"paralelas a la vivienda, mirando a {az:.0f}° a 10°; puente DC entre los dos grupos "
-        f'(≈ {_f(L["puente_dc"])} m) en coraza 1" adosada a la losa.',
+        f"paralelas a la vivienda, mirando a {az:.0f}° a 10°"
+        + (
+            f'; puente DC entre los dos grupos (≈ {_f(L["puente_dc"])} m) en coraza 1".'
+            if L["puente_dc"] > 0
+            else "."
+        ),
         *SUPUESTOS,
     ]
     out: list[Lamina] = []
@@ -555,8 +579,8 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
     _resumen(lam, 14, 234, d, mods, ancho=96, orientacion=orient)
     m = Marco(todo, (112, 128, 138, 112), n_opciones=(75, 100, 125, 150))
     _planta(lam, m, mods)
-    _norte(lam, 246, 248)
-    lam.texto((246, 240), f"Vivienda girada {GIRO_DEG:.0f}°", 1.1, "NOTA", "centro")
+    _norte_girado(lam, 244, 240)
+    lam.texto((244, 230), "Planta girada (fondo arriba)", 1.1, "NOTA", "centro")
     _escala(lam, 116, 124, m.n)
     _titulo_vista(lam, 116, 118, 2, "Distribución de módulos (marco de la vivienda)",
                   f"ESC 1:{m.n}")  # fmt: skip
@@ -580,7 +604,7 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
     ruta_planta(lam, m, en_planta(ac[:N_EXT]), "AC", "#cfe0f5", "AC-", pos=0.5)
     lam.polilinea([m(q[:2]) for q in ac[N_EXT - 1 :]], "AC", trazo="discontinuo")
     caja_paso(lam, m(dc[0][:2]), 2.4)
-    _norte(lam, 258, 248)
+    _norte_girado(lam, 256, 238)
     _escala(lam, 16, 66, m.n)
     _titulo_vista(lam, 16, 60, 1, "Rutas de cableado DC y AC", f"ESC 1:{m.n}")
     _caja_texto(lam, (278, 104), [
@@ -597,8 +621,8 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
     ], h=1.25)  # fmt: skip
     _detalle_dc(lam, 278, 112, d, "Baja por el muro lateral a la primera losa")
     cerrar(lam, ["Cable tipo PV-PVC-SR-DB-FR-90°C-Cu-TC-AD7, 1.8 kVdc para conductores DC.",
-                 f"Planta en el marco de la vivienda (girada {GIRO_DEG:.0f}° respecto al "
-                 "norte)."])  # fmt: skip
+                 "Planta en el marco de la vivienda (fondo arriba); la flecha indica el "
+                 "norte."])  # fmt: skip
 
     # --- Hoja 3 ----------------------------------------------------------------------------
     lam = nueva(3, "EQP", "Esquema 3D, ubicación de equipos y punto de conexión")

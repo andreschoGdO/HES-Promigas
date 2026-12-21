@@ -183,6 +183,7 @@ _ALINEAR_DXF = {
     "centro": "MIDDLE_CENTER",
     "der": "BOTTOM_RIGHT",
     "izq_medio": "MIDDLE_LEFT",
+    "der_medio": "MIDDLE_RIGHT",
 }
 
 
@@ -233,6 +234,7 @@ _ALINEAR_MPL = {
     "centro": ("center", "center"),
     "der": ("right", "bottom"),
     "izq_medio": ("left", "center"),
+    "der_medio": ("right", "center"),
 }
 
 

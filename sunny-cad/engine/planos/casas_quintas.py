@@ -127,6 +127,50 @@ def configurar(n_bat: int) -> None:
     VENT = (VENT[0], VENT[1], max(Z_T + 1250, Z_T + h + 150), VENT[3])
 
 
+# Casa en espejo (la vecina al otro lado del medianero, usuario): se calcula como la 77 y se
+# dibuja reflejada (plantas, 3D, alzado y corte); el norte y los azimuts no cambian
+ESPEJO = {"activo": False}
+_ALIN = {"izq": "der", "der": "izq", "izq_medio": "der_medio", "der_medio": "izq_medio"}
+
+
+class _MarcoEspejo(Marco):
+    def __call__(self, p):
+        u, v = super().__call__(p)
+        return (2 * self.px - u, v)
+
+
+def _marco(geom, area, n_opciones):
+    return (_MarcoEspejo if ESPEJO["activo"] else Marco)(geom, area, n_opciones=n_opciones)
+
+
+def _vista_q(area, pts):
+    """Vista isométrica desde la terraza; en espejo, reflejada en el papel."""
+    P, prof, k = _vista(area, pts, desde="NE")
+    if not ESPEJO["activo"]:
+        return P, prof, k
+    cx = area[0] + area[2] / 2
+
+    def P2(x, y, z):
+        u, v = P(x, y, z)
+        return (2 * cx - u, v)
+
+    return P2, prof, k
+
+
+def _espejar(lam, i0: int, cx: float) -> None:
+    """Refleja respecto a x = cx lo dibujado desde la primitiva i0 (textos sin reflejar)."""
+    if not ESPEJO["activo"]:
+        return
+    for pr in lam.primitivas[i0:]:
+        if pr["t"] == "polilinea":
+            pr["pts"] = [(2 * cx - x, y) for x, y in pr["pts"]]
+        elif pr["t"] == "texto":
+            pr["p"] = (2 * cx - pr["p"][0], pr["p"][1])
+            pr["alinear"] = _ALIN.get(pr["alinear"], pr["alinear"])
+        elif pr["t"] == "circulo":
+            pr["c"] = (2 * cx - pr["c"][0], pr["c"][1])
+
+
 Y_E = Y_MURO + 90  # eje de las tuberías sobre el muro lateral
 X_DC = X_TER - 90  # la DC baja por el extremo del muro lateral, lejos de la AC
 Z_DC = Z_T + 1200  # bajo el inversor, sobre el tablero FV
@@ -299,7 +343,8 @@ def _planta(lam, m: Marco, mods, rotulos=True) -> None:
             lam.texto(m((c.x, c.y)), "más alta / tanque", 0.8, "NOTA", "centro")
         x0_, _y0, x1_, y1_ = CONTORNO.bounds
         lam.texto(m(((x0_ + x1_) / 2, -650)), "FRENTE · VÍA", 1.1, "NOTA", "centro")
-        lam.texto(m((x0_ - 300, (_y0 + y1_) / 2)), "medianero", 0.9, "NOTA", "der")
+        lam.texto(m((x0_ - 300, (_y0 + y1_) / 2)), "medianero", 0.9, "NOTA",
+                  "izq" if ESPEJO["activo"] else "der")  # fmt: skip
         c = m(((X_FAC + X_TER) / 2, (Y_MURO + Y_TER) / 2 + 500))
         lam.texto(c, "PRIMERA", 0.9, "NOTA", "centro", negrita=True)
         lam.texto((c[0], c[1] - 1.8), "LOSA", 0.9, "NOTA", "centro", negrita=True)
@@ -408,7 +453,7 @@ def _esquinas():
 def isometrico(lam, area, mods, dc, ac) -> None:
     x0, y0, w, h = area
     cp.VISTA["desde"] = "NE"
-    P, prof, _k = _vista((x0 + 3, y0 + 3, w - 6, h - 6), _esquinas(), desde="NE")
+    P, prof, _k = _vista_q((x0 + 3, y0 + 3, w - 6, h - 6), _esquinas())
     _escena(lam, P, prof, mods, dc, ac)
     inv, tab, bat = EQ["inversor"], EQ["tablero"], EQ["baterias"]
 
@@ -520,8 +565,9 @@ def detalle_equipos(lam, x, y, d) -> None:
         h=0.95,
     )
     _guia(lam, pmz, (xr, y + zt * k - 3))
-    _caja_texto(lam, (xr, y + 18), [f"Batería {b['texto']}", f"BHF-S{5 * b['n']}: {b['n']} mód. + BMS",
-                "bajo la ventana"], h=0.95)  # fmt: skip
+    _caja_texto(lam, (xr, y + 18), [f"Batería {b['texto']}",
+                f"BHF-S{5 * b['n']}: {b['n']} mód. + BMS", "bajo la ventana"],
+                h=0.95)  # fmt: skip
     _guia(lam, pf((EQ["baterias"][2] + EQ["baterias"][3]) / 2, Z_T + 600), (xr, y + 15))
 
 
@@ -570,6 +616,7 @@ def detalle_punto_conexion(lam, x, y) -> None:
 def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
     plantilla = validar.cargar_json(validar.RAIZ / "templates" / "cajetin.json")
     configurar(int(d["bat"]["n"]))
+    ESPEJO["activo"] = bool(CASAS.get(str(d["casa"]), {}).get("espejo"))
     mods = colocar(d["modulos"])
     dc, ac, desc_dc, desc_ac, L = rutas(mods)
     titulo = f"CASA {d['casa']} - QUINTAS II DE VILLACAMPESTRE"
@@ -611,7 +658,7 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
     lam.texto((22, 239.5), f"Conjunto: {d['lat']:.5f}, {d['lon']:.5f} · Barranquilla · "
               f"≈ {area_m2} m²", 1.4, "NOTA")  # fmt: skip
     _resumen(lam, 14, 234, d, mods, ancho=96, orientacion=orient)
-    m = Marco(todo, (112, 128, 138, 112), n_opciones=(75, 100, 125, 150))
+    m = _marco(todo, (112, 128, 138, 112), (75, 100, 125, 150))
     _planta(lam, m, mods)
     _norte_girado(lam, 244, 240)
     lam.texto((244, 230), "Planta girada (fondo arriba)", 1.1, "NOTA", "centro")
@@ -626,7 +673,7 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
     # --- Hoja 2 ----------------------------------------------------------------------------
     lam = nueva(2, "RUT", "Rutas de cableado DC y AC")
     lam.texto((14, 258), f"RUTAS DE CABLEADO DC Y AC · {titulo}", 3.0, "TEXTO", negrita=True)
-    m = Marco(todo, (14, 66, 256, 182), n_opciones=(50, 75, 100, 125))
+    m = _marco(todo, (14, 66, 256, 182), (50, 75, 100, 125))
     _planta(lam, m, mods)
 
     def en_planta(r):
@@ -664,10 +711,14 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
               negrita=True)  # fmt: skip
     isometrico(lam, (14, 58, 190, 186), mods, dc, ac)
     _titulo_vista(lam, 16, 248, 1, "Esquema 3D de rutas DC (rojo) y AC (azul)", "SIN ESCALA")
+    i0 = len(lam.primitivas)
     detalle_equipos(lam, 270, 170, d)
+    _espejar(lam, i0, 270 + ((X_TER - X_FAC) + (Y_TER - Y_MURO)) / 100)
     _titulo_vista(lam, 222, 248, 2, "Equipos en la primera losa (vista desde la terraza)",
                   "ESC 1:50")  # fmt: skip
+    i0 = len(lam.primitivas)
     detalle_punto_conexion(lam, 232, 70)
+    _espejar(lam, i0, 232 + (X_TER + 300 - X_PC + 700) / 170)
     _titulo_vista(lam, 222, 152, 3, "Recorrido AC hasta el P.C. (corte)", "ESC 1:85")
     cerrar(lam, ["Alimentador AC en 6 AWG Cu hasta el punto final del tablero de conexión."])
 
@@ -684,7 +735,7 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
         _escena(lam_, P, prof, mods, dc, ac, k_)
 
     def vista(area, pts):
-        return _vista(area, pts, desde="NE")
+        return _vista_q(area, pts)
 
     _titulo_vista(lam, 16, 146, 3, "Ruta DC ampliada (tramos y curvas)", "SIN ESCALA")
     detalle_ruta(lam, (14, 58, 196, 84), dc, desc_dc, "dc", vista, escena, NOTAS_RUTA["dc"][:5])
@@ -710,7 +761,7 @@ CASAS = {
     "77": {**_BASE, "casa": "77", "inversor": "Livoltek 10kW", "modulos": 7, "baterias": 3,
            "bms": 1, "kwp_excel": 4.165},
     "78": {**_BASE, "casa": "78", "inversor": "Livoltek 15kW", "modulos": 9, "baterias": 4,
-           "bms": 1, "kwp_excel": 5.355},
+           "bms": 1, "kwp_excel": 5.355, "espejo": True},  # vecina, en espejo (usuario)
 }  # fmt: skip
 
 

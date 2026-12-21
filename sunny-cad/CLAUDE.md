@@ -194,7 +194,9 @@ Tomadas de un layout de referencia (Revit, Cali, HP3-15KL2 + BHF 3 módulos) y f
   lateral, batería BHF-S15 bajo la ventana de la fachada; DC por la losa y baja por el extremo del
   muro lateral; AC sube junto a la esquina, pasamuro sobre la ventana, techo del 2° piso, closet y
   baja al P.C. del 1° piso (usuario). Ventana, closet y alturas supuestos.
-  Casa 78 (usuario, 2026-12-21): misma forma; Livoltek 15 kW, 9 módulos (filas 5 + 4 junto a la
+  Casa 78 (usuario, 2026-12-21): la vecina, en espejo respecto al medianero (`espejo` en
+  `CASAS`: se calcula como la 77 y se dibujan reflejados plantas, 3D, alzado y corte; norte y
+  azimuts iguales); Livoltek 15 kW, 9 módulos (filas 5 + 4 junto a la
   terraza) y 4 módulos BHF con 1 BMS (BHF-S20, torre de 1455 mm; la ventana va sobre ella). El
   módulo elige el menor número de filas seguidas cerca de la terraza (`--casa 77|78`).
 - No poner fotos de referencia en los planos (usuario): solo usarlas para dibujar.

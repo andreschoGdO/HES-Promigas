@@ -178,7 +178,7 @@ def main(argv: list[str] | None = None) -> int:
         ("casas_alameda", [x, "--casa", "21", *f]),
         ("casas_morada", [x, "--casa", "31", *f]),
         ("casas_poblado", f),  # también genera su unifilar
-        ("casas_quintas", f),  # Quintas II 77 (no está en el Excel); también su unifilar
+        *[("casas_quintas", ["--casa", c, *f]) for c in ("77", "78")],  # no están en el Excel
         *[("unifilar_casas", [x, "--proyecto", pr, *f])
           for pr in ("Primavera", "Prado verde", "DORAL", "PANCE CAMPESTRE",
                      "Porton de la rivera", "PARAISO DE CIUDAD JARDIN 2",

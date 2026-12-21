@@ -107,13 +107,26 @@ Z_CUB = 5600.0  # cubierta sobre el 2° piso (usuario: 2 pisos)
 Z_T = 2800.0  # primera losa (terraza del 2° piso)
 H_ALTA = 300.0  # parte más alta, tanque y equipos (esquemático)
 VENT = (Y_MURO + 250, Y_MURO + 2050, Z_T + 1250, Z_T + 2300)  # ventana (y0, y1, z0, z1), supuesta
-# Equipos (fichas): inversor HP3-10KL2 595 × 485 × 235; batería BHF-S15 (3 módulos)
+# Equipos (fichas): inversor HP3-10KL2 / 15KL2 595 × 485 × 235; batería BHF-S15 (3 módulos)
 # 870 × 1167 × 208,7; tablero FV 400 × 800 × 200 (diagrama unifilar)
 EQ = {
     "baterias": (X_FAC, X_FAC + 208.7, Y_MURO + 150, Y_MURO + 1020, Z_T, Z_T + 1167),
     "inversor": (X_FAC + 330, X_FAC + 925, Y_MURO, Y_MURO + 235, Z_T + 1300, Z_T + 1785),
     "tablero": (X_FAC + 430, X_FAC + 830, Y_MURO, Y_MURO + 200, Z_T + 300, Z_T + 1100),
 }
+# Torre BHF (ficha): alto según los módulos (S10, S15, S20)
+ALTO_BHF = {2: 878.5, 3: 1167.0, 4: 1455.0}
+
+
+def configurar(n_bat: int) -> None:
+    """Alto de la torre de baterías según la casa; la ventana va sobre ella (supuesto)."""
+    global VENT
+    h = ALTO_BHF[n_bat]
+    b_ = EQ["baterias"]
+    EQ["baterias"] = (*b_[:5], Z_T + h)
+    VENT = (VENT[0], VENT[1], max(Z_T + 1250, Z_T + h + 150), VENT[3])
+
+
 Y_E = Y_MURO + 90  # eje de las tuberías sobre el muro lateral
 X_DC = X_TER - 90  # la DC baja por el extremo del muro lateral, lejos de la AC
 Z_DC = Z_T + 1200  # bajo el inversor, sobre el tablero FV
@@ -148,18 +161,38 @@ def colocar(n: int):
     mods = cp._reticula(CUB, ALTAS, ANCHO_MOD, LARGO_MOD * cp.COS10, cp.PASO_VERT)
     if len(mods) < n:
         raise ValueError(f"no caben {n} módulos (máximo {len(mods)})")
-    # filas más cercanas a la terraza y, en cada fila, los módulos más cercanos a ella
+    # el menor número de filas seguidas que alojan los n módulos, lo más cerca de la terraza; en
+    # cada fila, los módulos más cercanos a ella, repartidos por igual
     yc = (Y_MURO + Y_TER) / 2
     filas: dict[int, list] = {}
     for m_ in mods:
         filas.setdefault(round(m_.bounds[1]), []).append(m_)
-    elegidos: list = []
-    for y0 in sorted(filas, key=lambda y_: abs(y_ + LARGO_MOD * cp.COS10 / 2 - yc)):
-        fila = sorted(filas[y0], key=lambda m_: X_FAC - m_.bounds[2])
-        elegidos += fila[: n - len(elegidos)]
-        if len(elegidos) == n:
+    ys = sorted(filas)
+    paso = cp.PASO_VERT + 1
+    mejor = None
+    for k in range(1, len(ys) + 1):
+        for a in range(len(ys) - k + 1):
+            sel = ys[a : a + k]
+            if any(b_ - a_ > paso for a_, b_ in zip(sel, sel[1:], strict=False)):
+                continue  # filas no seguidas
+            if sum(len(filas[y_]) for y_ in sel) < n:
+                continue
+            centro = (sel[0] + sel[-1]) / 2 + LARGO_MOD * cp.COS10 / 2
+            if mejor is None or abs(centro - yc) < mejor[0]:
+                mejor = (abs(centro - yc), sel)
+        if mejor:
             break
-    mods = elegidos
+    sel = sorted(mejor[1], key=lambda y_: abs(y_ + LARGO_MOD * cp.COS10 / 2 - yc))
+    cuota = {y_: min(len(filas[y_]), -(-n // len(sel))) for y_ in sel}
+    while sum(cuota.values()) > n:  # quita de la fila más lejana a la terraza
+        y_ = next(y_ for y_ in reversed(sel) if cuota[y_] > 0)
+        cuota[y_] -= 1
+    while sum(cuota.values()) < n:
+        y_ = next(y_ for y_ in sel if cuota[y_] < len(filas[y_]))
+        cuota[y_] += 1
+    mods = []
+    for y_ in sel:
+        mods += sorted(filas[y_], key=lambda m_: X_FAC - m_.bounds[2])[: cuota[y_]]
     return sorted(mods, key=lambda m_: (round(m_.bounds[1] / 100), -m_.bounds[0]))
 
 
@@ -487,7 +520,7 @@ def detalle_equipos(lam, x, y, d) -> None:
         h=0.95,
     )
     _guia(lam, pmz, (xr, y + zt * k - 3))
-    _caja_texto(lam, (xr, y + 18), [f"Batería {b['texto']}", f"BHF-S15: {b['n']} mód. + BMS",
+    _caja_texto(lam, (xr, y + 18), [f"Batería {b['texto']}", f"BHF-S{5 * b['n']}: {b['n']} mód. + BMS",
                 "bajo la ventana"], h=0.95)  # fmt: skip
     _guia(lam, pf((EQ["baterias"][2] + EQ["baterias"][3]) / 2, Z_T + 600), (xr, y + 15))
 
@@ -536,6 +569,7 @@ def detalle_punto_conexion(lam, x, y) -> None:
 # ------------------------------------------------------------------------------- láminas
 def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
     plantilla = validar.cargar_json(validar.RAIZ / "templates" / "cajetin.json")
+    configurar(int(d["bat"]["n"]))
     mods = colocar(d["modulos"])
     dc, ac, desc_dc, desc_ac, L = rutas(mods)
     titulo = f"CASA {d['casa']} - QUINTAS II DE VILLACAMPESTRE"
@@ -669,22 +703,30 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
     return out
 
 
-# Casa del usuario (2026-12-21): no está en el Excel de seguimiento
-CASA = {"ciudad": "BARRANQUILLA", "proyecto": "Quintas II de Villacampestre", "casa": "77",
-        "inversor": "Livoltek 10kW", "tipo": "Trifasico", "modulos": 7, "baterias": 3, "bms": 1,
-        "smartguard": "N/A", "kwp_excel": 4.165, "lat": 11.02, "lon": -74.86}  # fmt: skip
+# Casas del usuario (no están en el Excel de seguimiento); misma forma (usuario, 2026-12-21)
+_BASE = {"ciudad": "BARRANQUILLA", "proyecto": "Quintas II de Villacampestre", "tipo": "Trifasico",
+         "smartguard": "N/A", "lat": 11.02, "lon": -74.86}  # fmt: skip
+CASAS = {
+    "77": {**_BASE, "casa": "77", "inversor": "Livoltek 10kW", "modulos": 7, "baterias": 3,
+           "bms": 1, "kwp_excel": 4.165},
+    "78": {**_BASE, "casa": "78", "inversor": "Livoltek 15kW", "modulos": 9, "baterias": 4,
+           "bms": 1, "kwp_excel": 5.355},
+}  # fmt: skip
 
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="python -m engine.planos.casas_quintas")
+    p.add_argument("--casa", default="77", choices=sorted(CASAS))
     p.add_argument("--fecha", default=dt.date.today().isoformat())
     args = p.parse_args(argv)
     bib = validar.cargar_biblioteca()
     modulo = pvsyst.Modulo.desde_pan(pvsyst.DIR_PVSYST / "JAM72D40-595_LB.PAN")
-    filas, _ = pvsyst.plan([CASA], modulo)
-    d = datos_casa(CASA, filas[0], bib)
+    c = CASAS[args.casa]
+    filas, _ = pvsyst.plan([c], modulo)
+    d = datos_casa(c, filas[0], bib)
     dis = _disenador()
-    print(a_pdf(laminas(d, args.fecha, dis), SALIDA / "PRO-ELE-QUINTAS-C77-PLANOS.pdf"))
+    ruta = SALIDA / f"PRO-ELE-QUINTAS-C{c['casa']}-PLANOS.pdf"
+    print(a_pdf(laminas(d, args.fecha, dis), ruta))
     u = laminas_casa(d, args.fecha, dis)
     print(a_pdf(u, SALIDA / f"{u[0].codigo}.pdf"))
     return 0

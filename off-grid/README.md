@@ -9,6 +9,7 @@ Proyectos de paneles + baterías que operan sin red. Aplica lo aprendido en **Su
 | `biblioteca/` | Baterías (Huawei, Sungrow, Livoltek) y módulos (Jinko, LONGi, Trina): JSON, fichas y archivos PVsyst |
 | `proyectos/<id>/` | Un proyecto por carpeta: `proyecto.json` (fuente de verdad) y `README.md` |
 | `proyectos/<id>/privado/` | Ofertas, precios y datos de clientes. **Fuera de git** |
+| `parametros.json`, `dimensionar.py` | Supuestos y simulación hora a hora de paneles, batería y planta |
 | `validar.py` | Revisa la biblioteca: `python off-grid/validar.py` |
 
 > **El repositorio es público.** Precios, ofertas, garantías y consumos de clientes van solo en `privado/`.
@@ -36,4 +37,4 @@ El motor eléctrico y los planos de Sunny CAD aún no cubren estos casos; se ada
 
 | Proyecto | Estado |
 |---|---|
-| [Thermo King](proyectos/thermo-king/README.md) | Prefactibilidad |
+| [Thermo King](proyectos/thermo-king/README.md) | Prefactibilidad, dos escenarios |

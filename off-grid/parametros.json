@@ -1,0 +1,45 @@
+{
+  "version": "0.1",
+  "estado": "por_confirmar",
+  "fv": {
+    "yield_kwh_kwp_ano": 1450,
+    "variacion_diaria_cv": 0.25,
+    "persistencia_diaria": 0.4,
+    "factor_ano_10": 0.955,
+    "modulo": "trina-tsm-745neg21c-20q",
+    "modulos_max_por_string": 18
+  },
+  "bateria": {
+    "equipo": "livoltek-bes-p125x261u",
+    "soh_ano_10": 0.80,
+    "soc_min": 0.10,
+    "soc_enciende_planta": 0.20,
+    "soc_apaga_planta": 0.50,
+    "auxiliares_kw": 0.5
+  },
+  "planta": {"potencia_kw": 20, "carga_operacion": 0.80, "litros_por_kwh": 0.33},
+  "ve": {"modelo": "EV-600", "cantidad": 2, "potencia_kw": 3.33, "horas_dia": 8, "eficiencia_cargador": 0.92},
+  "cuarto_frio": {"potencia_max_kw": 11.55},
+  "escenarios": {
+    "1-plano": {
+      "descripcion": "Curva plana las 24 horas",
+      "cuarto_frio_fraccion_diurna": 0.5,
+      "ve_hora_inicio": 0,
+      "ve_hora_fin": 24
+    },
+    "2-diurno": {
+      "descripcion": "Cuarto frío 70 % entre 6:00 y 18:00; VE de 8:00 a 16:00",
+      "cuarto_frio_fraccion_diurna": 0.7,
+      "ve_hora_inicio": 8,
+      "ve_hora_fin": 16
+    }
+  },
+  "criterio": {"fraccion_solar_min": 0.95, "anos_simulados": 10, "semilla": 2026},
+  "fuentes": {
+    "yield_kwh_kwp_ano": "Usuario, 2026-12-22 (sin ubicación precisa)",
+    "ve.modelo": "Usuario: dos VE, el más grande (600)",
+    "ve.potencia_kw": "Ficha de la serie EV; unidad W por confirmar",
+    "cuarto_frio.potencia_max_kw": "Ficha MAGNUM PLUS, máximo de la tabla",
+    "demas": "Supuestos de prefactibilidad"
+  }
+}

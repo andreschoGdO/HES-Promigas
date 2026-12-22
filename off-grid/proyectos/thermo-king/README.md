@@ -33,10 +33,31 @@ Supuestos **por confirmar**: 4,5 horas sol pico, rendimiento 0,75, descarga al 9
 4. **Falta un equipo:** el inversor FV, porque estos gabinetes no reciben paneles directamente.
 5. **Sin red ni planta de respaldo**, varios días nublados dejan la carga sin frío.
 
+## Escenarios de diseño
+
+Tres clientes, cada uno con 1 cuarto frío y 2 unidades EV-600, sin red y con planta de respaldo.
+
+| | 1. Plano | 2. Diurno |
+|---|---|---|
+| Cuarto frío | Constante 24 h | 70 % entre 6:00 y 18:00 |
+| Dos EV-600 | Constante 24 h | De 8:00 a 16:00 |
+| Energía diaria | La misma en ambos | La misma en ambos |
+
+- **Yield:** 1450 kWh/kWp al año, sin ubicación precisa. Reemplaza las 4,5 horas sol pico de la primera estimación.
+- **Criterio:** el sol cubre al menos el 95 % de la demanda en el año 10, con batería al 80 %.
+- **Equipos:** un gabinete Livoltek BES-P125X261U y una planta de 20 kW / 25 kVA por cliente.
+- **Nubosidad:** simulada, no medida. Todos los supuestos están en [`parametros.json`](../../parametros.json).
+
+```bash
+python off-grid/dimensionar.py off-grid/proyectos/thermo-king/privado/clientes.json
+```
+
+Los consumos y resultados por cliente están en `privado/`, fuera de git.
+
 ## Riesgo si el sistema se traslada
 
 Son gabinetes estacionarios, anclados a una base. El manual de Livoltek pide evitar sitios con vibración fuerte. Antes de montarlos en un remolque o moverlos entre sitios se necesita **aprobación escrita del fabricante** que mantenga la garantía.
 
 ## Preguntas para avanzar
 
-Están en `informacion_faltante`. Las tres primeras definen la arquitectura: caso de uso, sitio y número de equipos.
+Están en `informacion_faltante`. Las dos primeras son las que más pueden cambiar el tamaño.

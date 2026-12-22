@@ -35,20 +35,22 @@ Supuestos **por confirmar**: 4,5 horas sol pico, rendimiento 0,75, descarga al 9
 
 ## Escenarios de diseño
 
-Tres clientes, cada uno con 1 cuarto frío y 2 unidades EV-600, sin red y con planta de respaldo.
+Tres clientes, cada uno con 1 cuarto frío, 2 unidades EV-600 y 2 vehículos, sin red y con planta de respaldo.
 
 | | 1. Plano | 2. Diurno |
 |---|---|---|
 | Cuarto frío | Constante 24 h | 70 % entre 6:00 y 18:00 |
-| Dos EV-600 | Constante 24 h | De 8:00 a 16:00 |
+| Dos EV-600 y dos vehículos | Constante 24 h | De 8:00 a 16:00 |
 | Energía diaria | La misma en ambos | La misma en ambos |
 
 - **Yield:** 1450 kWh/kWp al año, sin ubicación precisa. Reemplaza las 4,5 horas sol pico de la primera estimación.
 - **Criterio:** el sol cubre al menos el 95 % de la demanda en el año 10, con batería al 80 %.
-- **Equipos (usuario, 2026-12-22):** baterías Huawei LUNA2000-241-2S1 e inversores SUN2000-100KTL-M2. Sin cargar el vehículo: uno de cada uno y una planta de 30 kW / 38 kVA por cliente.
+- **Equipos (usuario, 2026-12-22):** baterías Huawei LUNA2000-241-2S1 e inversores SUN2000-100KTL-M2. Por cliente: 3 gabinetes, 2 o 3 inversores y una planta de 30 kW / 38 kVA.
 - **Sobredimensionamiento:** 20 % en paneles y planta. La batería se verifica con la demanda real.
 - **Tensión:** los equipos Huawei trabajan a 400 V; el cuarto frío (460 V) necesita transformador.
-- **Carga de los vehículos:** también se incluye (usuario, 2026-12-22). Falta su energía diaria; se pone en `ve.traccion_kwh_dia` (hoy en 0) y el motor ajusta paneles, gabinetes y planta.
+- **Carga de los vehículos:** 200 kWh al día para cada uno de los dos (usuario, 2026-12-22), en el mismo horario que los EV-600.
+- **Pausa con la planta encendida:** mientras la planta funciona no se cargan los vehículos. Por eso bastan 30 kW; sin la pausa se necesitan de 40 a 80 kW.
+- **Carga nocturna:** si los vehículos solo pueden cargar de 18:00 a 6:00, se necesitan de 4 a 5 gabinetes.
 - **Nubosidad:** simulada, no medida. Todos los supuestos están en [`parametros.json`](../../parametros.json).
 
 ```bash

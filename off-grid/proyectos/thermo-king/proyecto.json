@@ -90,12 +90,12 @@
     "bateria": "huawei-luna2000-241-2s1",
     "modulo": "trina-tsm-745neg21c-20q (provisional)",
     "inversor_fv": "huawei-sun2000-100ktl-m2",
-    "respaldo": "planta desde 30 kW; el tamaño depende de la carga de los vehículos",
+    "respaldo": "planta de 30 kW / 38 kVA, con pausa de la carga de vehículos; modelo por definir",
     "transformador": "400/480 V para el cuarto frío, 25 kVA preliminar"
   },
   "informacion_faltante": [
     "Ubicación de cada cliente (recurso solar, temperatura, altitud)",
-    "Vehículo: modelo, kWh de batería, km al día y potencia de carga; horas de uso al día de los EV-600",
+    "Vehículo: modelo, conector y potencia de carga, horario en que está parqueado; horas de uso al día de los EV-600 y si se alimentan de la batería del vehículo",
     "Perfil horario real del cuarto frío y corriente de arranque del compresor",
     "Área disponible para paneles",
     "Consumo propio del gabinete de baterías",
@@ -111,7 +111,7 @@
     "carga_por_cliente": [
       "magnum-plus x1",
       "EV-600 x2",
-      "batería de tracción de 2 vehículos (kWh/día pendiente)"
+      "batería de tracción de 2 vehículos, 200 kWh/día cada uno"
     ],
     "yield_kwh_kwp_ano": 1450
   }

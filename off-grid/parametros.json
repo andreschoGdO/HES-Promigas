@@ -40,7 +40,8 @@
     "potencia_kw": 3.33,
     "horas_dia": 8,
     "eficiencia_cargador": 0.92,
-    "traccion_kwh_dia": 0
+    "traccion_kwh_dia": 200,
+    "pausar_con_planta": true
   },
   "cuarto_frio": {
     "potencia_max_kw": 11.55
@@ -72,9 +73,10 @@
     "ve.potencia_kw": "Ficha de la serie EV; unidad W por confirmar",
     "cuarto_frio.potencia_max_kw": "Ficha MAGNUM PLUS, máximo de la tabla",
     "demas": "Supuestos de prefactibilidad",
-    "ve.traccion_kwh_dia": "PENDIENTE: kWh diarios que recibe la batería de cada vehículo. En 0 solo se alimentan las unidades EV-600",
+    "ve.traccion_kwh_dia": "Usuario, 2026-12-22: unos 200 kWh al día por vehículo",
     "bateria.equipo": "Usuario, 2026-12-22",
     "fv.inversor": "Usuario, 2026-12-22",
-    "criterio.sobredimensionamiento": "Usuario, 2026-12-22: 20 % por ser off-grid; se aplica a paneles y planta. La batería se verifica con la demanda real"
+    "criterio.sobredimensionamiento": "Usuario, 2026-12-22: 20 % por ser off-grid; se aplica a paneles y planta. La batería se verifica con la demanda real",
+    "ve.pausar_con_planta": "Propuesta de diseño para mantener pequeña la planta: con ella encendida no se cargan las baterías de los vehículos"
   }
 }

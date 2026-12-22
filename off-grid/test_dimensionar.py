@@ -19,7 +19,9 @@ def test_sol_suma_uno_y_promedia_el_yield():
 def test_los_dos_escenarios_consumen_lo_mismo():
     # 100 (cuarto) + 2 × 3,33 × 8 / 0,92 (VE) + 12 (auxiliares) = 169,91 kWh
     for esc in P["escenarios"].values():
-        assert sum(map(sum, d.perfil(P, esc, 100).values())) == pytest.approx(169.913, abs=0.001)
+        q = copy.deepcopy(P)
+        q["ve"]["traccion_kwh_dia"] = 0
+        assert sum(map(sum, d.perfil(q, esc, 100).values())) == pytest.approx(169.913, abs=0.001)
 
 
 def test_balance_de_energia_sin_perdidas():
@@ -79,3 +81,16 @@ def test_sobredimensionamiento_agranda_el_sistema():
         assert con["gabinetes"] == sin["gabinetes"]
         assert con["ano_10"]["litros"] < sin["ano_10"]["litros"]
         assert con["ano_10"]["sin_servir"] == pytest.approx(0, abs=1e-6)
+
+
+def test_ventana_nocturna_cruza_la_medianoche():
+    esc = {"cuarto_frio_fraccion_diurna": 0.5, "ve_hora_inicio": 18, "ve_hora_fin": 6}
+    t = d.perfil(P, esc, 100)["traccion"]
+    assert sum(t) == pytest.approx(2 * 200 / 0.92)
+    assert t[23] == t[0] > 0 and t[6] == t[17] == 0
+
+
+def test_la_planta_no_carga_vehiculos():
+    r = d.simular(P, [30.0] * 24, d.dias_solares(P), 0, 200, 1.0, 20, pausable=[22.0] * 24)
+    assert r["aplazado"] > 0
+    assert r["demanda"] + r["aplazado"] == pytest.approx(30 * 8760)

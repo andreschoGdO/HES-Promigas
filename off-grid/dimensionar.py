@@ -56,9 +56,11 @@ def perfil(
     ve = p["ve"]
     ve_dia = ve["cantidad"] * ve["potencia_kw"] * ve["horas_dia"] / ve["eficiencia_cargador"]
     ini, fin = escenario["ve_hora_inicio"], escenario["ve_hora_fin"]
-    carga_ve = [ve_dia / (fin - ini) if ini <= h < fin else 0.0 for h in range(24)]
+    horas = (fin - ini) % 24 or 24  # la ventana puede cruzar la medianoche
+    conectado = [(h - ini) % 24 < horas for h in range(24)]
+    carga_ve = [ve_dia / horas if c else 0.0 for c in conectado]
     traccion_dia = ve["cantidad"] * ve["traccion_kwh_dia"] / ve["eficiencia_cargador"]
-    traccion = [traccion_dia / (fin - ini) if ini <= h < fin else 0.0 for h in range(24)]
+    traccion = [traccion_dia / horas if c else 0.0 for c in conectado]
     aux = [p["bateria"]["auxiliares_kw"] * gabinetes] * 24
     if max(cuarto) > p["cuarto_frio"]["potencia_max_kw"]:
         raise ValueError("el perfil supera la potencia máxima del reefer")
@@ -68,12 +70,17 @@ def perfil(
 def simular(
     p: dict, demanda: list[float], dias: list[float], kwp: float, kwh: float, ef: float,
     planta_kw: float, traza: list | None = None, bess_kw: float = math.inf,
+    pausable: list[float] | None = None,
 ) -> dict:
-    """Despacho: sol → batería → planta. `ef` es la eficiencia de ida o de vuelta."""
+    """Despacho: sol → batería → planta. `ef` es la eficiencia de ida o de vuelta.
+
+    `pausable` es la parte de la demanda (kW por hora) que se aplaza con la planta encendida.
+    """
     b, g, forma = p["bateria"], p["planta"], forma_solar()
     piso, inicia, para = (kwh * b[k] for k in ("soc_min", "soc_enciende_planta", "soc_apaga_planta"))
     soc, encendida = kwh * 0.6, False
-    t = dict.fromkeys(("demanda", "fv", "recorte", "planta", "horas", "sin_servir", "descarga"), 0.0)
+    t = dict.fromkeys(("demanda", "fv", "recorte", "planta", "horas", "sin_servir", "descarga",
+                       "aplazado"), 0.0)
     arranques = 0
     for dia in dias:
         for h in range(24):
@@ -83,7 +90,9 @@ def simular(
                 encendida = False
             sol = dia * kwp * forma[h]
             planta = planta_kw * g["carga_operacion"] if encendida else 0.0
-            neto = sol + planta - demanda[h]
+            pausa = pausable[h] if pausable and encendida else 0.0
+            carga = demanda[h] - pausa
+            neto = sol + planta - carga
             recorte = falta = 0.0
             if neto >= 0:
                 entra = min(neto, bess_kw, (kwh - soc) / ef)
@@ -94,18 +103,19 @@ def simular(
                 soc -= sale / ef
                 falta = -neto - sale
                 t["descarga"] += sale / ef
-            t["demanda"] += demanda[h]
+            t["demanda"] += carga
+            t["aplazado"] += pausa
             t["fv"] += sol
             t["recorte"] += recorte
             t["planta"] += planta
             t["horas"] += encendida
             t["sin_servir"] += falta
             if traza is not None:
-                traza.append((sol, demanda[h], planta, soc))
+                traza.append((sol, carga, planta, soc))
     anos = len(dias) / 365
     r = {k: v / anos for k, v in t.items()}
     r["arranques"] = arranques / anos
-    r["fraccion_solar"] = 1 - r["planta"] / r["demanda"]
+    r["fraccion_solar"] = 1 - (r["planta"] + r["aplazado"]) / (r["demanda"] + r["aplazado"])
     r["litros"] = r["planta"] * g["litros_por_kwh"]
     r["ciclos_ano"] = r["descarga"] / kwh
     return r
@@ -137,7 +147,8 @@ def plantas_kw(p: dict, usos: dict[str, list[float]], margen: float = 1.0) -> li
     ve, g = p["ve"], p["planta"]
     pico = (p["cuarto_frio"]["potencia_max_kw"] + usos["auxiliares"][0]
             + ve["cantidad"] * ve["potencia_kw"] / ve["eficiencia_cargador"])
-    media = sum(map(sum, usos.values())) / 24 / g["carga_operacion"]
+    media = sum(sum(v) for k, v in usos.items() if k != "traccion" or not ve["pausar_con_planta"])
+    media /= 24 * g["carga_operacion"]
     return [x for x in g["potencias_kw"] if x >= margen * max(pico, media)]
 
 
@@ -163,6 +174,7 @@ def dimensionar(p: dict, cliente: dict) -> list[dict]:
         for gab in range(1, 21):
             usos = perfil(p, esc, cliente["cuarto_frio_kwh_mes"] / DIAS_MES, gab)
             demanda = [sum(x) for x in zip(*usos.values())]
+            pausable = usos["traccion"] if p["ve"]["pausar_con_planta"] else None
             dia, plantas = sum(demanda), plantas_kw(p, usos, margen)
             sol_dia = p["fv"]["yield_kwh_kwp_ano"] / 365 * wp / 1000
             n_min = int(meta * dia / (sum(env) / len(env)) / wp * 1000)
@@ -173,13 +185,21 @@ def dimensionar(p: dict, cliente: dict) -> list[dict]:
                 final = arreglo(p, math.ceil(round(n * margen, 6)))
                 if math.ceil(final[0] / strings_inv) * inv_kw > relacion * wmax * gab:
                     continue
-                kwp = n * wp / 1000
                 # Si el sol alcanza pero queda demanda sin servir, falta planta, no batería.
+                # Se revisa el arreglo mínimo (criterio solar) y el final, ya sobredimensionado.
+                def operar(m: int, planta: float) -> dict:
+                    return simular(p, demanda, env, m * wp / 1000, kwh * soh * gab, ef, planta,
+                                   bess_kw=wmax * gab, pausable=pausable)
+
                 for planta in plantas:
-                    r = simular(p, demanda, env, kwp, kwh * soh * gab, ef, planta, bess_kw=wmax * gab)
-                    if r["fraccion_solar"] < meta or r["sin_servir"] < 1e-6:
+                    minimo = operar(n, planta)
+                    cumple = minimo["fraccion_solar"] >= meta
+                    servida = cumple and minimo["sin_servir"] < 1e-6 and (
+                        operar(final[0] * final[1], planta)["sin_servir"] < 1e-6
+                    )
+                    if servida or not cumple:
                         break
-                if r["fraccion_solar"] >= meta and r["sin_servir"] < 1e-6:
+                if servida:
                     elegido = final
                     break
             if elegido:
@@ -196,8 +216,10 @@ def dimensionar(p: dict, cliente: dict) -> list[dict]:
             "modulos": n, "strings": strings, "modulos_por_string": serie, "kwp": kwp,
             "area_modulos_m2": area, "inversores": math.ceil(strings / strings_inv), "gabinetes": gab, "planta_kw": planta,
             "autonomia_h_ano_10": kwh * gab * soh * dod * ef / dia * 24,
-            "ano_1": simular(p, demanda, dias, kwp, kwh * gab, ef, planta, bess_kw=wmax * gab),
-            "ano_10": simular(p, demanda, env, kwp, kwh * soh * gab, ef, planta, bess_kw=wmax * gab),
+            "ano_1": simular(p, demanda, dias, kwp, kwh * gab, ef, planta, bess_kw=wmax * gab,
+                             pausable=pausable),
+            "ano_10": simular(p, demanda, env, kwp, kwh * soh * gab, ef, planta, bess_kw=wmax * gab,
+                             pausable=pausable),
         })
     return salida
 

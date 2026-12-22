@@ -37,11 +37,23 @@ def errores_bess(c: dict) -> list[str]:
     return err
 
 
+def errores_inversor(c: dict) -> list[str]:
+    e, err = c["electrico"], []
+    if not e["rango_mppt"]["min_v"] < e["rango_mppt"]["max_v"] <= e["tension_max_dc_v"]:
+        err.append("rango MPPT incoherente con la tensión máxima DC")
+    if e["corriente_max_por_mppt_a"] > e["corriente_cc_max_por_mppt_a"]:
+        err.append("corriente por MPPT mayor que la de cortocircuito")
+    return err
+
+
+REVISORES = {"modulo": errores_modulo, "inversor": errores_inversor}
+
+
 def main() -> int:
     total, fallas = 0, 0
     for ruta in sorted((RAIZ / "biblioteca").glob("*/*.json")):
         c = json.loads(ruta.read_text(encoding="utf-8"))
-        err = errores_modulo(c) if c["tipo"] == "modulo" else errores_bess(c)
+        err = REVISORES.get(c["tipo"], errores_bess)(c)
         if c["id"] != ruta.stem:
             err.append("el id no coincide con el nombre del archivo")
         archivo = c["fuente"].get("archivo")

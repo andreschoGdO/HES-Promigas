@@ -7,10 +7,12 @@
   "fabricante": "Huawei Digital Power",
   "modelo": "LUNA2000-241-2S1",
   "fuente": {
-    "documento": "Consulta web de la ficha pública de Huawei (01-202601), vista solo en resultados de búsqueda",
-    "revision": "PENDIENTE: no se recibió ficha técnica",
+    "documento": "HUAWEI LUNA2000-241-2S1, C&I Hybrid Cooling Grid Forming ESS",
+    "revision": "01-202601",
     "fecha_consulta": "2026-12-22",
-    "url": "https://solar.huawei.com/admin/asset/v1/pro/view/91e4c6e06feb4284a0d71f515288352f.pdf"
+    "url": "https://solar.huawei.com/admin/asset/v1/pro/view/91e4c6e06feb4284a0d71f515288352f.pdf",
+    "archivo": "biblioteca/fichas/huawei/huawei-luna2000-241-2s1.pdf",
+    "paginas": "1"
   },
   "dimensiones": {
     "ancho_mm": 1150,
@@ -18,7 +20,13 @@
     "profundidad_mm": 1800,
     "peso_kg": 2800
   },
-  "ambiente": {},
+  "ambiente": {
+    "temperatura_operacion_min_c": -30,
+    "temperatura_operacion_max_c": 55,
+    "derrateo_desde_c": 50,
+    "altitud_max_m": 4000,
+    "grado_proteccion": "IP55"
+  },
   "electrico": {
     "energia_nominal_kwh": 241,
     "tensiones_nominales_ac_v": [
@@ -32,15 +40,33 @@
     ],
     "conexion": "3P4W",
     "off_grid": {
-      "soportado": null
+      "soportado": true,
+      "relacion_max_fv_bess": 2
+    },
+    "profundidad_descarga_pct": 100,
+    "eficiencia_sistema_pct": 91.3,
+    "potencia_nominal_ac_w": 108000,
+    "corriente_nominal_ac_a": 155.9,
+    "entrada_fv_dc": false,
+    "tecnologia": "lfp",
+    "rango_tension_dc": {
+      "min_v": 648,
+      "max_v": 852
+    },
+    "auxiliares": {
+      "tension_v": "176-300 monofásica",
+      "potencia_max_w": 5000,
+      "espera_w": 150
     }
   },
   "informacion_faltante": [
-    "Ficha técnica y manual oficiales",
-    "Si este modelo opera off-grid o se requiere otra variante",
-    "Potencia nominal AC",
+    "Manual Microgrid (EDOC1100438920): solo leído en resultados de búsqueda",
+    "Condiciones de la relación máxima FV/BESS de 2:1 con el SUN2000-100KTL-M2",
+    "Reglas de planta de respaldo, controlador y transferencia en off-grid",
+    "Sobrecarga off-grid para arranque de compresores",
     "Máximo de equipos en paralelo off-grid (las fuentes web se contradicen: 4 o 20)",
+    "Consumo medio de auxiliares (la ficha da máximo 5 kW y espera 150 W)",
     "Validez de la garantía si el equipo se traslada"
   ],
-  "notas": "PRELIMINAR: no usar para diseño hasta tener la ficha del fabricante."
+  "notas": "Según resultados de búsqueda, el manual Microgrid aprueba el SUN2000-100KTL-M2 off-grid y limita FV/BESS a 2:1 para algunos inversores. La eficiencia es la máxima de ciclo."
 }

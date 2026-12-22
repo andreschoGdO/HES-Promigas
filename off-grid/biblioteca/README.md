@@ -7,20 +7,28 @@ Un JSON por equipo y su ficha en `fichas/<fabricante>/`. Todo dato sale de la fi
 | | Livoltek BES-P125X261**U** | Livoltek BES-P125X261**E** | Sungrow ST255CS-2H-LM | Huawei LUNA2000-241-2S1 |
 |---|---|---|---|---|
 | Energía nominal | 261,2 kWh | 261,2 kWh | 257 kWh | 241 kWh |
-| Potencia AC nominal | 125 kW | 125 kW | 99,9 kW | pendiente |
-| Tensión AC | **277/480 V** | 220/380, 230/400 V | 400 V | 380/400/415 V* |
-| Off-grid en ficha | Sí | Sí | Sí | **Sin confirmar** |
+| Potencia AC nominal | 125 kW | 125 kW | 99,9 kW | 108 kW |
+| Tensión AC | **277/480 V** | 220/380, 230/400 V | 400 V | 380/400/415 V |
+| Off-grid en ficha | Sí | Sí | Sí | Sí* |
 | Paralelo off-grid | 10 | 10 | 20 | pendiente |
 | Sobrecarga off-grid 1 min / 10 s | 172,5 / 180 kW | 143,8 / 151,6 kW | no indicada | pendiente |
-| Medidas (an × al × prof) | 1000×2195×1350 mm | igual | 1150×2450×1610 mm | 1150×2100×1800 mm* |
-| Peso | 2350 kg | 2350 kg | ≤ 2900 kg | < 2800 kg* |
-| Sin reducción hasta | 40 °C | 40 °C | 45 °C | pendiente |
-| Protección | IP55, C3/C5 | IP55, C3/C5 | IP55, C5 | pendiente |
+| Medidas (an × al × prof) | 1000×2195×1350 mm | igual | 1150×2450×1610 mm | 1150×2100×1800 mm |
+| Peso | 2350 kg | 2350 kg | ≤ 2900 kg | < 2800 kg |
+| Sin reducción hasta | 40 °C | 40 °C | 45 °C | 50 °C |
+| Protección | IP55, C3/C5 | IP55, C3/C5 | IP55, C5 | IP55 |
 
-\* Dato de una búsqueda web, no de una ficha revisada. Preliminar: no usar para diseño.
+\* La ficha da la distorsión de tensión off-grid. La compatibilidad con el SUN2000-100KTL-M2 viene del manual Microgrid de Huawei, leído solo en resultados de búsqueda: confirmar.
 
-- Ninguna ficha de Livoltek o Sungrow muestra entrada FV en DC: los paneles necesitan un **inversor FV aparte**, acoplado en AC.
+- Ninguna ficha de baterías muestra entrada FV en DC: los paneles necesitan un **inversor FV aparte**, acoplado en AC.
 - Controlador de microrred de Livoltek (FV + BESS + planta): HXEM 100, ficha en `fichas/livoltek/`.
+
+## Inversores FV
+
+| id | Potencia AC | Tensión AC | MPPT × entradas | I máx. / Isc por MPPT | Rango MPPT | Vdc máx. |
+|---|---|---|---|---|---|---|
+| `huawei-sun2000-100ktl-m2` | 100 kW | 400 V | 10 × 2 | 30 / 40 A | 200–1000 V | 1100 V |
+
+Con módulos de unos 17 A va **un string por MPPT**: dos superan los 30 A. `dimensionar.py` lo comprueba.
 
 ## Módulos FV
 

@@ -61,3 +61,21 @@ def test_traccion_suma_a_la_demanda_y_respeta_la_ventana():
 def test_limite_de_potencia_de_la_bateria():
     r = d.simular(P, [50.0] * 24, d.dias_solares(P), 0, 1000, 1.0, 0, bess_kw=30)
     assert r["sin_servir"] > 0
+
+
+def test_un_string_de_745_w_por_mppt():
+    m = d.componente("modulos", "trina-tsm-745neg21c-20q")
+    i = d.componente("inversores", "huawei-sun2000-100ktl-m2")
+    # 2 × 17,62 A supera 30 A; 1000 V / (50,3 × 1,036) = 19,2 módulos
+    assert d.limites_inversor(P, m, i) == (19, 10)
+
+
+def test_sobredimensionamiento_agranda_el_sistema():
+    q = copy.deepcopy(P)
+    q["criterio"]["sobredimensionamiento"] = 1.0
+    c = {"id": "x", "cuarto_frio_kwh_mes": 3000}
+    for con, sin in zip(d.dimensionar(P, c), d.dimensionar(q, c)):
+        assert con["modulos"] >= 1.2 * sin["modulos"] - 1e-6
+        assert con["gabinetes"] == sin["gabinetes"]
+        assert con["ano_10"]["litros"] < sin["ano_10"]["litros"]
+        assert con["ano_10"]["sin_servir"] == pytest.approx(0, abs=1e-6)

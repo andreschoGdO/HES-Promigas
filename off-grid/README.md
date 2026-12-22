@@ -6,7 +6,7 @@ Proyectos de paneles + baterías que operan sin red. Aplica lo aprendido en **Su
 
 | Carpeta | Contenido |
 |---|---|
-| `biblioteca/` | Baterías (Huawei, Sungrow, Livoltek) y módulos (Jinko, LONGi, Trina): JSON, fichas y archivos PVsyst |
+| `biblioteca/` | Baterías (Huawei, Sungrow, Livoltek), inversor Huawei y módulos (Jinko, LONGi, Trina): JSON, fichas y archivos PVsyst |
 | `proyectos/<id>/` | Un proyecto por carpeta: `proyecto.json` (fuente de verdad) y `README.md` |
 | `proyectos/<id>/privado/` | Ofertas, precios y datos de clientes. **Fuera de git** |
 | `parametros.json`, `dimensionar.py` | Supuestos y simulación hora a hora de paneles, batería y planta |

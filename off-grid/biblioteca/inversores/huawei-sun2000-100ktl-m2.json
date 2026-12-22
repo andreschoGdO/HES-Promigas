@@ -1,0 +1,53 @@
+{
+  "version_esquema": "inversor-0.1",
+  "id": "huawei-sun2000-100ktl-m2",
+  "tipo": "inversor",
+  "es_ejemplo": false,
+  "marca": "huawei",
+  "fabricante": "Huawei Digital Power",
+  "modelo": "SUN2000-100KTL-M2",
+  "fuente": {
+    "documento": "SUN2000-100KTL-M2 Technical Specification",
+    "revision": "sin código visible",
+    "fecha_consulta": "2026-12-22",
+    "url": "https://solar.huawei.com/admin/asset/v1/pro/view/e40e432cf2bc4c60b76e1905ea67f324.pdf",
+    "archivo": "biblioteca/fichas/huawei/huawei-sun2000-100ktl-m2.pdf",
+    "paginas": "2"
+  },
+  "electrico": {
+    "potencia_nominal_ac_w": 100000,
+    "tensiones_nominales_ac_v": [
+      400
+    ],
+    "tension_max_dc_v": 1100,
+    "tension_arranque_v": 200,
+    "rango_mppt": {
+      "min_v": 200,
+      "max_v": 1000
+    },
+    "numero_mppt": 10,
+    "entradas_por_mppt": 2,
+    "corriente_max_por_mppt_a": 30,
+    "corriente_max_por_entrada_a": 20,
+    "corriente_cc_max_por_mppt_a": 40,
+    "eficiencia_max_400v_pct": 98.6,
+    "potencia_max_ac_w": 110000,
+    "potencia_aparente_max_va": 110000,
+    "corriente_max_ac_a": 160.4,
+    "tension_nominal_dc_v": 600
+  },
+  "informacion_faltante": [],
+  "notas": "Esta ficha solo ofrece salida de 400 V; versiones anteriores mencionaban 480 V.",
+  "dimensiones": {
+    "ancho_mm": 1035,
+    "alto_mm": 700,
+    "profundidad_mm": 365,
+    "peso_kg": 93
+  },
+  "ambiente": {
+    "temperatura_operacion_min_c": -25,
+    "temperatura_operacion_max_c": 60,
+    "altitud_max_m": 4000,
+    "grado_proteccion": "IP66"
+  }
+}

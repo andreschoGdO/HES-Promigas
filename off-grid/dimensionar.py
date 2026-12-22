@@ -7,7 +7,8 @@
 
 La fuente FV se simula: forma diaria de medio seno (6:00-18:00) y días más o menos nublados con
 una serie autocorrelacionada, escalada para que el promedio anual sea el yield indicado.
-Se dimensiona con batería y paneles envejecidos (año 10).
+Se dimensiona con batería y paneles envejecidos (año 10). Después, paneles y planta
+crecen según el `sobredimensionamiento`.
 """
 
 import argparse
@@ -116,13 +117,28 @@ def arreglo(p: dict, n_min: int) -> tuple[int, int]:
     return strings, math.ceil(n_min / strings)
 
 
-def plantas_kw(p: dict, usos: dict[str, list[float]]) -> list[float]:
+def limites_inversor(p: dict, modulo: dict, inversor: dict) -> tuple[int, int]:
+    """(máximo de módulos por string, máximo de strings por inversor) según tensión y corriente."""
+    m, i = modulo["electrico"], inversor["electrico"]
+    voc_frio = m["voc_v"] * (1 + m["coef_temp_voc_pct_c"] / 100 * (p["fv"]["temperatura_min_c"] - 25))
+    serie = int(min(i["tension_max_dc_v"], i["rango_mppt"]["max_v"]) / voc_frio)
+    por_mppt = min(
+        i["entradas_por_mppt"],
+        int(i["corriente_max_por_mppt_a"] / m["imp_a"]),
+        int(i["corriente_cc_max_por_mppt_a"] / m["isc_a"]),
+    )
+    if por_mppt < 1 or m["imp_a"] > i["corriente_max_por_entrada_a"]:
+        raise ValueError("la corriente del módulo supera la entrada del inversor")
+    return serie, por_mppt * i["numero_mppt"]
+
+
+def plantas_kw(p: dict, usos: dict[str, list[float]], margen: float = 1.0) -> list[float]:
     """Plantas comerciales, de menor a mayor, que cubren el pico sin cargar vehículos y la media."""
     ve, g = p["ve"], p["planta"]
     pico = (p["cuarto_frio"]["potencia_max_kw"] + usos["auxiliares"][0]
             + ve["cantidad"] * ve["potencia_kw"] / ve["eficiencia_cargador"])
     media = sum(map(sum, usos.values())) / 24 / g["carga_operacion"]
-    return [x for x in g["potencias_kw"] if x >= max(pico, media)]
+    return [x for x in g["potencias_kw"] if x >= margen * max(pico, media)]
 
 
 def dimensionar(p: dict, cliente: dict) -> list[dict]:
@@ -133,18 +149,29 @@ def dimensionar(p: dict, cliente: dict) -> list[dict]:
     env = [d * p["fv"]["factor_ano_10"] for d in dias]
     soh, wmax = p["bateria"]["soh_ano_10"], bess["electrico"]["potencia_nominal_ac_w"] / 1000
     meta, exceso_max = p["criterio"]["fraccion_solar_min"], p["criterio"]["produccion_demanda_max"]
+    margen = p["criterio"]["sobredimensionamiento"]
+    inversor = componente("inversores", p["fv"]["inversor"])
+    serie_max, strings_inv = limites_inversor(p, modulo, inversor)
+    if p["fv"]["modulos_max_por_string"] > serie_max:
+        raise ValueError(f"el inversor admite máximo {serie_max} módulos por string")
+    inv_kw = inversor["electrico"]["potencia_nominal_ac_w"] / 1000
+    relacion = bess["electrico"]["off_grid"].get("relacion_max_fv_bess", math.inf)
+    dod = min(bess["electrico"]["profundidad_descarga_pct"] / 100, 1 - p["bateria"]["soc_min"])
     salida = []
     for nombre, esc in p["escenarios"].items():
         elegido = None
         for gab in range(1, 21):
             usos = perfil(p, esc, cliente["cuarto_frio_kwh_mes"] / DIAS_MES, gab)
             demanda = [sum(x) for x in zip(*usos.values())]
-            dia, plantas = sum(demanda), plantas_kw(p, usos)
+            dia, plantas = sum(demanda), plantas_kw(p, usos, margen)
             sol_dia = p["fv"]["yield_kwh_kwp_ano"] / 365 * wp / 1000
             n_min = int(meta * dia / (sum(env) / len(env)) / wp * 1000)
             for n in range(max(8, n_min), int(exceso_max * dia / sol_dia) + 1):
                 strings, serie = arreglo(p, n)
                 if strings * serie != n:
+                    continue
+                final = arreglo(p, math.ceil(round(n * margen, 6)))
+                if math.ceil(final[0] / strings_inv) * inv_kw > relacion * wmax * gab:
                     continue
                 kwp = n * wp / 1000
                 # Si el sol alcanza pero queda demanda sin servir, falta planta, no batería.
@@ -153,22 +180,24 @@ def dimensionar(p: dict, cliente: dict) -> list[dict]:
                     if r["fraccion_solar"] < meta or r["sin_servir"] < 1e-6:
                         break
                 if r["fraccion_solar"] >= meta and r["sin_servir"] < 1e-6:
-                    elegido = (n, strings, serie, r)
+                    elegido = final
                     break
             if elegido:
                 break
         if elegido is None:
             raise ValueError(f"{cliente['id']} {nombre}: no se alcanza el criterio")
-        n, strings, serie, ano10 = elegido
+        strings, serie = elegido
+        n = strings * serie
+        kwp = n * wp / 1000
         area = n * modulo["dimensiones"]["ancho_mm"] * modulo["dimensiones"]["alto_mm"] / 1e6
         salida.append({
             "cliente": cliente["id"], "escenario": nombre, "usos_kw": usos,
             "demanda_kwh_dia": dia, "fraccion_6_18": sum(demanda[6:18]) / dia,
             "modulos": n, "strings": strings, "modulos_por_string": serie, "kwp": kwp,
-            "area_modulos_m2": area, "gabinetes": gab, "planta_kw": planta,
-            "autonomia_h_ano_10": kwh * gab * soh * 0.9 * ef / dia * 24,
+            "area_modulos_m2": area, "inversores": math.ceil(strings / strings_inv), "gabinetes": gab, "planta_kw": planta,
+            "autonomia_h_ano_10": kwh * gab * soh * dod * ef / dia * 24,
             "ano_1": simular(p, demanda, dias, kwp, kwh * gab, ef, planta, bess_kw=wmax * gab),
-            "ano_10": ano10,
+            "ano_10": simular(p, demanda, env, kwp, kwh * soh * gab, ef, planta, bess_kw=wmax * gab),
         })
     return salida
 

@@ -7,10 +7,12 @@
     "persistencia_diaria": 0.4,
     "factor_ano_10": 0.955,
     "modulo": "trina-tsm-745neg21c-20q",
-    "modulos_max_por_string": 18
+    "modulos_max_por_string": 18,
+    "inversor": "huawei-sun2000-100ktl-m2",
+    "temperatura_min_c": 10
   },
   "bateria": {
-    "equipo": "livoltek-bes-p125x261u",
+    "equipo": "huawei-luna2000-241-2s1",
     "soh_ano_10": 0.8,
     "soc_min": 0.1,
     "soc_enciende_planta": 0.2,
@@ -61,7 +63,8 @@
     "fraccion_solar_min": 0.95,
     "anos_simulados": 10,
     "semilla": 2026,
-    "produccion_demanda_max": 1.35
+    "produccion_demanda_max": 1.4,
+    "sobredimensionamiento": 1.2
   },
   "fuentes": {
     "yield_kwh_kwp_ano": "Usuario, 2026-12-22 (sin ubicación precisa)",
@@ -69,6 +72,9 @@
     "ve.potencia_kw": "Ficha de la serie EV; unidad W por confirmar",
     "cuarto_frio.potencia_max_kw": "Ficha MAGNUM PLUS, máximo de la tabla",
     "demas": "Supuestos de prefactibilidad",
-    "ve.traccion_kwh_dia": "PENDIENTE: kWh diarios que recibe la batería de cada vehículo. En 0 solo se alimentan las unidades EV-600"
+    "ve.traccion_kwh_dia": "PENDIENTE: kWh diarios que recibe la batería de cada vehículo. En 0 solo se alimentan las unidades EV-600",
+    "bateria.equipo": "Usuario, 2026-12-22",
+    "fv.inversor": "Usuario, 2026-12-22",
+    "criterio.sobredimensionamiento": "Usuario, 2026-12-22: 20 % por ser off-grid; se aplica a paneles y planta. La batería se verifica con la demanda real"
   }
 }

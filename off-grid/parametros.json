@@ -48,23 +48,23 @@
   },
   "escenarios": {
     "1-plano": {
-      "descripcion": "Curva plana las 24 horas",
+      "descripcion": "Cuarto frío constante 24 h; VE de 18:00 a 6:00",
       "cuarto_frio_fraccion_diurna": 0.5,
-      "ve_hora_inicio": 0,
-      "ve_hora_fin": 24
+      "ve_hora_inicio": 18,
+      "ve_hora_fin": 6
     },
     "2-diurno": {
-      "descripcion": "Cuarto frío 70 % entre 6:00 y 18:00; VE de 8:00 a 16:00",
+      "descripcion": "Cuarto frío 70 % entre 6:00 y 18:00; VE de 18:00 a 6:00",
       "cuarto_frio_fraccion_diurna": 0.7,
-      "ve_hora_inicio": 8,
-      "ve_hora_fin": 16
+      "ve_hora_inicio": 18,
+      "ve_hora_fin": 6
     }
   },
   "criterio": {
     "fraccion_solar_min": 0.95,
     "anos_simulados": 10,
     "semilla": 2026,
-    "produccion_demanda_max": 1.4,
+    "produccion_demanda_max": 1.5,
     "sobredimensionamiento": 1.2
   },
   "fuentes": {
@@ -77,6 +77,7 @@
     "bateria.equipo": "Usuario, 2026-12-22",
     "fv.inversor": "Usuario, 2026-12-22",
     "criterio.sobredimensionamiento": "Usuario, 2026-12-22: 20 % por ser off-grid; se aplica a paneles y planta. La batería se verifica con la demanda real",
-    "ve.pausar_con_planta": "Propuesta de diseño para mantener pequeña la planta: con ella encendida no se cargan las baterías de los vehículos"
+    "ve.pausar_con_planta": "Propuesta de diseño para mantener pequeña la planta: con ella encendida no se cargan las baterías de los vehículos",
+    "escenarios.ve_hora": "Usuario, 2026-12-22: cargan de noche. El horario exacto es supuesto y se aplica también a los EV-600"
   }
 }

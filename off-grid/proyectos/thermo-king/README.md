@@ -40,17 +40,17 @@ Tres clientes, cada uno con 1 cuarto frío, 2 unidades EV-600 y 2 vehículos, si
 | | 1. Plano | 2. Diurno |
 |---|---|---|
 | Cuarto frío | Constante 24 h | 70 % entre 6:00 y 18:00 |
-| Dos EV-600 y dos vehículos | Constante 24 h | De 8:00 a 16:00 |
+| Dos EV-600 y dos vehículos | De 18:00 a 6:00 | De 18:00 a 6:00 |
 | Energía diaria | La misma en ambos | La misma en ambos |
 
 - **Yield:** 1450 kWh/kWp al año, sin ubicación precisa. Reemplaza las 4,5 horas sol pico de la primera estimación.
 - **Criterio:** el sol cubre al menos el 95 % de la demanda en el año 10, con batería al 80 %.
-- **Equipos (usuario, 2026-12-22):** baterías Huawei LUNA2000-241-2S1 e inversores SUN2000-100KTL-M2. Por cliente: 3 gabinetes, 2 o 3 inversores y una planta de 30 kW / 38 kVA.
+- **Equipos (usuario, 2026-12-22):** baterías Huawei LUNA2000-241-2S1 e inversores SUN2000-100KTL-M2. Por cliente: 4 gabinetes (5 al final de la vida en un caso), 2 o 3 inversores y una planta de 30 kW / 38 kVA.
 - **Sobredimensionamiento:** 20 % en paneles y planta. La batería se verifica con la demanda real.
 - **Tensión:** los equipos Huawei trabajan a 400 V; el cuarto frío (460 V) necesita transformador.
-- **Carga de los vehículos:** 200 kWh al día para cada uno de los dos (usuario, 2026-12-22), en el mismo horario que los EV-600.
-- **Pausa con la planta encendida:** mientras la planta funciona no se cargan los vehículos. Por eso bastan 30 kW; sin la pausa se necesitan de 40 a 80 kW.
-- **Carga nocturna:** si los vehículos solo pueden cargar de 18:00 a 6:00, se necesitan de 4 a 5 gabinetes.
+- **Carga de los vehículos:** 200 kWh al día para cada uno de los dos (usuario, 2026-12-22), de noche. Los EV-600 van montados en ellos y siguen el mismo horario.
+- **Pausa con la planta encendida:** mientras la planta funciona no se cargan los vehículos. Por eso bastan 30 kW; sin la pausa se necesitan 60 kW.
+- **Alternativa:** cargar de día baja la batería a 3 gabinetes.
 - **Nubosidad:** simulada, no medida. Todos los supuestos están en [`parametros.json`](../../parametros.json).
 
 ```bash

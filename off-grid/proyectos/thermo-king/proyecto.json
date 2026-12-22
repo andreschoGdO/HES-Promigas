@@ -95,7 +95,7 @@
   },
   "informacion_faltante": [
     "Ubicación de cada cliente (recurso solar, temperatura, altitud)",
-    "Vehículo: modelo, conector y potencia de carga, horario en que está parqueado; horas de uso al día de los EV-600 y si se alimentan de la batería del vehículo",
+    "Vehículo: modelo, conector y potencia de carga, horas exactas de llegada y salida; horas de uso al día de los EV-600 y si se alimentan de la batería del vehículo",
     "Perfil horario real del cuarto frío y corriente de arranque del compresor",
     "Área disponible para paneles",
     "Consumo propio del gabinete de baterías",
@@ -111,7 +111,7 @@
     "carga_por_cliente": [
       "magnum-plus x1",
       "EV-600 x2",
-      "batería de tracción de 2 vehículos, 200 kWh/día cada uno"
+      "batería de tracción de 2 vehículos, 200 kWh/día cada uno, de noche"
     ],
     "yield_kwh_kwp_ano": 1450
   }

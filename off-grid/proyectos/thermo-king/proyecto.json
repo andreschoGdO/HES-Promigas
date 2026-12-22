@@ -90,11 +90,11 @@
     "bateria": "livoltek-bes-p125x261u",
     "modulo": "trina-tsm-745neg21c-20q (provisional)",
     "inversor_fv": null,
-    "respaldo": "planta de 20 kW / 25 kVA, modelo por definir"
+    "respaldo": "planta desde 20 kW; el tamaño depende de la carga de los vehículos"
   },
   "informacion_faltante": [
     "Ubicación de cada cliente (recurso solar, temperatura, altitud)",
-    "Confirmar que los dos VE son unidades EV-600 y sus horas de uso al día; si se carga también la batería del vehículo, sus kWh",
+    "Vehículo: modelo, kWh de batería, km al día y potencia de carga; horas de uso al día de los EV-600",
     "Perfil horario real del cuarto frío y corriente de arranque del compresor",
     "Área disponible para paneles",
     "Consumo propio del gabinete de baterías",
@@ -108,7 +108,8 @@
     ],
     "carga_por_cliente": [
       "magnum-plus x1",
-      "EV-600 x2"
+      "EV-600 x2",
+      "batería de tracción de 2 vehículos (kWh/día pendiente)"
     ],
     "yield_kwh_kwp_ano": 1450
   }

@@ -48,3 +48,16 @@ def test_mas_nubes_exigen_mas_planta():
     a = d.simular(P, args[0], d.dias_solares(P), *args[1:])
     b = d.simular(q, args[0], d.dias_solares(q), *args[1:])
     assert b["planta"] > a["planta"]
+
+
+def test_traccion_suma_a_la_demanda_y_respeta_la_ventana():
+    q = copy.deepcopy(P)
+    q["ve"]["traccion_kwh_dia"] = 92
+    usos = d.perfil(q, q["escenarios"]["2-diurno"], 100)
+    assert sum(usos["traccion"]) == pytest.approx(200)  # 2 × 92 / 0,92
+    assert usos["traccion"][7] == usos["traccion"][16] == 0
+
+
+def test_limite_de_potencia_de_la_bateria():
+    r = d.simular(P, [50.0] * 24, d.dias_solares(P), 0, 1000, 1.0, 0, bess_kw=30)
+    assert r["sin_servir"] > 0

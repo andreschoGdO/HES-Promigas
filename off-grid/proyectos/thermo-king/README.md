@@ -45,7 +45,8 @@ Tres clientes, cada uno con 1 cuarto frío y 2 unidades EV-600, sin red y con pl
 
 - **Yield:** 1450 kWh/kWp al año, sin ubicación precisa. Reemplaza las 4,5 horas sol pico de la primera estimación.
 - **Criterio:** el sol cubre al menos el 95 % de la demanda en el año 10, con batería al 80 %.
-- **Equipos:** un gabinete Livoltek BES-P125X261U y una planta de 20 kW / 25 kVA por cliente.
+- **Equipos sin cargar el vehículo:** un gabinete Livoltek BES-P125X261U y una planta de 20 kW / 25 kVA por cliente.
+- **Carga de los vehículos:** también se incluye (usuario, 2026-12-22). Falta su energía diaria; se pone en `ve.traccion_kwh_dia` (hoy en 0) y el motor ajusta paneles, gabinetes y planta.
 - **Nubosidad:** simulada, no medida. Todos los supuestos están en [`parametros.json`](../../parametros.json).
 
 ```bash

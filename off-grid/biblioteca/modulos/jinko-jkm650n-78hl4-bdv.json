@@ -1,0 +1,47 @@
+{
+  "version_esquema": "1.1.0",
+  "id": "jinko-jkm650n-78hl4-bdv",
+  "tipo": "modulo",
+  "es_ejemplo": false,
+  "marca": "jinko",
+  "fabricante": "Jinko Solar",
+  "modelo": "JKM650N-78HL4-BDV",
+  "fuente": {
+    "documento": "Tiger Neo 78HL4-BDV 625-650 W",
+    "revision": "JKM625-650N-78HL4-BDV-F9-EN",
+    "fecha_consulta": "2026-12-22",
+    "archivo": "biblioteca/fichas/jinko/jinko-jkm650n-78hl4-bdv.pdf",
+    "paginas": "2"
+  },
+  "dimensiones": {
+    "ancho_mm": 1134,
+    "alto_mm": 2465,
+    "profundidad_mm": 30,
+    "peso_kg": 34
+  },
+  "ambiente": {
+    "temperatura_operacion_min_c": -40,
+    "temperatura_operacion_max_c": 70
+  },
+  "electrico": {
+    "potencia_stc_w": 650,
+    "voc_v": 57.6,
+    "isc_a": 14.1,
+    "vmp_v": 48.33,
+    "imp_a": 13.45,
+    "eficiencia_pct": 23.25,
+    "tolerancia_potencia_pct": {
+      "min_pct": 0,
+      "max_pct": 3
+    },
+    "coef_temp_voc_pct_c": -0.25,
+    "coef_temp_isc_pct_c": 0.045,
+    "coef_temp_pmax_pct_c": -0.29,
+    "tension_max_sistema_v": 1500,
+    "fusible_max_serie_a": 30,
+    "numero_celdas": 156,
+    "bifacial": true,
+    "bifacialidad_pct": 80
+  },
+  "notas": "La ficha cubre 625-650 W."
+}

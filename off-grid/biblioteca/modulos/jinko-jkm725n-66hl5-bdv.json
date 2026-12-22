@@ -1,0 +1,47 @@
+{
+  "version_esquema": "1.1.0",
+  "id": "jinko-jkm725n-66hl5-bdv",
+  "tipo": "modulo",
+  "es_ejemplo": false,
+  "marca": "jinko",
+  "fabricante": "Jinko Solar",
+  "modelo": "JKM725N-66HL5-BDV",
+  "fuente": {
+    "documento": "66HL5-BDV 710-735 W",
+    "revision": "JKM710-735N-66HL5-BDV-Z3-EN",
+    "fecha_consulta": "2026-12-22",
+    "archivo": "biblioteca/fichas/jinko/jinko-jkm725n-66hl5-bdv.pdf",
+    "paginas": "2"
+  },
+  "dimensiones": {
+    "ancho_mm": 1303,
+    "alto_mm": 2384,
+    "profundidad_mm": 33,
+    "peso_kg": 37.5
+  },
+  "ambiente": {
+    "temperatura_operacion_min_c": -40,
+    "temperatura_operacion_max_c": 70
+  },
+  "electrico": {
+    "potencia_stc_w": 725,
+    "voc_v": 49.2,
+    "isc_a": 18.74,
+    "vmp_v": 41.0,
+    "imp_a": 17.69,
+    "eficiencia_pct": 23.34,
+    "tolerancia_potencia_pct": {
+      "min_pct": 0,
+      "max_pct": 3
+    },
+    "coef_temp_voc_pct_c": -0.25,
+    "coef_temp_isc_pct_c": 0.045,
+    "coef_temp_pmax_pct_c": -0.29,
+    "tension_max_sistema_v": 1500,
+    "fusible_max_serie_a": 35,
+    "numero_celdas": 132,
+    "bifacial": true,
+    "bifacialidad_pct": 80
+  },
+  "notas": "La ficha cubre 710-735 W."
+}

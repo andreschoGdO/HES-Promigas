@@ -1,0 +1,48 @@
+{
+  "version_esquema": "1.1.0",
+  "id": "trina-tsm-745neg21c-20q",
+  "tipo": "modulo",
+  "es_ejemplo": false,
+  "marca": "trina",
+  "fabricante": "Trina Solar",
+  "modelo": "TSM-745NEG21C.20Q",
+  "fuente": {
+    "documento": "Vertex N NEG21C.20Q 740-760 W",
+    "revision": "TSM_EN_2026_PA5",
+    "fecha_consulta": "2026-12-22",
+    "archivo": "biblioteca/fichas/trina/trina-tsm-745neg21c-20q.pdf",
+    "paginas": "2"
+  },
+  "dimensiones": {
+    "ancho_mm": 1303,
+    "alto_mm": 2384,
+    "profundidad_mm": 33,
+    "peso_kg": 37.0
+  },
+  "ambiente": {
+    "temperatura_operacion_min_c": -40,
+    "temperatura_operacion_max_c": 70
+  },
+  "electrico": {
+    "potencia_stc_w": 745,
+    "voc_v": 50.3,
+    "isc_a": 18.58,
+    "vmp_v": 42.3,
+    "imp_a": 17.62,
+    "eficiencia_pct": 24.0,
+    "tolerancia_potencia_pct": {
+      "min_pct": 0,
+      "max_pct": 3
+    },
+    "coef_temp_voc_pct_c": -0.24,
+    "coef_temp_isc_pct_c": 0.04,
+    "coef_temp_pmax_pct_c": -0.26,
+    "noct_c": 43,
+    "tension_max_sistema_v": 1500,
+    "fusible_max_serie_a": 35,
+    "numero_celdas": 264,
+    "bifacial": true,
+    "bifacialidad_pct": 85
+  },
+  "notas": "La ficha cubre 740-760 W. El .PAN indica 38,3 kg y la ficha 37,0 kg."
+}

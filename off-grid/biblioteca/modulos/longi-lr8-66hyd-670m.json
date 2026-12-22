@@ -1,0 +1,47 @@
+{
+  "version_esquema": "1.1.0",
+  "id": "longi-lr8-66hyd-670m",
+  "tipo": "modulo",
+  "es_ejemplo": false,
+  "marca": "longi",
+  "fabricante": "LONGi",
+  "modelo": "LR8-66HYD-670M",
+  "fuente": {
+    "documento": "Hi-MO 9 V2 LR8-66HYD 635-670M",
+    "revision": "V1.0 EN (nombre del archivo)",
+    "fecha_consulta": "2026-12-22",
+    "archivo": "biblioteca/fichas/longi/longi-lr8-66hyd-670m.pdf",
+    "paginas": "2"
+  },
+  "dimensiones": {
+    "ancho_mm": 1134,
+    "alto_mm": 2382,
+    "profundidad_mm": 30,
+    "peso_kg": 33.5
+  },
+  "ambiente": {
+    "temperatura_operacion_min_c": -40,
+    "temperatura_operacion_max_c": 85
+  },
+  "electrico": {
+    "potencia_stc_w": 670,
+    "voc_v": 50.12,
+    "isc_a": 16.86,
+    "vmp_v": 41.38,
+    "imp_a": 16.19,
+    "eficiencia_pct": 24.8,
+    "tolerancia_potencia_pct": {
+      "min_pct": 0,
+      "max_pct": 3
+    },
+    "coef_temp_voc_pct_c": -0.2,
+    "coef_temp_isc_pct_c": 0.05,
+    "coef_temp_pmax_pct_c": -0.26,
+    "noct_c": 45,
+    "tension_max_sistema_v": 1500,
+    "fusible_max_serie_a": 35,
+    "bifacial": true,
+    "bifacialidad_pct": 75
+  },
+  "notas": "La ficha cubre 635-670 W."
+}

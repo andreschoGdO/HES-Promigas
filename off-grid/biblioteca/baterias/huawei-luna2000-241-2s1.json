@@ -1,0 +1,46 @@
+{
+  "version_esquema": "bess-0.1",
+  "id": "huawei-luna2000-241-2s1",
+  "tipo": "bess_ca",
+  "es_ejemplo": false,
+  "marca": "huawei",
+  "fabricante": "Huawei Digital Power",
+  "modelo": "LUNA2000-241-2S1",
+  "fuente": {
+    "documento": "Consulta web de la ficha pública de Huawei (01-202601), vista solo en resultados de búsqueda",
+    "revision": "PENDIENTE: no se recibió ficha técnica",
+    "fecha_consulta": "2026-12-22",
+    "url": "https://solar.huawei.com/admin/asset/v1/pro/view/91e4c6e06feb4284a0d71f515288352f.pdf"
+  },
+  "dimensiones": {
+    "ancho_mm": 1150,
+    "alto_mm": 2100,
+    "profundidad_mm": 1800,
+    "peso_kg": 2800
+  },
+  "ambiente": {},
+  "electrico": {
+    "energia_nominal_kwh": 241,
+    "tensiones_nominales_ac_v": [
+      380,
+      400,
+      415
+    ],
+    "frecuencias_hz": [
+      50,
+      60
+    ],
+    "conexion": "3P4W",
+    "off_grid": {
+      "soportado": null
+    }
+  },
+  "informacion_faltante": [
+    "Ficha técnica y manual oficiales",
+    "Si este modelo opera off-grid o se requiere otra variante",
+    "Potencia nominal AC",
+    "Máximo de equipos en paralelo off-grid (las fuentes web se contradicen: 4 o 20)",
+    "Validez de la garantía si el equipo se traslada"
+  ],
+  "notas": "PRELIMINAR: no usar para diseño hasta tener la ficha del fabricante."
+}

@@ -1,0 +1,71 @@
+{
+  "version_esquema": "bess-0.1",
+  "id": "livoltek-bes-p125x261e",
+  "tipo": "bess_ca",
+  "es_ejemplo": false,
+  "marca": "livoltek",
+  "fabricante": "Livoltek (Hexing)",
+  "modelo": "BES-P125X261E",
+  "fuente": {
+    "documento": "Datasheet BES-P125X261; sobrecarga off-grid del User Manual V4.0-202510 (cap. 11)",
+    "revision": "2025-10V1",
+    "fecha_consulta": "2026-12-22",
+    "archivo": "biblioteca/fichas/livoltek/livoltek-bes-p125x261.pdf"
+  },
+  "dimensiones": {
+    "ancho_mm": 1000,
+    "alto_mm": 2195,
+    "profundidad_mm": 1350,
+    "peso_kg": 2350
+  },
+  "ambiente": {
+    "grado_proteccion": "IP55",
+    "temperatura_operacion_min_c": -30,
+    "temperatura_operacion_max_c": 55,
+    "temperatura_sin_reduccion_c": 40,
+    "altitud_max_m": 4000,
+    "altitud_sin_reduccion_m": 2000,
+    "anticorrosion": "C3/C5 opcional",
+    "ruido_max_db": 75
+  },
+  "electrico": {
+    "tecnologia": "lfp",
+    "energia_nominal_kwh": 261.2,
+    "rango_tension_dc": {
+      "min_v": 702,
+      "max_v": 936
+    },
+    "profundidad_descarga_pct": 90,
+    "eficiencia_sistema_pct": 90,
+    "potencia_nominal_ac_w": 125000,
+    "potencia_max_ac_w": 137500,
+    "tensiones_nominales_ac_v": [
+      380,
+      400
+    ],
+    "rango_tension_ac": {
+      "min_v": 340,
+      "max_v": 460
+    },
+    "frecuencias_hz": [
+      50,
+      60
+    ],
+    "conexion": "3L/N/PE o 3L/PE",
+    "corriente_nominal_ac_a": 180.4,
+    "off_grid": {
+      "soportado": true,
+      "max_paralelo": 10,
+      "sobrecarga_1min_w": 143750,
+      "sobrecarga_10s_w": 151600,
+      "desbalance_pct": 100
+    },
+    "entrada_fv_dc": false
+  },
+  "informacion_faltante": [
+    "Consumo propio de auxiliares (refrigeración líquida, control)",
+    "Arranque en negro sin red y procedimiento",
+    "Validez de la garantía si el equipo se traslada"
+  ],
+  "notas": "La tensión 220/380 V también figura en la ficha de la versión E."
+}

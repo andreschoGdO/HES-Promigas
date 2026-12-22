@@ -1,0 +1,47 @@
+{
+  "version_esquema": "1.1.0",
+  "id": "longi-lr5-72hth-575m",
+  "tipo": "modulo",
+  "es_ejemplo": false,
+  "marca": "longi",
+  "fabricante": "LONGi",
+  "modelo": "LR5-72HTH-575M",
+  "fuente": {
+    "documento": "Hi-MO 6 Explorer LR5-72HTH 560-575M",
+    "revision": "20221020DraftV03 DG",
+    "fecha_consulta": "2026-12-22",
+    "archivo": "biblioteca/fichas/longi/longi-lr5-72hth-575m.pdf",
+    "paginas": "2"
+  },
+  "dimensiones": {
+    "ancho_mm": 1134,
+    "alto_mm": 2278,
+    "profundidad_mm": 35,
+    "peso_kg": 27.5
+  },
+  "ambiente": {
+    "temperatura_operacion_min_c": -40,
+    "temperatura_operacion_max_c": 85
+  },
+  "electrico": {
+    "potencia_stc_w": 575,
+    "voc_v": 52.06,
+    "isc_a": 14.14,
+    "vmp_v": 43.91,
+    "imp_a": 13.1,
+    "eficiencia_pct": 22.3,
+    "tolerancia_potencia_pct": {
+      "min_pct": 0,
+      "max_pct": 3
+    },
+    "coef_temp_voc_pct_c": -0.23,
+    "coef_temp_isc_pct_c": 0.05,
+    "coef_temp_pmax_pct_c": -0.29,
+    "noct_c": 45,
+    "tension_max_sistema_v": 1500,
+    "fusible_max_serie_a": 25,
+    "numero_celdas": 144,
+    "bifacial": false
+  },
+  "notas": "Monofacial, vidrio simple 3,2 mm: el más liviano de la biblioteca. Ficha en imagen, transcrita a mano. La ficha dice \"Draft\"."
+}

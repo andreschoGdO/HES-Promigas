@@ -1,0 +1,67 @@
+{
+  "version_esquema": "bess-0.1",
+  "id": "sungrow-st255cs-2h",
+  "tipo": "bess_ca",
+  "es_ejemplo": false,
+  "marca": "sungrow",
+  "fabricante": "Sungrow",
+  "modelo": "ST255CS-2H-LM",
+  "fuente": {
+    "documento": "ST255CS-2H-LM PowerStack Datasheet",
+    "revision": "Version 1 EUR (2026)",
+    "fecha_consulta": "2026-12-22",
+    "archivo": "biblioteca/fichas/sungrow/sungrow-st255cs-2h.pdf",
+    "paginas": "2"
+  },
+  "dimensiones": {
+    "ancho_mm": 1150,
+    "alto_mm": 2450,
+    "profundidad_mm": 1610,
+    "peso_kg": 2900
+  },
+  "ambiente": {
+    "grado_proteccion": "IP55",
+    "temperatura_operacion_min_c": -30,
+    "temperatura_operacion_max_c": 50,
+    "temperatura_sin_reduccion_c": 45,
+    "altitud_max_m": 3000,
+    "anticorrosion": "C5",
+    "ruido_max_db": 65
+  },
+  "electrico": {
+    "tecnologia": "lfp",
+    "energia_nominal_kwh": 257,
+    "rango_tension_dc": {
+      "min_v": 691.2,
+      "max_v": 934.4
+    },
+    "profundidad_descarga_pct": 100,
+    "potencia_nominal_ac_w": 99900,
+    "tensiones_nominales_ac_v": [
+      400
+    ],
+    "rango_tension_ac": {
+      "min_v": 340,
+      "max_v": 440
+    },
+    "frecuencias_hz": [
+      50,
+      60
+    ],
+    "conexion": "3P4L",
+    "off_grid": {
+      "soportado": true,
+      "max_paralelo": 20,
+      "desbalance_pct": 100
+    },
+    "entrada_fv_dc": false
+  },
+  "informacion_faltante": [
+    "Potencia nominal del modelo para Colombia (la ficha LM indica 99,9 kW)",
+    "Sobrecarga off-grid (1 min / 10 s)",
+    "Transformador 400/480 V recomendado",
+    "Consumo propio de auxiliares",
+    "Validez de la garantía si el equipo se traslada"
+  ],
+  "notas": "Salida de 400 V: para cargas de 460 V requiere transformador."
+}

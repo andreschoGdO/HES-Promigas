@@ -1,0 +1,47 @@
+{
+  "version_esquema": "1.1.0",
+  "id": "jinko-jkm665n-66ql6-bdv",
+  "tipo": "modulo",
+  "es_ejemplo": false,
+  "marca": "jinko",
+  "fabricante": "Jinko Solar",
+  "modelo": "JKM665N-66QL6-BDV",
+  "fuente": {
+    "documento": "66QL6-BDV 650-670 W",
+    "revision": "JKM650-670N-66QL6-BDV-F3-EN",
+    "fecha_consulta": "2026-12-22",
+    "archivo": "biblioteca/fichas/jinko/jinko-jkm665n-66ql6-bdv.pdf",
+    "paginas": "2"
+  },
+  "dimensiones": {
+    "ancho_mm": 1134,
+    "alto_mm": 2382,
+    "profundidad_mm": 30,
+    "peso_kg": 32.5
+  },
+  "ambiente": {
+    "temperatura_operacion_min_c": -40,
+    "temperatura_operacion_max_c": 70
+  },
+  "electrico": {
+    "potencia_stc_w": 665,
+    "voc_v": 50.55,
+    "isc_a": 16.24,
+    "vmp_v": 42.85,
+    "imp_a": 15.52,
+    "eficiencia_pct": 24.62,
+    "tolerancia_potencia_pct": {
+      "min_pct": 0,
+      "max_pct": 3
+    },
+    "coef_temp_voc_pct_c": -0.24,
+    "coef_temp_isc_pct_c": 0.046,
+    "coef_temp_pmax_pct_c": -0.26,
+    "tension_max_sistema_v": 1500,
+    "fusible_max_serie_a": 35,
+    "numero_celdas": 264,
+    "bifacial": true,
+    "bifacialidad_pct": 85
+  },
+  "notas": "La ficha cubre 650-670 W. OJO: el .PAN (SGS 2025) trae otros valores: Voc 50,80 V, Isc 16,61 A, Vmp 41,92 V, Imp 15,861 A. Pedir a Jinko cuál rige."
+}

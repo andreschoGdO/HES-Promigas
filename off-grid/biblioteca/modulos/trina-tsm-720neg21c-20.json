@@ -1,0 +1,44 @@
+{
+  "version_esquema": "1.1.0",
+  "id": "trina-tsm-720neg21c-20",
+  "tipo": "modulo",
+  "es_ejemplo": false,
+  "marca": "trina",
+  "fabricante": "Trina Solar",
+  "modelo": "TSM-720NEG21C.20",
+  "fuente": {
+    "documento": "Vertex N NEG21C.20 695-720 W",
+    "revision": "TSM_EN_2024_APAC_A",
+    "fecha_consulta": "2026-12-22",
+    "archivo": "biblioteca/fichas/trina/trina-tsm-720neg21c-20.pdf",
+    "paginas": "2"
+  },
+  "dimensiones": {
+    "ancho_mm": 1303,
+    "alto_mm": 2384,
+    "profundidad_mm": 33,
+    "peso_kg": 38.3
+  },
+  "ambiente": {
+    "temperatura_operacion_min_c": -40,
+    "temperatura_operacion_max_c": 85
+  },
+  "electrico": {
+    "potencia_stc_w": 720,
+    "voc_v": 49.4,
+    "isc_a": 18.49,
+    "vmp_v": 41.3,
+    "imp_a": 17.44,
+    "eficiencia_pct": 23.2,
+    "coef_temp_voc_pct_c": -0.24,
+    "coef_temp_isc_pct_c": 0.04,
+    "coef_temp_pmax_pct_c": -0.29,
+    "noct_c": 43,
+    "tension_max_sistema_v": 1500,
+    "fusible_max_serie_a": 35,
+    "numero_celdas": 132,
+    "bifacial": true,
+    "bifacialidad_pct": 80
+  },
+  "notas": "La ficha cubre 695-720 W."
+}

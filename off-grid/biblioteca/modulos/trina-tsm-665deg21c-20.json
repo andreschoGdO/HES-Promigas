@@ -1,0 +1,44 @@
+{
+  "version_esquema": "1.1.0",
+  "id": "trina-tsm-665deg21c-20",
+  "tipo": "modulo",
+  "es_ejemplo": false,
+  "marca": "trina",
+  "fabricante": "Trina Solar",
+  "modelo": "TSM-665DEG21C.20",
+  "fuente": {
+    "documento": "Vertex DEG21C.20 645-665 W",
+    "revision": "TSM_EN_2024_A",
+    "fecha_consulta": "2026-12-22",
+    "archivo": "biblioteca/fichas/trina/trina-tsm-665deg21c-20.pdf",
+    "paginas": "2"
+  },
+  "dimensiones": {
+    "ancho_mm": 1303,
+    "alto_mm": 2384,
+    "profundidad_mm": 33,
+    "peso_kg": 38.3
+  },
+  "ambiente": {
+    "temperatura_operacion_min_c": -40,
+    "temperatura_operacion_max_c": 85
+  },
+  "electrico": {
+    "potencia_stc_w": 665,
+    "voc_v": 46.1,
+    "isc_a": 18.5,
+    "vmp_v": 38.3,
+    "imp_a": 17.39,
+    "eficiencia_pct": 21.4,
+    "coef_temp_voc_pct_c": -0.25,
+    "coef_temp_isc_pct_c": 0.04,
+    "coef_temp_pmax_pct_c": -0.34,
+    "noct_c": 43,
+    "tension_max_sistema_v": 1500,
+    "fusible_max_serie_a": 35,
+    "numero_celdas": 132,
+    "bifacial": true,
+    "bifacialidad_pct": 70
+  },
+  "notas": "Tipo P (PERC). Ficha en imagen, transcrita a mano. La ficha cubre 645-665 W."
+}

@@ -1,0 +1,53 @@
+{
+  "version_esquema": "offgrid-0.1",
+  "id": "thermo-king",
+  "nombre": "Thermo King - refrigeración off-grid",
+  "estado": "prefactibilidad",
+  "cargas": [
+    {
+      "id": "magnum-plus",
+      "uso": "Cold storage",
+      "alimentacion": {"tipo": "ac", "tension_v": 460, "fases": 3, "frecuencia_hz": 60},
+      "transformador_por_equipo_kva": 15,
+      "consumo_plena_carga": [
+        {"temp_retorno_c": 21.1, "potencia_w": 11550},
+        {"temp_retorno_c": 1.7, "potencia_w": 11030},
+        {"temp_retorno_c": -17.8, "potencia_w": 7570},
+        {"temp_retorno_c": -28.9, "potencia_w": 6600},
+        {"temp_retorno_c": -35.0, "potencia_w": 6030},
+        {"temp_retorno_c": -40.0, "potencia_w": 3700}
+      ],
+      "condicion": "Ambiente 37,8 °C, R404A/R452A",
+      "fuente": "Especificaciones entregadas por el distribuidor, noviembre de 2026, p. 1"
+    },
+    {
+      "id": "serie-ev",
+      "uso": "Refrigeración sobre vehículo eléctrico",
+      "alimentacion": {"tipo": "dc"},
+      "modelos": [
+        {"modelo": "EV-200", "tension_min_v": 210, "tension_max_v": 450, "consumo_total": 1480, "peso_kg": 84},
+        {"modelo": "EV-300", "tension_min_v": 260, "tension_max_v": 450, "consumo_total": 2230, "peso_kg": 99},
+        {"modelo": "EV-500", "tension_min_v": 250, "tension_max_v": 750, "consumo_total": 3300, "peso_kg": 120},
+        {"modelo": "EV-600", "tension_min_v": 250, "tension_max_v": 750, "consumo_total": 3330, "peso_kg": 130}
+      ],
+      "nota": "La fuente no da la unidad de consumo_total; probablemente W. Peso = condensador + evaporador.",
+      "fuente": "Especificaciones entregadas por el distribuidor, noviembre de 2026, p. 2"
+    }
+  ],
+  "supuestos_por_confirmar": {
+    "horas_sol_pico": 4.5,
+    "rendimiento_global_fv": 0.75,
+    "profundidad_descarga_pct": 90,
+    "eficiencia_descarga": 0.949
+  },
+  "seleccion": {"bateria": null, "modulo": null, "inversor_fv": null, "respaldo": null},
+  "informacion_faltante": [
+    "Caso de uso: cold storage fijo, contenedor que se traslada o vehículo eléctrico",
+    "Ubicación del sitio (recurso solar, temperatura, altitud)",
+    "Cantidad de equipos que operan a la vez y temperatura de operación",
+    "Días de autonomía y si se acepta planta de respaldo",
+    "Perfil horario de consumo y corriente de arranque del compresor",
+    "Área disponible para paneles",
+    "Unidad del consumo de la serie EV"
+  ]
+}

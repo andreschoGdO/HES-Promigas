@@ -1,0 +1,47 @@
+{
+  "version_esquema": "1.1.0",
+  "id": "jinko-jkm600n-72hl4-bdv",
+  "tipo": "modulo",
+  "es_ejemplo": false,
+  "marca": "jinko",
+  "fabricante": "Jinko Solar",
+  "modelo": "JKM600N-72HL4-BDV",
+  "fuente": {
+    "documento": "Tiger Neo 72HL4-BDV 575-600 W",
+    "revision": "JKM575-600N-72HL4-BDV-F9-EN",
+    "fecha_consulta": "2026-12-22",
+    "archivo": "biblioteca/fichas/jinko/jinko-jkm600n-72hl4-bdv.pdf",
+    "paginas": "2"
+  },
+  "dimensiones": {
+    "ancho_mm": 1134,
+    "alto_mm": 2278,
+    "profundidad_mm": 30,
+    "peso_kg": 31
+  },
+  "ambiente": {
+    "temperatura_operacion_min_c": -40,
+    "temperatura_operacion_max_c": 70
+  },
+  "electrico": {
+    "potencia_stc_w": 600,
+    "voc_v": 53.3,
+    "isc_a": 14.19,
+    "vmp_v": 44.45,
+    "imp_a": 13.5,
+    "eficiencia_pct": 23.23,
+    "tolerancia_potencia_pct": {
+      "min_pct": 0,
+      "max_pct": 3
+    },
+    "coef_temp_voc_pct_c": -0.25,
+    "coef_temp_isc_pct_c": 0.045,
+    "coef_temp_pmax_pct_c": -0.29,
+    "tension_max_sistema_v": 1500,
+    "fusible_max_serie_a": 30,
+    "numero_celdas": 144,
+    "bifacial": true,
+    "bifacialidad_pct": 80
+  },
+  "notas": "La ficha cubre 575-600 W."
+}

@@ -199,6 +199,14 @@ Tomadas de un layout de referencia (Revit, Cali, HP3-15KL2 + BHF 3 módulos) y f
   azimuts iguales); Livoltek 15 kW, 9 módulos (filas 5 + 4 junto a la
   terraza) y 4 módulos BHF con 1 BMS (BHF-S20, torre de 1455 mm; la ventana va sobre ella). El
   módulo elige el menor número de filas seguidas cerca de la terraza (`--casa 77|78`).
+- Condominio La Riverita 3 (`engine/planos/casas_riverita.py`, Cali, usuario 2026-12-23; no es
+  Portón de la Rivera): Huawei 10 kW bifásico, 6 módulos, 2 baterías. Contorno de Maps (145,89 m²,
+  51,01 m; todo el contorno es la casa 3) a ángulos rectos; teja a un agua que cae al fondo (331°,
+  15° supuestos), alta en la calle. Módulos 3 + 3 junto al muro lateral, sin tocar el remate central.
+  Equipos en ese muro (patio con gradas, foto): inversor sobre baterías y SmartGuard (se reubica la
+  condensadora) y autotransformador en gabinete IP bajo los medidores. DC por la esquina con el
+  volumen bajo; AC por pasamuro y canaleta bajo el techo al P.C. de la cocina. 3D desde la calle.
+  Alturas, pendiente y posición del P.C. supuestas; coordenadas exactas en `privado/insumos`.
 - No poner fotos de referencia en los planos (usuario): solo usarlas para dibujar.
 - Distancias lineales de obra de Cali (`engine/planos/distancias.py`, usuario): DC (módulos →
   inversor) y AC (tablero FV → punto de conexión) por casa. Reemplazan el trazado 3D en los textos de

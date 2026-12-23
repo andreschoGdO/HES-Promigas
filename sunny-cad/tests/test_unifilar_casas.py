@@ -507,3 +507,25 @@ def test_pradoverde_137_lateral() -> None:
         cp.CONJUNTO.clear()
         cp.CONJUNTO.update(previo)
         cp.CASA_MODO["equipos"] = None
+
+
+def test_riverita_3_contorno_y_rutas() -> None:
+    from shapely.geometry import box
+
+    from engine.planos import casas_riverita as cr
+
+    # contorno a ángulos rectos: área y perímetro medidos por el usuario en Maps (± 3 %)
+    assert abs(cr.CONTORNO.area / 1e6 - 145.89) < 0.03 * 145.89
+    assert abs(cr.CONTORNO.length / 1e3 - 51.01) < 0.03 * 51.01
+    assert cr.z_teja(cr.Y_CALLE) > cr.z_teja(cr.Y_FONDO)  # un agua que cae al fondo
+    mods = cr.modulos(6)
+    assert len(mods) == 6 and all(m[2] < cr.X_REMATE for m in mods)
+    xd, yd, r = cr.DUCTO
+    duc = box(xd - r, yd - r, xd + r, yd + r)
+    assert not any(box(*m).intersects(duc) for m in mods)
+    dc, ac, _enl, ddc, dac, L = cr.rutas(mods)
+    assert len(ddc) == len(dc) - 1 and len(dac) == len(ac) - 1
+    # usuario: autotransformador bajo los medidores; inversor sobre las baterías; la DC por la
+    # esquina y la AC hacia la calle, sin cruzarse en el muro
+    assert cr.EQ["auto"][5] < cr.EQ["medidores"][4] and cr.EQ["baterias"][5] < cr.EQ["inversor"][4]
+    assert min(q[1] for q in dc) > max(q[1] for q in ac[: L["n_ext"]])

@@ -103,6 +103,7 @@ Tomadas de un layout de referencia (Revit, Cali, HP3-15KL2 + BHF 3 módulos) y f
 - Bifásicos Huawei: hoja 2 con el plano de comunicaciones (SmartGuard ↔ inversor ↔ torre 1 ↔ torre 2,
   según la guía SSFV_..._COMUNICACIÓN); solo cambia con una o dos torres. Autotransformador con toma
   central (N) hacia el tablero existente; sin línea separada de bypass del neutro.
+  La llegada de la red al SmartGuard lleva el conductor de tierra (usuario 2026-12-23), 8 AWG Cu.
 - Trifásicos: alimentador hasta el punto final del tablero de conexión en 6 AWG Cu, en todas las casas
   (usuario 2026-12-12: ya no se usa 8 AWG, tampoco en Doral 10 kW). La casa "11" del Excel es la I11.
 

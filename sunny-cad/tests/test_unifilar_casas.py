@@ -70,6 +70,7 @@ def test_huawei_bifasico(tmp_path: Path) -> None:
     textos = " ".join(p["s"] for p in lam.primitivas if p["t"] == "texto")
     assert "SmartGuard-63A-S0" in textos and "Autotransformador" in textos
     assert "SMART DONGLE" in textos and "ADAPTADOR 110 VAC - 5 VDC" in textos
+    assert "1x8 AWG Cu. THHN/THWN-2 (T) verde" in textos  # tierra de la red al SmartGuard
 
 
 def test_lamina_pdf(tmp_path: Path) -> None:

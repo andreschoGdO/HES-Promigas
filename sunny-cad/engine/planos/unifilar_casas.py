@@ -1062,6 +1062,16 @@ def _lado_ac_huawei(lam: Lamina, d, ix, iy, iw, ih, centros, y_red) -> None:
         lam, rx + 3, 242.5, ["2x6 AWG Cu. THHN/THWN-2 (F)", "1x6 AWG Cu. THHN/THWN-2 (N)"], 1.0
     )
     lam.texto((310, y_g + 1.5), "2x6 AWG Cu. THHN/THWN-2 (F)", 1.1, "TEXTO")
+    # Conductor de tierra de la acometida hasta el SmartGuard (usuario), calibre como en los planos
+    y_t, x_t = y_g - 5.5, 364.0
+    lam.linea((sx + sw - 2.5, y_t), (x_t, y_t), "TIERRA")
+    lam.circulo((sx + sw - 2.5, y_t), 0.7, "TIERRA", relleno="#1e9e3e")
+    lam.texto((sx + sw - 4.2, y_t - 0.6), "PE", 1.2, "TEXTO", "der")
+    lam.linea((x_t, y_t), (x_t, y_t - 3), "TIERRA")
+    for k, w in enumerate((2.4, 1.5, 0.7)):  # símbolo de puesta a tierra
+        lam.linea((x_t - w, y_t - 3 - k), (x_t + w, y_t - 3 - k), "TIERRA")
+    lam.texto((x_t + 3.5, y_t - 4), "Puesta a tierra existente", 1.05, "TIERRA")
+    lam.texto((310, y_t + 1), "1x8 AWG Cu. THHN/THWN-2 (T) verde", 1.1, "TIERRA")
     # Carga de respaldo → autotransformador (devanado único con toma central N) → tablero
     xa, y_top, paso = 306.0, 194.0, 4.0
     lam.linea((278, y_c), (xa, y_c), "UNIFILAR")

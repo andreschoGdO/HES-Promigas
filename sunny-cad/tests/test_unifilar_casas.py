@@ -71,6 +71,12 @@ def test_huawei_bifasico(tmp_path: Path) -> None:
     assert "SmartGuard-63A-S0" in textos and "Autotransformador" in textos
     assert "SMART DONGLE" in textos and "ADAPTADOR 110 VAC - 5 VDC" in textos
     assert "1x8 AWG Cu. THHN/THWN-2 (T) verde" in textos  # tierra de la red al SmartGuard
+    # dos medidores DTSY23S (usuario): red antes del SmartGuard y solar tras el autotransformador
+    assert "MEDIDOR INELCA 1 (RED)" in textos and "MEDIDOR INELCA 2 (SOLAR)" in textos
+    assert len(uc.materiales(d)) <= 7  # renglones de la lista del cajetín
+    assert ("Medidor DTSY23S (red / solar)", 2) in [
+        (m["descripcion"], m["cantidad"]) for m in uc.materiales(d)
+    ]
 
 
 def test_lamina_pdf(tmp_path: Path) -> None:

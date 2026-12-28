@@ -1016,14 +1016,12 @@ def _tablero_existente(lam: Lamina, titulo: str, rotulos: list[str]) -> tuple[fl
 
 
 def _lado_ac_huawei(lam: Lamina, d, ix, iy, iw, ih, centros, y_red) -> None:
-    """Esquema bifásico Huawei (guía del usuario): medidor DTSY23S en la salida del inversor,
-    SmartGuard (red, carga de respaldo, inversor), autotransformador y tablero existente."""
+    """Esquema bifásico Huawei (guía del usuario): SmartGuard (red, carga de respaldo,
+    inversor), autotransformador y tablero existente. Dos medidores DTSY23S como en los trifásicos
+    (usuario): el 1 (red) antes de la protección de red del SmartGuard y el 2 (solar) a la salida
+    del autotransformador."""
     fam = d["fam"]
-    # Medidor DTSY23S en la salida AC del inversor
-    lam.linea((ix + iw, y_red), (172, y_red), "UNIFILAR")
-    _kwh(lam, 172, y_red - 3, capa="UNIFILAR")
-    lam.texto((176.5, y_red + 5), "DTSY23S", 1.3, "TEXTO", "centro")
-    lam.linea((181, y_red), (232, y_red), "UNIFILAR")
+    lam.linea((ix + iw, y_red), (232, y_red), "UNIFILAR")  # salida AC del inversor
     _marcas_fases(lam, 190, y_red, 2)
     _alimentador(lam, 184, y_red - 3, fam["alim_inversor"], 1.1)
     # SmartGuard
@@ -1054,14 +1052,22 @@ def _lado_ac_huawei(lam: Lamina, d, ix, iy, iw, ih, centros, y_red) -> None:
     lam.linea((rx, 243.5), (rx, 237), "UNIFILAR")
     _kwh(lam, rx - 4.5, 231, capa="UNIFILAR")
     lam.linea((rx, 231), (rx, y_g), "UNIFILAR")
-    lam.linea((rx, y_g), (278, y_g), "UNIFILAR")
-    _marcas_fases(lam, 300, y_g, 2)
+    # Medidor 1 (red): entre el medidor del OR y la protección de red del SmartGuard
+    m1x = 296.0
+    lam.linea((rx, y_g), (m1x + 9, y_g), "UNIFILAR")
+    lam.linea((m1x, y_g), (278, y_g), "UNIFILAR")
+    _kwh(lam, m1x, y_g - 3)
+    lam.texto((m1x + 4.5, y_g + 8), "MEDIDOR INELCA 1 (RED)", 1.3, "TEXTO", "centro")
+    lam.texto((m1x + 4.5, y_g + 5.8), "DTSY23S", 1.3, "TEXTO", "centro")
+    lam.texto((m1x - 1.5, y_g + 1.2), "CARGA", 1.1, "TEXTO", "der")
+    lam.texto((m1x + 10.5, y_g + 1.2), "FUENTE", 1.1, "TEXTO")
+    _marcas_fases(lam, 352, y_g, 2)
     for k, t in enumerate(["Medidor del OR", "bidireccional, medida directa"]):
         lam.texto((rx + 6, 235 - k * 2), t, 1.1, "TEXTO")
     _alimentador(
         lam, rx + 3, 242.5, ["2x6 AWG Cu. THHN/THWN-2 (F)", "1x6 AWG Cu. THHN/THWN-2 (N)"], 1.0
     )
-    lam.texto((310, y_g + 1.5), "2x6 AWG Cu. THHN/THWN-2 (F)", 1.1, "TEXTO")
+    lam.texto((320, y_g + 1.5), "2x6 AWG Cu. THHN/THWN-2 (F)", 1.1, "TEXTO")
     # Conductor de tierra de la acometida hasta el SmartGuard (usuario), calibre como en los planos
     y_t, x_t = y_g - 5.5, 364.0
     lam.linea((sx + sw - 2.5, y_t), (x_t, y_t), "TIERRA")
@@ -1071,7 +1077,7 @@ def _lado_ac_huawei(lam: Lamina, d, ix, iy, iw, ih, centros, y_red) -> None:
     for k, w in enumerate((2.4, 1.5, 0.7)):  # símbolo de puesta a tierra
         lam.linea((x_t - w, y_t - 3 - k), (x_t + w, y_t - 3 - k), "TIERRA")
     lam.texto((x_t + 3.5, y_t - 4), "Puesta a tierra existente", 1.05, "TIERRA")
-    lam.texto((310, y_t + 1), "1x8 AWG Cu. THHN/THWN-2 (T) verde", 1.1, "TIERRA")
+    lam.texto((320, y_t + 1), "1x8 AWG Cu. THHN/THWN-2 (T) verde", 1.1, "TIERRA")
     # Carga de respaldo → autotransformador (devanado único con toma central N) → tablero
     xa, y_top, paso = 306.0, 194.0, 4.0
     lam.linea((278, y_c), (xa, y_c), "UNIFILAR")
@@ -1102,16 +1108,25 @@ def _lado_ac_huawei(lam: Lamina, d, ix, iy, iw, ih, centros, y_red) -> None:
             "2X30 A", "1X50 A", "1X20 A", "1X20 A", "2X30 A", "1X20 A",
         ],
     )  # fmt: skip
-    lam.linea((xa, y_bot), (xa, y_barra), "UNIFILAR")  # L1-L2
-    lam.linea((xa + 7, y_tap - 0.7), (xa + 7, y_barra), "UNIFILAR")  # N de la toma central
+    # Medidor 2 (solar): a la salida del autotransformador
+    m2x, m2y, m2w, m2h = xa - 3, 163.0, 13.0, 7.0
+    lam.linea((xa, y_bot), (xa, m2y + m2h), "UNIFILAR")  # L1-L2
+    lam.linea((xa + 7, y_tap - 0.7), (xa + 7, m2y + m2h), "UNIFILAR")  # N de la toma central
+    for x_ in (xa, xa + 7):
+        lam.linea((x_, m2y), (x_, y_barra), "UNIFILAR")
+    _kwh(lam, m2x, m2y, m2w, m2h)
+    lam.texto((m2x + m2w + 5, m2y + 4.6), "MEDIDOR INELCA 2 (SOLAR)", 1.3, "TEXTO")
+    lam.texto((m2x + m2w + 5, m2y + 2.4), "DTSY23S", 1.3, "TEXTO")
+    lam.texto((xa - 1.5, m2y + m2h + 1.2), "FUENTE", 1.1, "TEXTO", "der")
+    lam.texto((xa - 1.5, m2y - 2.6), "CARGA", 1.1, "TEXTO", "der")
     _marcas_fases(lam, xa - 1.4, 150, 2)
     _alimentador(
-        lam, xa + 9, 160, ["2x6 AWG Cu. THHN/THWN-2 (F)", "1x6 AWG Cu. THHN/THWN-2 (N)",
+        lam, xa + 9, 156, ["2x6 AWG Cu. THHN/THWN-2 (F)", "1x6 AWG Cu. THHN/THWN-2 (N)",
                            *([texto_l(d["dist"][1])] if d.get("dist") else [])], 1.05,
     )  # fmt: skip
     cajetin._envolver(
         lam,
-        318,
+        323,
         204,
         "Nota: en modo isla el inversor entrega 240 V entre L1-L2 sin punto neutro. Este "
         "autotransformador crea y estabiliza el neutro (center-tap) para dar referencia a las "
@@ -1122,14 +1137,21 @@ def _lado_ac_huawei(lam: Lamina, d, ix, iy, iw, ih, centros, y_red) -> None:
         1.8,
         8,
     )
-    # Módem Pulsar: RS485 al DTSY23S y alimentación desde el tablero existente
+    # Módem Pulsar: RS485 a los dos medidores y alimentación desde el tablero existente
     mx, my = 186, 124
     lam.rect(mx, my, 10, 12, "PROTECCION")
     lam.rect(mx + 1, my + 1, 8, 10, "PROTECCION")
     for k, t in enumerate(["MODEM PULSAR", "IN1043-INELCA", "PUERTO RS485"]):
-        lam.texto((mx + 5, my + 19 - k * 2.2), t, 1.2, "TEXTO", "centro")
-    lam.linea((176.5, y_red - 3), (176.5, my + 6), "COMUNIC", trazo="discontinuo")
-    lam.linea((176.5, my + 6), (mx, my + 6), "COMUNIC", trazo="discontinuo")
+        lam.texto((mx - 1.5, my + 8 - k * 2.2), t, 1.2, "TEXTO", "der")
+    y_m2, x_b, x_d = m2y + 3, m2x - 11, m2x + m2w + 2.5
+    for tramo in (
+        [(mx + 5, my + 12), (mx + 5, my + 15), (x_b, my + 15), (x_b, y_m2), (m2x, y_m2)],
+        [(m2x + m2w, y_m2), (x_d, y_m2), (x_d, 208), (m1x + 4.5, 208), (m1x + 4.5, y_g - 3)],
+    ):  # del módem al medidor 2 y de este al medidor 1
+        lam.polilinea(tramo, "COMUNIC", trazo="discontinuo")
+    lam.texto(
+        (244, my + 16.2), "Cable RS485 apantallado: modem - medidores", 1.1, "TEXTO", "centro"
+    )
     lam.circulo((mx + 20, my + 6), 2, "CONTROL")
     lam.linea((mx + 10, my + 6), (mx + 18, my + 6), "CONTROL")
     lam.texto((mx + 20, my + 10), "ALIMENTACIÓN 5 VDC A MODEM", 1.05, "TEXTO", "centro")
@@ -1174,8 +1196,8 @@ def materiales(d: dict[str, Any]) -> list[dict[str, Any]]:
             (f"Batería {b['modulo']}", b["n"], "und"),
             (f"Módulo de potencia {LUNA_E1['potencia']}", len(b["torres"]), "und"),
             ("SmartGuard-63A-S0", 1, "und"),
-            ("Medidor DTSY23S + modem Pulsar IN1043", 1, "und"),
-            ("Autotransformador · Smart Dongle", 1, "und"),
+            ("Medidor DTSY23S (red / solar)", 2, "und"),
+            ("Autotransformador · Modem Pulsar · Smart Dongle", 1, "und"),  # 7 renglones
         ]
     else:
         filas = [

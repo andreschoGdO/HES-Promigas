@@ -91,7 +91,8 @@
     "modulo": "trina-tsm-745neg21c-20q (provisional)",
     "inversor_fv": "huawei-sun2000-100ktl-m2",
     "respaldo": "planta de 30 kW / 38 kVA, con pausa de la carga de vehículos; modelo por definir",
-    "transformador": "400/480 V para el cuarto frío, 25 kVA preliminar"
+    "tension_sistema_v": 460,
+    "transformador": "seco de 30 kVA, 460/220-127 V, solo para servicios auxiliares (SSAA)"
   },
   "informacion_faltante": [
     "Ubicación de cada cliente (recurso solar, temperatura, altitud)",

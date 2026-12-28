@@ -18,6 +18,7 @@ DISTANCIAS: dict[tuple[str, str], tuple[float, float]] = {
     ("PORTONDELARI", "28"): (5.0, 22.0),  # Portón de la Ribera / Rivera
     ("PORTONDELARI", "25"): (5.0, 22.0),
     ("RIBERITA", "3"): (16.0, 6.0),
+    ("RIVERITA", "3"): (16.0, 6.0),  # misma casa: el usuario la escribe de las dos formas
     ("ROSALESDELCASTILLO", "55"): (7.0, 12.0),
     ("ALAMEDADECANASGORD", "21"): (6.0, 14.0),
     ("PARAISODELAMORADA", "31"): (7.0, 9.0),

@@ -208,6 +208,9 @@ Tomadas de un layout de referencia (Revit, Cali, HP3-15KL2 + BHF 3 módulos) y f
   condensadora) y autotransformador en gabinete IP bajo los medidores. DC por la esquina con el
   volumen bajo; AC por pasamuro y canaleta bajo el techo al P.C. de la cocina. 3D desde la calle.
   Alturas, pendiente y posición del P.C. supuestas; coordenadas exactas en `privado/insumos`.
+  Es la misma "Riberita 3" de las distancias de obra (DC 16 m, AC 6 m).
+- Sin el Excel, los datos de cada casa (inversor, módulos, baterías, BMS) están en
+  `simulaciones/pvsyst/plan_casas.csv` y las coordenadas a 2 decimales en `sitios_pvgis.csv`.
 - No poner fotos de referencia en los planos (usuario): solo usarlas para dibujar.
 - Distancias lineales de obra de Cali (`engine/planos/distancias.py`, usuario): DC (módulos →
   inversor) y AC (tablero FV → punto de conexión) por casa. Reemplazan el trazado 3D en los textos de

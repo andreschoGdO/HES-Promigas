@@ -68,7 +68,8 @@ def test_huawei_bifasico(tmp_path: Path) -> None:
     assert d["strings"] == [7, 6] and d["bat"]["torres"] == [2, 2]
     lam = uc.lamina_casa(d, "2026-11-24")
     textos = " ".join(p["s"] for p in lam.primitivas if p["t"] == "texto")
-    assert "SmartGuard-63A-S0" in textos and "Autotransformador" in textos
+    assert "SmartGuard-63A-S0" in textos and "AUTOTRANSFORMADOR" in textos
+    assert "Autotrafo · Modem Pulsar · Smart Dongle" in textos  # cabe en la lista del cajetín
     assert "SMART DONGLE" in textos and "ADAPTADOR 110 VAC - 5 VDC" in textos
     assert "1x8 AWG Cu. THHN/THWN-2 (T) verde" in textos  # tierra de la red al SmartGuard
     # dos medidores DTSY23S (usuario): red antes del SmartGuard y solar tras el autotransformador

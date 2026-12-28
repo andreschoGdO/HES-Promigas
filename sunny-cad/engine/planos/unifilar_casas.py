@@ -1197,7 +1197,7 @@ def materiales(d: dict[str, Any]) -> list[dict[str, Any]]:
             (f"Módulo de potencia {LUNA_E1['potencia']}", len(b["torres"]), "und"),
             ("SmartGuard-63A-S0", 1, "und"),
             ("Medidor DTSY23S (red / solar)", 2, "und"),
-            ("Autotransformador · Modem Pulsar · Smart Dongle", 1, "und"),  # 7 renglones
+            ("Autotrafo · Modem Pulsar · Smart Dongle", 1, "und"),  # 7 renglones
         ]
     else:
         filas = [

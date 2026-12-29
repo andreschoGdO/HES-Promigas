@@ -45,6 +45,9 @@ class Lamina:
     primitivas: list[dict[str, Any]] = field(default_factory=list)
     # zonas (x0, y0, x1, y1) reservadas para símbolos que se dibujan después (cajas, bajantes)
     reservas: list[tuple[float, float, float, float]] = field(default_factory=list)
+    # True: el PDF respeta el orden de dibujo (lo último tapa lo anterior). Por defecto las líneas
+    # quedan siempre sobre los rellenos.
+    en_orden: bool = False
 
     @property
     def tamano(self) -> tuple[float, float]:
@@ -263,7 +266,8 @@ def a_pdf(laminas: list[Lamina], ruta: Path) -> Path:
             ax.axis("off")
             textos: list[dict] = []
             artistas: list = []
-            for p in lam.primitivas:
+            for i_p, p in enumerate(lam.primitivas):
+                orden = {"zorder": 1 + i_p * 1e-5} if lam.en_orden else {}
                 _, color, grosor = CAPAS.get(p.get("capa", "TEXTO"), CAPAS["TEXTO"])
                 if p["t"] == "polilinea":
                     estilo = "--" if p.get("trazo") == "discontinuo" else "-"
@@ -276,11 +280,19 @@ def a_pdf(laminas: list[Lamina], ruta: Path) -> Path:
                                 edgecolor=color,
                                 linewidth=grosor * PT_POR_MM,
                                 linestyle=estilo,
+                                **orden,
                             )
                         )
                     else:
                         xs, ys = zip(*p["pts"], strict=True)
-                        ax.plot(xs, ys, color=color, linewidth=grosor * PT_POR_MM, linestyle=estilo)
+                        ax.plot(
+                            xs,
+                            ys,
+                            color=color,
+                            linewidth=grosor * PT_POR_MM,
+                            linestyle=estilo,
+                            **orden,
+                        )
                 elif p["t"] == "texto":
                     ha, va = _ALINEAR_MPL[p["alinear"]]
                     textos.append(p)

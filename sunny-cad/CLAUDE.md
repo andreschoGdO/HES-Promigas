@@ -85,7 +85,15 @@ Tomadas de un layout de referencia (Revit, Cali, HP3-15KL2 + BHF 3 módulos) y f
   10×10 cm IP66 y canaleta metálica con doble división hacia el tablero existente.
 - Señalización de peligro y de doble fuente en el inversor y los tableros.
 - Planos con el cajetín y el logo de Promigas (plano de referencia PRO-ELE-SPEC-DIS-001); códigos `PRO-<disciplina>-<proyecto>-<tipo>-<nnn>`.
-- En Riomar los equipos van en la cara noroeste (costado izquierdo) de la terraza alta; el buitrón (80 cm de saliente, 1,7 m de alto) baja dos pisos hasta el tablero existente.
+- Terraza Riomar, torre Park View (`engine/planos/casas_riomar.py`, usuario 2026-12-29; reemplaza el diseño
+  en serie de `proyecto.json`): on-grid sin cargas de respaldo (`unifilar_ongrid.py`): inversor en
+  paralelo, puerto LOAD sin uso, tablero FV sin K1, un solo medidor DTSY23S (solar) y METER Livoltek en
+  la frontera del cliente, aguas abajo del totalizador; acometida 6 AWG Cu, 17 m. HP3-15KL2, 15
+  módulos (12 en la pérgola, 3 en la losa) y 2 módulos BHF (uno solo no llega a la tensión mínima del
+  inversor). Pérgola según el plano estructural 1038 (7,95 × 4,34 m, 3,1° al sureste). Equipos en la
+  cara noroeste del bloque de la escalera, a la intemperie, detrás del buitrón (1,7 m), que baja dos
+  pisos al tablero existente. El plano estructural no dibuja ese bloque y la pérgola lo cruza ≈ 0,33 m:
+  verificar en obra. Render: `casas_riomar --escena` y luego `engine/modelo3d/render_riomar.py` (bpy).
 - Diseñador en los planos: Santiago Osorio, sin número de tarjeta profesional (guardado en `privado/`).
 - El proceso completo para viviendas nuevas está en `PROCESO.md` (y en el skill `.claude/skills/nueva-vivienda`).
 - Piso de la terraza continuo; ductería siempre adosada a muros, losas o estructura, nunca en el aire.

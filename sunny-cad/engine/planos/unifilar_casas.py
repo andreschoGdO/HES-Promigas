@@ -47,6 +47,7 @@ DEPARTAMENTO = {
     "TURBACO": "Bolívar",
     "CALI": "Valle del Cauca",
     "PUERTO COLOMBIA": "Atlántico",
+    "BARRANQUILLA": "Atlántico",
 }
 MODULO_REF = "ja-solar-jam72d40-595-mb"
 SALIDA = validar.RAIZ / "unifilares" / "privado"
@@ -263,7 +264,7 @@ def datos_casa(casa: dict[str, Any], fila_plan: dict[str, Any], biblioteca) -> d
     )
     strings = [int(x) for x in str(fila_plan["strings"]).split("+")]
     pan = pvsyst.Modulo.desde_pan(pvsyst.DIR_PVSYST / "JAM72D40-595_LB.PAN")
-    tmin = pvsyst.TMIN_C.get(casa["ciudad"], 10.0)
+    tmin = casa.get("tmin_c") or pvsyst.TMIN_C.get(casa["ciudad"], 10.0)
     me = mod["electrico"]
     ie = inv["electrico"]
     return {
@@ -357,7 +358,8 @@ def dibujar(lam: Lamina, d: dict[str, Any]) -> None:
 
     lam.texto(
         (128, 258.5),
-        f"DIAGRAMA UNIFILAR PROYECTO SOLAR CASA {d['casa']} - {d['proyecto'].upper()}",
+        d.get("titulo_unifilar")
+        or f"DIAGRAMA UNIFILAR PROYECTO SOLAR CASA {d['casa']} - {d['proyecto'].upper()}",
         3.6,
         "TEXTO",
         "centro",
@@ -584,6 +586,8 @@ def dibujar(lam: Lamina, d: dict[str, Any]) -> None:
         lam.texto((sx + 1, yy - 7.7), f"Vmp(60°C) = {_f(d['vmp_60'][m], 1)} V", 1.1, "TEXTO")
         if d.get("dist"):
             lam.texto((sx + 1, yy - 11.5), f'Coraza 1"  {texto_l(d["dist"][0])}', 1.1, "TEXTO")
+        if d.get("ongrid"):
+            lam.texto((sx + 1, yy - 11.5), f'Coraza 1"  L= {_f(d["ongrid"]["l_dc"], 1)} m', 1.1)
         lam.texto((sx + 1, yy - 9.6), f"{n}x595 Wp ({_f(n * 0.595)} kWp)", 1.1, "TEXTO")
     # Notas de puesta a tierra
     for k, t in enumerate(
@@ -598,8 +602,9 @@ def dibujar(lam: Lamina, d: dict[str, Any]) -> None:
         lam.texto((x0, y_conf - 4 - k * 2.1), t, 1.15, "NOTA")
     # Tierra general (PE → estructura y batería)
     pe = centros["PE"]
-    lam.linea((pe, iy + 2), (pe, iy - 6), "TIERRA")
-    lam.linea((86, iy - 6), (pe, iy - 6), "TIERRA")
+    y_pe = iy - (1.2 if d.get("ongrid") else 6)  # on-grid: sobre el texto del cable de batería
+    lam.linea((pe, iy + 2), (pe, y_pe), "TIERRA")
+    lam.linea((86, y_pe), (pe, y_pe), "TIERRA")
     lam.linea((86, iy - 6), (86, entradas_y[-1][0] + 2.6) if d["strings"] else (86, iy), "TIERRA")
     lam.texto(
         (85, iy + 2), "Puesta a tierra de los paneles · 8 AWG Cu verde", 1.15, "TIERRA", rotacion=90
@@ -611,6 +616,13 @@ def dibujar(lam: Lamina, d: dict[str, Any]) -> None:
     lam.linea((86, 60), (104, 60), "TIERRA")
     if d["familia"] == "huawei10kw":
         _lado_ac_huawei(lam, d, ix, iy, iw, ih, centros, y_red)
+        _convenciones(lam)
+        return
+
+    if d.get("ongrid"):  # sin cargas de respaldo: inversor en paralelo con la red (usuario)
+        from engine.planos.unifilar_ongrid import lado_ac
+
+        lado_ac(lam, d, ix, iy, iw, centros, y_red)
         _convenciones(lam)
         return
 
@@ -982,11 +994,12 @@ def _baterias(lam: Lamina, d: dict[str, Any], centros: dict[str, float], iy: flo
         yl = y0 + 5
         lam.linea((x0 + tw, yl), (x0 + tw + gap, yl), "COMUNIC", trazo="discontinuo")
         lam.texto((x0 + tw + gap / 2, yl + 1), "COM", 0.9, "COMUNIC", "centro")
+    iy -= 8 if d.get("ongrid") else 0  # bajo el cable UTP del METER
     lam.texto((xbm + 1.5, iy - 6), "COM RS485 (+,-)" if huawei else "Cable RS485", 1.15, "TEXTO")
     lam.texto((xbm + 1.5, iy - 8), "Azul / Blanco", 1.15, "TEXTO")
     lam.texto((xbm + 1.5, iy - 10), 'Coraza ½"', 1.15, "TEXTO")
     total = f"{b['texto']} · {b['n']} módulos · {_f(b['kwh'])} kWh"
-    lam.texto((x0, y0 - 1.8), total, 1.3, "TEXTO", negrita=True)
+    lam.texto((x0, y0 - (2.6 if d.get("ongrid") else 1.8)), total, 1.3, "TEXTO", negrita=True)
 
 
 def _ramal(lam: Lamina, x: float, y_barra: float, y_fin: float) -> None:
@@ -1209,8 +1222,17 @@ def materiales(d: dict[str, Any]) -> list[dict[str, Any]]:
                 if d["familia"].startswith("livoltek") and len(b["torres"]) > 1
                 else [("BMS / caja de control de batería", len(b["torres"]), "und")]
             ),
-            ("Tablero FV con transferencia (K1)", 1, "und"),
-            ("Medidor DTSY23S (red / solar)", 2, "und"),
+            *(
+                [
+                    ("Tablero FV AC on-grid (sin K1)", 1, "und"),
+                    ("Medidor DTSY23S (solar) / METER", "1 / 1", "und"),
+                ]
+                if d.get("ongrid")
+                else [
+                    ("Tablero FV con transferencia (K1)", 1, "und"),
+                    ("Medidor DTSY23S (red / solar)", 2, "und"),
+                ]
+            ),
             ("Modem Pulsar IN1043-INELCA", 1, "und"),
         ]
     return [
@@ -1221,6 +1243,8 @@ def materiales(d: dict[str, Any]) -> list[dict[str, Any]]:
 
 def notas(d: dict[str, Any]) -> list[str]:
     s = d["strings"]
+    if d.get("notas_unifilar"):
+        return d["notas_unifilar"]
     return [
         f"Sistema de {d['modulos']} módulos de 595 Wp ({_f(d['kwp'])} kWp) "
         f"y un inversor {d['inversor_modelo']}.",
@@ -1264,13 +1288,13 @@ def datos_cajetin(
         "notas": lam.notas,
         "dibujado_por": plantilla["dibujado_por"],
         "disenado_por": disenador,
-        "localizacion": f"{d['ciudad'].title()}, {DEPARTAMENTO.get(d['ciudad'], '')} "
+        "localizacion": d.get("localizacion")
+        or f"{d['ciudad'].title()}, {DEPARTAMENTO.get(d['ciudad'], '')} "
         f"({d['lat']:.2f}, {d['lon']:.2f})",
         "archivo": archivo_pdf(lam.codigo),
         "tolerancia": "N/A",
-        "proyecto": (
-            f"Solar FV + BESS {d['proyecto'].title()} – Casa {d['casa']} – {_f(d['kwp'])} kWp"
-        ),
+        "proyecto": d.get("titulo_proyecto")
+        or (f"Solar FV + BESS {d['proyecto'].title()} – Casa {d['casa']} – {_f(d['kwp'])} kWp"),
         "contenido": lam.titulo,
         "tamano": lam.formato,
         "codigo": lam.codigo,

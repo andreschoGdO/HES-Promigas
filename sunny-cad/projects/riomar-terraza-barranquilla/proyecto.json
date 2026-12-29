@@ -390,5 +390,5 @@
     "es_supuesto": false,
     "fuente": "Valores de diseño confirmados por el usuario (2026-11-15)."
   },
-  "notas": "El ATS es un contactor dentro del tablero FV (usuario). Respaldo de toda la vivienda, inversor en serie. Inversor y almacenamiento definidos por el usuario."
+  "notas": "REEMPLAZADO (usuario, 2026-12-29): el diseño vigente es on-grid, sin respaldo, con 2 módulos BHF y pérgola según el plano estructural 1038; está en engine/planos/casas_riomar.py. Este archivo conserva el diseño anterior en serie. Diseño anterior: el ATS es un contactor dentro del tablero FV (usuario). Respaldo de toda la vivienda, inversor en serie. Inversor y almacenamiento definidos por el usuario."
 }

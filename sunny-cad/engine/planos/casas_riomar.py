@@ -24,7 +24,6 @@ from shapely.geometry import LineString, Polygon, box
 
 from engine import validar
 from engine.planos import cajetin
-from engine.planos import casas_primavera as cp
 from engine.planos.casas_primavera import (
     Marco,
     _caja_texto,
@@ -36,8 +35,6 @@ from engine.planos.casas_primavera import (
     _largos,
     _resumen,
     _titulo_vista,
-    _vista,
-    caja3d,
     caja_paso,
     etiqueta_tramo,
     rotulos_string,
@@ -45,9 +42,8 @@ from engine.planos.casas_primavera import (
     tabla_materiales_compacta,
     tabla_tramos,
     tubo,
-    tubo3d,
 )
-from engine.planos.lamina import CAPAS, Lamina, a_pdf, reservar
+from engine.planos.lamina import Lamina, a_pdf, reservar
 from engine.planos.unifilar_casas import (
     SALIDA,
     _disenador,
@@ -57,9 +53,8 @@ from engine.planos.unifilar_casas import (
     datos_casa,
     laminas_casa,
 )
+from engine.planos.vista_render import cota, poner, rotulo
 from engine.simulacion import pvsyst
-
-CAPAS["CELDA"] = (8, "#6f88b6", 0.09)
 
 CASA = {
     "ciudad": "BARRANQUILLA", "proyecto": "RIOMAR", "casa": "TERRAZA",
@@ -271,132 +266,6 @@ def _rotulos_planta(lam, m) -> None:
     lam.texto(m((-1700, -1000)), "LOSA +2,10", 1.3, "TEXTO", "centro")
     lam.texto(m((8150, -1000)), "LOSA +2,10", 1.3, "TEXTO", "centro")
     lam.texto(m((1200, 8300)), "TERRAZA ±0,00 (NE +74,35)", 1.6, "TEXTO", "centro", negrita=True)
-
-
-# ------------------------------------------------------------------------- 3D (planos)
-def _pts_todo(solo_equipos=False):
-    if solo_equipos:
-        return [(3000, -200, 0), (3000, 4900, 0), (5000, -200, 0), (5000, 4900, 0),
-                (3000, -200, 2950), (3000, 4900, 2950), (5000, 4900, 2950)]  # fmt: skip
-    return [(x, y, z) for x, y in TERRAZA for z in (-300, 1200)] + [
-        (-3050, -1900, Z_BAJA), (9200, -1900, Z_BAJA), (ALTA[0], -1900, Z_ALTA),
-        (PX1, PY0, Z_FA + 100), (X_L0, Y_L0, Z_ALTA + 600)]  # fmt: skip
-
-
-def _pol3(lam, P, pts, capa, rel, trazo="continuo") -> None:
-    lam.polilinea([P(*q) for q in pts], capa, cerrada=True, relleno=rel, trazo=trazo)
-
-
-def _viga3(lam, P, a, b, an, al) -> None:
-    """Viga con su pendiente: caras hacia el observador (+x, +y) y tapa."""
-    long_x = abs(a[0] - b[0]) > 1
-    if long_x:
-        x0, x1, y0, y1 = a[0], b[0], a[1] - an / 2, a[1] + an / 2
-    else:
-        x0, x1, y0, y1 = a[0] - an / 2, a[0] + an / 2, a[1], b[1]
-    z0, z1 = z_marco(x0), z_marco(x1)
-    _pol3(lam, P, [(x1, y0, z1 - al), (x1, y1, z1 - al), (x1, y1, z1), (x1, y0, z1)],
-          "ESTRUCTURA", "#8d9399")  # fmt: skip
-    _pol3(lam, P, [(x0, y1, z0 - al), (x1, y1, z1 - al), (x1, y1, z1), (x0, y1, z0)],
-          "ESTRUCTURA", "#a5abb1")  # fmt: skip
-    _pol3(lam, P, [(x0, y0, z0), (x1, y0, z1), (x1, y1, z1), (x0, y1, z0)], "ESTRUCTURA", "#c6cbd0")
-
-
-def _mod3(lam, P, q, fantasma=False) -> None:
-    pts = [(q["x0"], q["y0"], q["z0"]), (q["x1"], q["y0"], q["z1"]), (q["x1"], q["y1"], q["z1"]),
-           (q["x0"], q["y1"], q["z0"])]  # fmt: skip
-    if fantasma:
-        _pol3(lam, P, pts, "MODULO", None, "discontinuo")
-        return
-    b = [(x, y, z - E_M) for x, y, z in pts]
-    _pol3(lam, P, [b[1], b[2], pts[2], pts[1]], "MODULO", "#9aa3ad")
-    _pol3(lam, P, [b[3], b[2], pts[2], pts[3]], "MODULO", "#b9c0c8")
-    _pol3(lam, P, pts, "MODULO", "#27406e")
-    for k in (1, 2, 3, 4, 5):  # celdas
-        x = q["x0"] + (q["x1"] - q["x0"]) * k / 6
-        z = q["z0"] + (q["z1"] - q["z0"]) * k / 6
-        lam.linea(P(x, q["y0"] + 30, z), P(x, q["y1"] - 30, z), "CELDA")
-
-
-def _equipos3(lam, P, k=1.0) -> None:
-    r = rutas()
-    tubo3d(lam, P, r["enlace"], 1.1 * k, "#8fb0dc", "AC")
-    tubo3d(lam, P, r["bat"], 0.8 * k, "#e8a59b", "DC")
-    tubo3d(lam, P, r["dc"][1:], 1.0 * k, "#e8a59b", "DC")
-    tubo3d(lam, P, r["ac"][:2], 1.4 * k, "#8fb0dc", "AC")
-    caja3d(lam, P, TABLERO, "#e9ecef", "EQUIPO")
-    caja3d(lam, P, INVERSOR, "#f4f5f6", "EQUIPO")
-    x0, x1, y0, y1, _z0, z1 = BATERIA
-    for za, zb, col in ((0, 90, "#5b6168"), (90, 400, "#f1f3f4"), (400, 710, "#f1f3f4"),
-                        (710, z1, "#d4d8dc")):  # fmt: skip
-        caja3d(lam, P, (x0, x1, y0, y1, za, zb), col, "EQUIPO")
-
-
-def _escena3(lam, P, modulos_llenos=True, k=1.0, cerca=False) -> None:
-    """Pintor de atrás (x + y pequeños) hacia adelante; observador al oeste (+x, +y)."""
-    muro, piso = "#c9a48f", "#ddd8cf"
-    if not cerca:
-        _pol3(lam, P, [(9130, 9900, -300), (4450, 9900, -300), (4450, 9900, 0), (9130, 9900, 0)],
-              "CUBIERTA", "#a8a49c")  # fmt: skip
-        _pol3(lam, P, [(9130, -100, -300), (9130, 9900, -300), (9130, 9900, 0), (9130, -100, 0)],
-              "CUBIERTA", "#9a968e")  # fmt: skip
-        _pol3(lam, P, [(x, y, 0) for x, y in TERRAZA], "CUBIERTA", piso)
-        a, b = TERRAZA[0], TERRAZA[1]  # pretil sureste (cara interior y corona)
-        _pol3(lam, P, [(*a, 0), (*b, 0), (*b, H_PRETIL), (*a, H_PRETIL)], "CUBIERTA", muro)
-        for c, z in ((BAJA_SE, Z_BAJA), (ALTA, Z_ALTA), (BAJA_NO, Z_BAJA)):
-            caja3d(lam, P, (c[0], c[1], -1900, c[3], 0, z), muro, "CUBIERTA")
-    else:
-        _pol3(lam, P, [(3000, -200, 0), (5000, -200, 0), (5000, 4900, 0), (3000, 4900, 0)],
-              "CUBIERTA", piso)  # fmt: skip
-        _pol3(lam, P, [(X_EQ, 0, 0), (5000, 0, 0), (5000, 0, Z_ALTA), (X_EQ, 0, Z_ALTA)],
-              "CUBIERTA", "#d3b09c")  # fmt: skip
-    xb = 3000.0 if cerca else BLOQUE[0]
-    caja3d(lam, P, (xb, BLOQUE[1], 0, Y_BLQ_3D, 0, Z_ALTA), muro, "CUBIERTA")
-    if not cerca:
-        for q in modulos():
-            if q["zona"] == "losa":
-                _mod3(lam, P, q)
-        caja3d(lam, P, (*MURETE, 0, H_PRETIL), muro, "CUBIERTA")
-    _equipos3(lam, P, k)
-    r = rutas()
-    cols = [(x, y) for y in COL_Y for x in COL_X]
-    if cerca:
-        cols = [(3695.0, 2945.0)]
-    caja_b = (*BUITRON[:4], 0, BUITRON[4])
-    for x, y in cols:
-        z0 = 0.0
-        if (x, y) in PEDESTAL:
-            caja3d(lam, P, (x - 225, x + 225, y - 225, y + 225, 0, 100), "#bdb8ae", "CUBIERTA")
-            z0 = 100.0
-        caja3d(lam, P, (x - 150, x + 150, y - 150, y + 150, z0, z0 + 25), "#7d848b", "ESTRUCTURA")
-        caja3d(lam, P, (x - 75, x + 75, y - 75, y + 75, z0 + 25, z_marco(x) - 250), "#969da4",
-               "ESTRUCTURA")  # fmt: skip
-        if (x, y) == (3695.0, 2945.0):
-            caja3d(lam, P, caja_b, muro, "CUBIERTA")
-            caja3d(lam, P, (BUITRON[0] - 60, BUITRON[1] + 60, BUITRON[2] - 60, BUITRON[3] + 60,
-                            BUITRON[4], BUITRON[4] + 80), "#b3a79d", "CUBIERTA")  # fmt: skip
-    if cerca:
-        x = 3695.0
-        _viga3(lam, P, (x, 0), (x, 4850), 150, 250)
-        _viga3(lam, P, (3770, 3860), (4950, 3860), 100, 250)
-        tubo3d(lam, P, r["dc"][:2], 1.0 * k, "#e8a59b", "DC")
-        tubo3d(lam, P, r["ac"][1:], 1.4 * k, "#8fb0dc", "AC")
-        return
-    for _mk, a, b, an, al in sorted(
-        vigas(), key=lambda v: max(v[1][0] + v[1][1], v[2][0] + v[2][1])
-    ):
-        _viga3(lam, P, a, b, an, al)
-    tubo3d(lam, P, r["ac"][1:4], 1.0 * k, "#8fb0dc", "AC")
-    for q in sorted((q for q in modulos() if q["zona"] == "pergola"),
-                    key=lambda q: q["x0"] + q["y0"]):  # fmt: skip
-        _mod3(lam, P, q, fantasma=not modulos_llenos)
-
-
-def isometrico(lam, area, modulos_llenos=True, cerca=False, k=1.0):
-    cp.VISTA["desde"] = "NE"  # observador en (+x, +y): el oeste real, como en la foto
-    P, _prof, _k = _vista(area, _pts_todo(cerca), "NE")
-    _escena3(lam, P, modulos_llenos, k, cerca)
-    return P
 
 
 # ------------------------------------------------------------------------- alzado de equipos
@@ -694,12 +563,145 @@ def datos() -> dict[str, Any]:
     return d
 
 
+RENDERS = Path(__file__).resolve().parents[2] / "projects/riomar-terraza-barranquilla/salidas"
+
+
+def _camara(posicion, objetivo, lente):
+    return {"posicion": posicion, "objetivo": objetivo, "lente": lente}
+
+
+VISTAS = {
+    "equipos": _camara((7100, 2200, 1650), (3700, 1350, 1300), 25),
+    "ruta": _camara((8400, 5300, 1700), (3300, 1900, 1500), 22),
+    "aerea_oeste": _camara((15000, 15500, 10500), (2000, 2900, 700), 33),
+    "terraza": _camara((8600, 9200, 1750), (2600, 1700, 1550), 24),
+    "pergola": _camara((-3400, 8800, 1600), (3000, 2600, 1750), 24),
+    "aerea_sur": _camara((-9500, 16500, 9000), (1700, 2900, 900), 33),
+    "superior": _camara((1600, 3400, 27000), (1600, 3400, 0), 44),
+}
+
+
+def _rot(lam, area, P, punto, uv, textos, capa="TEXTO"):
+    """Rótulo en la fracción uv (0–1) de la imagen, con guía al punto 3D."""
+    rotulo(lam, P(*punto), (area[0] + uv[0] * area[2], area[1] + uv[1] * area[3]), textos, capa)
+
+
+def vista_equipos(lam, area) -> None:
+    P = poner(lam, RENDERS / "render_equipos.jpg", VISTAS["equipos"], area)
+    t, i, b, rt = TABLERO, INVERSOR, BATERIA, rutas()
+    dc, ac = rt["dc"], rt["ac"]
+    _rot(lam, area, P, (t[1], 300, 1650), (0.10, 0.75), ["TABLERO FV", "40×80×20 cm"])
+    _rot(lam, area, P, (i[1], 1150, 1650), (0.52, 0.72), ["INVERSOR", "HP3-15KL2"])
+    _rot(lam, area, P, (b[1], 1900, 700), (0.86, 0.13), ["BATERÍA", "BHF-S10"])
+    _rot(lam, area, P, (ac[0][0], ac[0][1], 2300), (0.10, 0.93), 'AC: IMC 1½"', "AC")
+    _rot(lam, area, P, (dc[1][0], dc[1][1], 2200), (0.68, 0.90), 'DC: coraza 1"', "DC")
+    x = X_EQ + 40
+    cota(lam, P(x, 350, 0), P(x, 350, t[4]), "0,95", pos=0.45)
+    cota(lam, P(x, 900, 0), P(x, 900, i[4]), "1,26", pos=0.35)
+    cota(lam, P(b[1], b[3] + 60, 0), P(b[1], b[3] + 60, b[5]), "0,88")
+
+
+def vista_ruta(lam, area) -> None:
+    P = poner(lam, RENDERS / "render_ruta.jpg", VISTAS["ruta"], area)
+    ac, z = rutas()["ac"], BUITRON[4]
+    _rot(lam, area, P, (INVERSOR[1], 900, 1500), (0.17, 0.12), ["EQUIPOS", "muro del bloque"])
+    _rot(
+        lam,
+        area,
+        P,
+        (ac[-2][0], ac[-2][1], 2250),
+        (0.85, 0.72),
+        ["ACOMETIDA AC", "IMC 1½ in, 6 AWG"],
+        "AC",
+    )
+    _rot(lam, area, P, (BUITRON[1], 4300, 900), (0.70, 0.12), ["BUITRÓN", "baja 2 pisos"])
+    _rot(lam, area, P, (X_V2, 60, 2500), (0.12, 0.93), ["Ménsula al muro", "(plano 1038)"])
+    cota(lam, P(BUITRON[1], 3400, 0), P(BUITRON[1], 3400, z), "1,70")
+
+
+def vista_aerea(lam, area) -> None:
+    P = poner(lam, RENDERS / "render_aerea_oeste.jpg", VISTAS["aerea_oeste"], area)
+    z = Z_FA + 60
+    _rot(lam, area, P, (2600, 4000, 2950), (0.86, 0.86), ["PÉRGOLA: 12 MÓDULOS", "3,1° al sureste"])
+    _rot(lam, area, P, (1500, 1200, 3000), (0.44, 0.92), ["LOSA: 3 MÓDULOS", "5° al sureste"])
+    _rot(
+        lam,
+        area,
+        P,
+        (BATERIA[1], 1900, 650),
+        (0.12, 0.75),
+        ["EQUIPOS", "muro de la escalera"],
+    )
+    _rot(
+        lam,
+        area,
+        P,
+        (BUITRON[1], BUITRON[3] - 200, 500),
+        (0.62, 0.20),
+        ["BUITRÓN", "baja 2 pisos"],
+    )
+    _rot(lam, area, P, (COL_X[2], COL_Y[1], 500), (0.30, 0.13), ["COLUMNA C1", "HSS 150×150×4"])
+    cota(lam, P(PX0, PY1, Z_FB), P(PX1, PY1, z), "7,95", pos=0.4)
+    cota(lam, P(PX1, PY0, z), P(PX1, PY1, z), "4,34")
+
+
+def vistas_obra(lam) -> None:
+    """Cuatro vistas de obra con cotas (hoja 6)."""
+    a = [(x, y, 132.8, 83) for y in (157, 58) for x in (14, 156)]
+    n = [("terraza", "Desde la esquina oeste"), ("pergola", "Desde el sur"),
+         ("aerea_sur", "Aérea desde el sur"), ("superior", "Superior")]  # fmt: skip
+    P = {}
+    for i, ((k, t), ar) in enumerate(zip(n, a, strict=True)):
+        _titulo_vista(lam, ar[0], 248 if i < 2 else 149, i + 1, t)
+        P[k] = poner(lam, RENDERS / f"render_{k}.jpg", VISTAS[k], ar)
+    q, x1, _, x3 = P["terraza"], *COL_X
+    y = PY1
+    cota(lam, q(x3, COL_Y[1], 0), q(x3, COL_Y[1], 2745), "2,75", pos=0.4)
+    _rot(lam, a[0], q, (x3, COL_Y[1], 40), (0.20, 0.08), ["PLACA BASE", "300×300×25,4 · 8 pernos"])
+    _rot(lam, a[0], q, (x3, COL_Y[0], 60), (0.12, 0.93), ["DADO D1", "450×450×100"])
+    _rot(lam, a[0], q, (BUITRON[1], 4000, 900), (0.62, 0.10), "BUITRÓN 1,70 m")
+    q = P["pergola"]
+    cota(lam, q(x1, COL_Y[1], 0), q(x1, COL_Y[1], 2355), "2,36", pos=0.4)
+    _rot(lam, a[1], q, (PX0, 4800, 2480), (0.85, 0.90), ["V2 · HSS 100×250×3"])
+    _rot(lam, a[1], q, (1500, y, 2650), (0.25, 0.90), ["V2 · borde", "HSS 100×250×3"])
+    _rot(lam, a[1], q, (-250, 2000, 1200), (0.60, 0.10), "BLOQUE DE ESCALERA")
+    q = P["aerea_sur"]
+    cota(lam, q(PX0, PY0, Z_FB), q(PX0, PY1, Z_FB), "4,34")
+    cota(lam, q(PX0, PY1, Z_FB), q(PX1, PY1, Z_FA), "7,95")
+    _rot(lam, a[2], q, (1500, 1200, 3000), (0.85, 0.90), "3 módulos en la losa")
+    q = P["superior"]
+    z = Z_FA
+    cota(lam, q(PX0, PY1 + 250, z), q(PX1, PY1 + 250, z), "7,95")
+    cota(lam, q(PX1 + 250, PY0, z), q(PX1 + 250, PY1, z), "4,34")
+    cota(lam, q(PX1 + 250, 0, z), q(PX1 + 250, PY0, z), "2,37")
+    _rot(lam, a[3], q, (3900, 900, 1750), (0.86, 0.10), "EQUIPOS")
+    filas = [("Marco de la pérgola", "7,95 × 4,34 m"), ("Borde del marco al muro alto", "2,37 m"),
+             ("Alto libre, lado sureste", "2,34 m"), ("Alto libre, lado noroeste", "2,77 m"),
+             ("Pendiente", "3,1° al sureste"), ("Ejes de columnas (largo)", "4,79 + 2,43 m"),
+             ("Ejes de columnas (ancho)", "2,71 m"), ("Riel al borde del módulo", "0,542 m"),
+             ("Base del tablero FV", "0,95 m"), ("Base del inversor", "1,26 m"),
+             ("Alto de la batería", "0,88 m"), ("Esquina interior al tablero FV", "0,15 m"),
+             ("Tablero FV al inversor", "0,10 m"), ("Alto del buitrón", "1,70 m"),
+             ("Coraza DC 1 in", f"{_f(longitudes()['dc'], 1)} m"),
+             ("Acometida AC, IMC 1½ in", f"{_f(L_AC, 1)} m")]  # fmt: skip
+    lam.texto((302, 246), "MEDIDAS PARA OBRA", 1.8, "TEXTO", negrita=True)
+    for i, (t, v) in enumerate(filas):
+        y = 236 - i * 6.2
+        lam.rect(302, y, 66, 6.2, "CAJETIN")
+        lam.rect(368, y, 38, 6.2, "CAJETIN")
+        lam.texto((303.5, y + 2.3), t, 1.5, "TEXTO")
+        lam.texto((387, y + 3.1), v, 1.5, "TEXTO", "centro", negrita=True)
+    _caja_texto(lam, (302, 130), ["Renders del modelo con las medidas de los planos.",
+                                  "Las cotas mandan sobre la imagen. Mobiliario, ciudad",
+                                  "y mar son ambientación."], h=1.35)  # fmt: skip
+
+
 def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
     plantilla = validar.cargar_json(validar.RAIZ / "templates" / "cajetin.json")
     L = d["L"]
     rt = {k: _fusionar(v) for k, v in rutas().items()}
     out: list[Lamina] = []
-    total = 5
+    total = 6
 
     def nueva(n, tipo, t):
         return Lamina(n, codigo_plano(d, tipo, n), t, disciplina="ELE", tipo=tipo,
@@ -789,12 +791,14 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
                  *SUPUESTOS])  # fmt: skip
 
     # --- 3 -------------------------------------------------------------------------------
-    lam = nueva(3, "EQP", "Ubicación de equipos: alzado y esquema 3D")
+    lam = nueva(3, "EQP", "Ubicación de equipos: alzado y vistas")
     titulo(lam, "UBICACIÓN DE EQUIPOS")
     _titulo_vista(lam, 14, 248, 1, "Alzado del muro de equipos (mirando al sureste)", "ESC 1:25")
     alzado(lam, 36, 112, 1 / 25)
-    _titulo_vista(lam, 262, 248, 2, "Esquema 3D del muro de equipos", "SIN ESCALA")
-    isometrico(lam, (262, 62, 144, 176), cerca=True, k=1.6)
+    _titulo_vista(lam, 262, 248, 2, "Equipos instalados")
+    vista_equipos(lam, (262, 157, 132.8, 83))
+    _titulo_vista(lam, 262, 149, 3, "Ruta de la AC al buitrón")
+    vista_ruta(lam, (262, 58, 132.8, 83))
     _caja_texto(lam, (16, 88), [
         "Rojo: DC (string y batería). Azul: AC. La AC va por el costado de la viga y la DC debajo:",
         "no se cruzan. Inversor IP65 y batería IP65, a la intemperie en el mismo muro de la marca",
@@ -835,24 +839,8 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
     # --- 5 -------------------------------------------------------------------------------
     lam = nueva(5, "DET", "Vista 3D, tramos y detalle de fijación")
     titulo(lam, "VISTA 3D Y DETALLES")
-    _titulo_vista(
-        lam,
-        14,
-        248,
-        1,
-        "Vista 3D de la terraza (desde el oeste)",
-        "SIN ESCALA (sin pretil al frente)",
-    )
-    P = isometrico(lam, (14, 80, 236, 146), k=0.9)
-    for a, b, t in (
-        (P(1500, 1200, 2950), (58, 237), "Losa sobre el bloque de escalera: 3 módulos"),
-        (P(INVERSOR[1], 700, 1700), (14, 196), "Equipos en el muro del bloque"),
-        (P(BUITRON[1], BUITRON[3] - 300, 350), (110, 101), "Buitrón: la AC baja 2 pisos"),
-        (P(PX0 + 1500, PY1 - 700, 2750), (172, 232), "Pérgola: 12 módulos, 3,1° al sureste"),
-        (P(COL_X[0], COL_Y[1], 600), (186, 134), "Columna C1 con placa base"),
-    ):
-        _guia(lam, a, b)
-        _caja_texto(lam, b, [t], h=1.25)
+    _titulo_vista(lam, 14, 248, 1, "Vista 3D de la terraza (desde el oeste)")
+    vista_aerea(lam, (14, 79, 256, 160))
     _titulo_vista(lam, 280, 248, 2, "Tramos de las rutas")
     lam.texto((280, 241), "DC: caja de paso → inversor", 1.4, "TEXTO", negrita=True)
     tabla_tramos(lam, 280, 239, [(f"DC-{i + 1}", t, v) for i, (t, v) in enumerate(
@@ -866,6 +854,12 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
     detalle_fijacion(lam, 322, 84)
     cerrar(lam, ["Rieles perpendiculares a las vigas: cada uno apoya en las 6 longitudinales.",
                  *SUPUESTOS])  # fmt: skip
+
+    # --- 6 -------------------------------------------------------------------------------
+    lam = nueva(6, "OBR", "Vistas de obra con medidas")
+    titulo(lam, "VISTAS DE OBRA")
+    vistas_obra(lam)
+    cerrar(lam, SUPUESTOS)
     return out
 
 
@@ -922,6 +916,7 @@ def escena() -> dict[str, Any]:
     return {
         "pretil_planta": anillo(pretil),
         "tapa_planta": anillo(tapa),
+        "vistas": VISTAS,
         "terraza": TERRAZA, "pretil": [H_PRETIL, E_PRETIL], "z_alta": Z_ALTA, "z_baja": Z_BAJA,
         "alta": ALTA, "bajas": [BAJA_SE, BAJA_NO], "bloque": [*BLOQUE[:3], Y_BLQ_3D],
         "murete": MURETE, "buitron": BUITRON,

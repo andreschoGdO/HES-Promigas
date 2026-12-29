@@ -220,6 +220,11 @@ Tomadas de un layout de referencia (Revit, Cali, HP3-15KL2 + BHF 3 módulos) y f
   Es la misma "Riberita 3" de las distancias de obra (DC 16 m, AC 6 m).
 - Sin el Excel, los datos de cada casa (inversor, módulos, baterías, BMS) están en
   `simulaciones/pvsyst/plan_casas.csv` y las coordenadas a 2 decimales en `sitios_pvgis.csv`.
+- Vistas 3D de los planos (usuario 2026-12-29, de ahora en adelante): son renders realistas (Blender), no
+  isométricos de líneas, con cotas y rótulos encima, porque son más concretos para el constructor.
+  `engine/planos/vista_render.py` pone el render y ubica las cotas con la misma cámara. Modelo a seguir:
+  Riomar, hojas 3 (equipos y ruta), 5 (aérea) y 6 (vistas de obra con tabla de medidas). Las plantas,
+  alzados y cortes a escala se mantienen en líneas.
 - No poner fotos de referencia en los planos (usuario): solo usarlas para dibujar.
 - Distancias lineales de obra de Cali (`engine/planos/distancias.py`, usuario): DC (módulos →
   inversor) y AC (tablero FV → punto de conexión) por casa. Reemplazan el trazado 3D en los textos de

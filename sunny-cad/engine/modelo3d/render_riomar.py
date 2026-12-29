@@ -80,9 +80,9 @@ def ladrillo():
     for k, v in (("Scale", 1.0), ("Brick Width", 0.25), ("Row Height", 0.075),
                  ("Mortar Size", 0.006), ("Mortar Smooth", 0.2), ("Bias", -0.1)):  # fmt: skip
         t.inputs[k].default_value = v
-    t.inputs["Color1"].default_value = (0.36, 0.22, 0.165, 1)
-    t.inputs["Color2"].default_value = (0.285, 0.17, 0.125, 1)
-    t.inputs["Mortar"].default_value = (0.31, 0.235, 0.195, 1)
+    t.inputs["Color1"].default_value = (0.43, 0.235, 0.165, 1)
+    t.inputs["Color2"].default_value = (0.33, 0.175, 0.125, 1)
+    t.inputs["Mortar"].default_value = (0.36, 0.26, 0.21, 1)
     bp = nt.nodes.new("ShaderNodeBump")
     bp.inputs["Strength"].default_value = 0.5
     bp.inputs["Distance"].default_value = 0.006
@@ -128,8 +128,8 @@ def panel():
 LAD = ladrillo()
 PANETE = con_ruido(material("panete", (0.4, 0.27, 0.21), 0.9), (0.36, 0.235, 0.185),
                    (0.42, 0.285, 0.225), 1.3, 0.25)  # fmt: skip
-PISO = con_ruido(material("piso", (0.5, 0.46, 0.4), 0.85), (0.2, 0.155, 0.11),
-                 (0.47, 0.41, 0.33), 0.75, 0.35, 45)  # fmt: skip
+PISO = con_ruido(material("piso", (0.5, 0.46, 0.4), 0.85), (0.33, 0.29, 0.24),
+                 (0.56, 0.51, 0.44), 0.55, 0.35, 45)  # fmt: skip
 LOSA = con_ruido(material("losa", (0.5, 0.5, 0.48), 0.9), (0.4, 0.39, 0.37), (0.55, 0.54, 0.52),
                  0.8, 0.2)  # fmt: skip
 CONC = con_ruido(material("concreto", (0.5, 0.5, 0.48), 0.8), (0.42, 0.41, 0.39),
@@ -607,15 +607,7 @@ hacia = Vector((math.cos(rel) * h, math.sin(rel) * h, math.sin(math.radians(ALT_
 os_.rotation_euler = hacia.to_track_quat("Z", "Y").to_euler()
 esc.collection.objects.link(os_)
 
-VISTAS = {  # cámara, objetivo, lente (mm)
-    "aerea_oeste": ((15.0, 15.5, 10.5), (2.0, 2.9, 0.7), 33),
-    "aerea_sur": ((-9.5, 16.5, 9.0), (1.7, 2.9, 0.9), 33),
-    "foto": ((8.46, 9.1, 1.6), (3.9, 2.5, 1.62), 26),  # mismo punto de vista de la foto del usuario
-    "terraza": ((8.4, 5.3, 1.7), (3.3, 1.9, 1.5), 22),
-    "equipos": ((7.1, 2.2, 1.65), (3.7, 1.35, 1.3), 25),
-    "superior": ((1.6, 3.4, 27.0), (1.6, 3.4, 0), 44),
-    "pergola": ((-3.4, 8.8, 1.6), (3.0, 2.6, 1.75), 24),
-}
+# Las cámaras vienen de los planos: así las cotas de las láminas caen en su sitio
 cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
 cam.data.clip_end = 20000
 esc.collection.objects.link(cam)
@@ -623,20 +615,22 @@ esc.camera = cam
 esc.render.engine = "CYCLES"
 esc.cycles.samples = MUESTRAS
 esc.cycles.use_denoising = True
-esc.cycles.adaptive_threshold = 0.03
+esc.cycles.adaptive_threshold = 0.04
 esc.cycles.max_bounces = 7
 esc.render.resolution_x, esc.render.resolution_y = ANCHO, int(ANCHO * 0.625)
 esc.view_settings.view_transform = "AgX"
 esc.view_settings.look = "AgX - Medium High Contrast"
 esc.view_settings.exposure = 0.25
-esc.render.image_settings.file_format = "PNG"
-for nombre, (pos, obj, lente) in VISTAS.items():
+esc.render.image_settings.file_format = "JPEG"
+esc.render.image_settings.quality = 92
+for nombre, c in E["vistas"].items():
+    pos, obj, lente = mm(c["posicion"]), mm(c["objetivo"]), c["lente"]
     if SOLO and nombre not in SOLO:
         continue
     cam.location = pos
     d = Vector(obj) - Vector(pos)
     cam.rotation_euler = d.to_track_quat("-Z", "Y").to_euler()
     cam.data.lens = lente
-    esc.render.filepath = str(OUT / f"render_{nombre}.png")
+    esc.render.filepath = str(OUT / f"render_{nombre}.jpg")
     bpy.ops.render.render(write_still=True)
     print("listo", nombre, flush=True)

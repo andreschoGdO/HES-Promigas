@@ -100,8 +100,8 @@ Tomadas de un layout de referencia (Revit, Cali, HP3-15KL2 + BHF 3 módulos) y f
   GB-L de 3. Marco local: x = 0 en la cara este del cuarto, y = 0 en su esquina sur. Equipos en los
   3,42 m medidos entre la esquina y la hoja de la puerta: batería, inversor y tablero FV. DC por
   canaleta de piso; AC sobre la puerta (2,65 m), por el brocal de la claraboya, 2 pisos y 3 m a la
-  izquierda. Alto del cuarto, puerta, claraboya y contorno estimados de fotos. Sin confirmar: una
-  línea amarilla de la foto (área "102D") puede cruzar el campo de módulos.
+  izquierda. Alto del cuarto, puerta, claraboya y contorno estimados de fotos. Los módulos
+  pueden cruzar la línea amarilla del piso y ocupar parte del área "102D" (usuario 2026-12-30).
   Render: `casas_natura --escena` y `engine/modelo3d/render_natura.py`; las piezas comunes (materiales,
   tubos, luz, cámaras) están en `engine/modelo3d/blender_base.py`, que también usa Riomar.
 - Diseñador en los planos: Santiago Osorio, sin número de tarjeta profesional (guardado en `privado/`).

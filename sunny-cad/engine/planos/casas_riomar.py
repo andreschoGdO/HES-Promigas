@@ -202,8 +202,8 @@ SUPUESTOS = [
 
 
 # ------------------------------------------------------------------------- planta
-def _norte_girado(lam, x, y) -> None:
-    t = math.radians(AZ_Y)
+def _norte_girado(lam, x, y, az=None) -> None:
+    t = math.radians(AZ_Y if az is None else az)
     ux, uy = -math.sin(t), math.cos(t)
     vx, vy = uy, -ux
 

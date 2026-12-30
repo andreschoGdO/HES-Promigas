@@ -263,5 +263,5 @@
     "es_supuesto": false,
     "fuente": "Valores de diseño de Barranquilla confirmados por el usuario en el proyecto Riomar."
   },
-  "notas": "Conjunto trifásico (usuario). Equipos DEYE SUN-15K + GB-L 3 módulos y JA 595 (usuario). Mismo sistema que Riomar: serie, ATS, respaldo total (usuario). Paneles al lado de la claraboya; el cableado baja por ella 2 pisos (usuario). Sin más módulos por sombreado (usuario)."
+  "notas": "Conjunto trifásico (usuario). Equipos DEYE SUN-15K + GB-L 3 módulos y JA 595 (usuario). Mismo sistema que Riomar: serie, ATS, respaldo total (usuario). Paneles al lado de la claraboya; el cableado baja por ella 2 pisos (usuario). Sin más módulos por sombreado (usuario). REEMPLAZADO (2026-12-30): la ubicación de equipos y las rutas vigentes son las de engine/planos/casas_natura.py (equipos en los 3,42 m medidos por el usuario; antes quedaban frente a la puerta)."
 }

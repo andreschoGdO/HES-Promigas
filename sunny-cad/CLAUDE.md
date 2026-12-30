@@ -94,6 +94,16 @@ Tomadas de un layout de referencia (Revit, Cali, HP3-15KL2 + BHF 3 módulos) y f
   cara noroeste del bloque de la escalera, a la intemperie, detrás del buitrón (1,7 m), que baja dos
   pisos al tablero existente. El plano estructural no dibuja ese bloque y la pérgola lo cruza ≈ 0,33 m:
   verificar en obra. Render: `casas_riomar --escena` y luego `engine/modelo3d/render_riomar.py` (bpy).
+- Conjunto Natura (`engine/planos/casas_natura.py`, Barranquilla, usuario 2026-12-30; reemplaza la
+  ubicación de equipos de `proyecto.json`, que quedaba frente a la puerta): DEYE 15 kW en serie con
+  respaldo total (K1), 8 módulos (2 filas de 4, un string en U, 5° al sur, borde bajo a 0,30 m) y torre
+  GB-L de 3. Marco local: x = 0 en la cara este del cuarto, y = 0 en su esquina sur. Equipos en los
+  3,42 m medidos entre la esquina y la hoja de la puerta: batería, inversor y tablero FV. DC por
+  canaleta de piso; AC sobre la puerta (2,65 m), por el brocal de la claraboya, 2 pisos y 3 m a la
+  izquierda. Alto del cuarto, puerta, claraboya y contorno estimados de fotos. Sin confirmar: una
+  línea amarilla de la foto (área "102D") puede cruzar el campo de módulos.
+  Render: `casas_natura --escena` y `engine/modelo3d/render_natura.py`; las piezas comunes (materiales,
+  tubos, luz, cámaras) están en `engine/modelo3d/blender_base.py`, que también usa Riomar.
 - Diseñador en los planos: Santiago Osorio, sin número de tarjeta profesional (guardado en `privado/`).
 - El proceso completo para viviendas nuevas está en `PROCESO.md` (y en el skill `.claude/skills/nueva-vivienda`).
 - Piso de la terraza continuo; ductería siempre adosada a muros, losas o estructura, nunca en el aire.

@@ -112,7 +112,8 @@ caja("int_t", -2.6, -0.16, 0.16, lc - 0.16, z_s - 0.1, z_s - 0.01, INTERIOR)
 for a, b in ((0, p0), (p1, lc)):  # el manto sube por la pared
     caja("zocalo_c", 0, 0.03, a, b, 0, 0.12, PISO, bisel=0.012)
 caja("zocalo_s", -fc, 0.03, -0.03, 0, 0, 0.12, PISO, bisel=0.012)
-for a, b, c, d in ((p0, p0 + 0.04, 0.03, hp), (p1 - 0.04, p1, 0.03, hp), (p0, p1, hp - 0.04, hp)):
+for a, b, c, d in ((p0, p0 + 0.04, 0.03, hp), (p1 - 0.04, p1, 0.03, hp),
+                   (p0 + 0.04, p1 - 0.04, hp - 0.04, hp)):  # fmt: skip
     caja("marco_p", -0.06, 0.012, a, b, c, d, BLANCO, bisel=0.003)
 tubo("pararrayos", [(-0.1, 0.1, h), (-0.1, 0.1, h + 0.75)], 0.006, GALV, grapas=False)
 
@@ -128,8 +129,9 @@ def hoja(y0, y1, z0, z1, e, dx=0.0):
 
 
 for a, b, c, d in ((p0 - w, p0 - w + 0.08, 0.05, hp), (p0 - 0.09, p0 - 0.01, 0.05, hp),
-                   (p0 - w, p0 - 0.01, 0.05, 0.16), (p0 - w, p0 - 0.01, 1.02, 1.12),
-                   (p0 - w, p0 - 0.01, hp - 0.09, hp)):  # fmt: skip
+                   (p0 - w + 0.08, p0 - 0.09, 0.05, 0.16),
+                   (p0 - w + 0.08, p0 - 0.09, 1.02, 1.12),
+                   (p0 - w + 0.08, p0 - 0.09, hp - 0.09, hp)):  # fmt: skip
     hoja(a, b, c, d, 0.045)
 for z0, z1 in ((0.16, 1.02), (1.12, hp - 0.09)):
     n = int((z1 - z0) / 0.05)
@@ -165,9 +167,10 @@ for k in range(3):  # tubos de PVC entre la pared y la claraboya (foto)
 
 # --- líneas amarillas junto a la pared (foto)
 lin = [(0.75, -2.9), (0.75, 3.35), (1.15, 3.35), (1.15, 5.15), (2.4, 5.15)]
-for (xa, ya), (xb, yb) in zip(lin[:-1], lin[1:], strict=True):
+for i, ((xa, ya), (xb, yb)) in enumerate(zip(lin[:-1], lin[1:], strict=True)):
     s = 0.025
-    caja("linea", min(xa, xb) - s, max(xa, xb) + s, min(ya, yb) - s, max(ya, yb) + s, 0, 0.004,
+    z = 0.004 + 0.0008 * (i % 2)
+    caja("linea", min(xa, xb) - s, max(xa, xb) + s, min(ya, yb) - s, max(ya, yb) + s, 0, z,
          LINEA)  # fmt: skip
 
 # --- condensadoras contra el pretil del fondo, sobre ladrillos (foto)
@@ -206,11 +209,11 @@ def modulo(q):
 for q in E["modulos"]:
     modulo(q)
 bl = mm(E["bloque"])
-px = mm(E["patas_x"])
 R4 = []
-for xa, xb, y, z, hr in E["rieles"]:
-    xa, xb, y, z, hr = mm((xa, xb, y, z, hr))
-    R4.append((y, z))
+for *c, px in E["rieles"]:
+    xa, xb, y, z, hr = mm(c)
+    px = mm(px)
+    R4.append((y, z, px))
     barra("riel", (xa, y, z + hr), (xb, y, z + hr), 0.04, hr, ALU, 0.003)
     for x in px:
         caja("caucho", x - bl[0] / 2 - 0.02, x + bl[0] / 2 + 0.02, y - bl[1] / 2 - 0.02,
@@ -220,12 +223,13 @@ for xa, xb, y, z, hr in E["rieles"]:
         caja("platina", x - 0.05, x + 0.05, y - 0.05, y + 0.05, bl[2], bl[2] + 0.006, GALV)
         caja("pata", x - 0.02, x + 0.02, y - 0.02, y + 0.02, bl[2], z, ALU, bisel=0.003)
     fila = [q for q in E["modulos"] if q["y0"] / 1000 < y < q["y1"] / 1000]
+    fila = [q for q in fila if xa < q["x0"] / 1000 + 0.1 < xb]
     for q in fila:
         for x in (q["x0"] / 1000 - 0.005, q["x1"] / 1000 + 0.005):
             caja("grapa", x - 0.018, x + 0.018, y - 0.03, y + 0.03, z + hr + 0.028, z + hr + 0.036,
                  ALU)  # fmt: skip
-for x in (px[0], px[-1]):
-    for (ya, _za), (yb, zb) in ((R4[0], R4[1]), (R4[2], R4[3])):
+for (ya, _za, px), (yb, zb, _p) in zip(R4[::2], R4[1::2], strict=True):
+    for x in (px[0], px[-1]):
         barra("riostra", (x + 0.03, ya, bl[2] + 0.06), (x + 0.03, yb, zb - 0.03), 0.006, 0.035,
               ALU, 0)  # fmt: skip
 
@@ -243,11 +247,11 @@ for k in range(4):
     caja("inv_l", x1 + 0.004, x1 + 0.007, a, a + 0.014, z0 + 0.38, z0 + 0.39, VERDE)
 x0, x1, y0, y1, z0, z1 = mm(E["bateria"])
 caja("bat_base", x0 + 0.02, x1 - 0.02, y0 + 0.02, y1 - 0.02, 0, 0.1, NEGRO)
-for k in range(3):
+for k in range(4):
     a = 0.1 + k * 0.22
     caja(f"bat{k}", x0, x1, y0, y1, a + 0.002, a + 0.218, BLANCO, bisel=0.012)
-caja("bms", x0, x1, y0, y1, 0.762, z1, GRIS, bisel=0.012)
-caja("bms_l", x1, x1 + 0.003, y0 + 0.08, y0 + 0.2, 0.812, 0.818, VERDE)
+caja("bms", x0, x1, y0, y1, 0.982, z1, GRIS, bisel=0.012)
+caja("bms_l", x1, x1 + 0.003, y0 + 0.08, y0 + 0.2, 1.032, 1.038, VERDE)
 x0, x1, y0, y1, z0, z1 = mm(E["tablero"])
 caja("tablero", 0, x1 - 0.02, y0, y1, z0, z1, RAL, bisel=0.006)
 caja("tab_p", x1 - 0.018, x1, y0 + 0.004, y1 - 0.004, z0 + 0.004, z1 - 0.004, RAL, bisel=0.006)

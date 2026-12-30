@@ -96,8 +96,9 @@ Tomadas de un layout de referencia (Revit, Cali, HP3-15KL2 + BHF 3 módulos) y f
   verificar en obra. Render: `casas_riomar --escena` y luego `engine/modelo3d/render_riomar.py` (bpy).
 - Conjunto Natura (`engine/planos/casas_natura.py`, Barranquilla, usuario 2026-12-30; reemplaza la
   ubicación de equipos de `proyecto.json`, que quedaba frente a la puerta): DEYE 15 kW en serie con
-  respaldo total (K1), 8 módulos (2 filas de 4, un string en U, 5° al sur, borde bajo a 0,30 m) y torre
-  GB-L de 3. Marco local: x = 0 en la cara este del cuarto, y = 0 en su esquina sur. Equipos en los
+  respaldo total (K1), 12 módulos (2 filas de 5 y 2 más al norte, junto a la claraboya; el usuario amplió
+  de 8 a 12; 5° al sur, borde bajo a 0,30 m; strings 6 + 6, el S1.1.1 del lado del cuarto por la sombra)
+  y una torre GB-L de 4. Marco local: x = 0 en la cara este del cuarto, y = 0 en su esquina sur. Equipos en los
   3,42 m medidos entre la esquina y la hoja de la puerta: batería, inversor y tablero FV. DC por
   canaleta de piso; AC sobre la puerta (2,65 m), por el brocal de la claraboya, 2 pisos y 3 m a la
   izquierda. Alto del cuarto, puerta, claraboya y contorno estimados de fotos. Los módulos

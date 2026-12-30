@@ -1,7 +1,8 @@
 """Conjunto Natura (Barranquilla): planos, unifilar en serie con respaldo total y escena del render.
 
-DEYE 15 kW trifásico, torre GB-L de 3 módulos y 8 módulos JA 595 en 2 filas de 4 a 5° (usuario
-2026-12-30: se mantienen el esquema y la estructura). Marco local en mm: x = 0 en la cara este del
+DEYE 15 kW trifásico, torre GB-L de 4 módulos y 12 módulos JA 595 a 5° en un solo plano: 2 filas
+de 5 y 2 más al norte (ampliación marcada por el usuario 2026-12-30: 2 + 2 módulos y 4 baterías).
+Marco local en mm: x = 0 en la cara este del
 cuarto de ladrillo y +x hacia la terraza; y = 0 en la esquina izquierda (sur) de esa pared y +y
 hacia la puerta; z = 0 en el piso de la terraza. +y apunta a 9,6° (azimut) y +x a 99,6°.
 
@@ -58,8 +59,8 @@ from engine.simulacion import pvsyst
 
 CASA = {
     "ciudad": "BARRANQUILLA", "proyecto": "NATURA", "casa": "TERRAZA",
-    "inversor": "DEYE 15 kW", "tipo": "Trifasico", "modulos": 8, "baterias": 3, "bms": 1,
-    "smartguard": "N/A", "kwp_excel": 4.76, "lat": 11.02, "lon": -74.86,
+    "inversor": "DEYE 15 kW", "tipo": "Trifasico", "modulos": 12, "baterias": 4, "bms": 1,
+    "smartguard": "N/A", "kwp_excel": 7.14, "lat": 11.02, "lon": -74.86,
     "tmin_c": 15.0,  # confirmada por el usuario (proyecto.json)
 }  # fmt: skip
 AZ_Y, AZ_X = 9.6, 99.6
@@ -83,9 +84,15 @@ Y_PC = CLARABOYA[3] + 3000.0  # 3 m a la izquierda, mirando la claraboya desde l
 INCL = 5.0
 C5, S5, T5 = (f(math.radians(INCL)) for f in (math.cos, math.sin, math.tan))
 L_M, A_M, E_M, SEP = 2278.0, 1134.0, 30.0, 30.0
-X_M0, Y_M0, Z_M0 = 2570.0, 790.0, 300.0  # borde bajo a 30 cm de la losa (usuario)
-ANCHO_C = 4 * A_M + 3 * SEP
+X_M0, Y_M0, Z_M0 = 1406.0, 790.0, 300.0  # borde bajo a 30 cm de la losa (usuario)
+ANCHO_C = 5 * A_M + 4 * SEP
 LARGO_C = (2 * L_M + SEP) * C5
+# ampliación norte: 2 módulos en las columnas 3 y 4, entre la claraboya y el pretil
+COL_N = 2
+X_N0 = X_M0 + COL_N * (A_M + SEP)
+X_N1 = X_N0 + 2 * A_M + SEP
+LARGO_T = (3 * L_M + 2 * SEP) * C5
+STRINGS = [6, 6]
 RIEL = 542.0  # riel al borde del módulo (detalle tipo)
 H_RIEL = 40.0
 BLOQUE = (400.0, 250.0, 100.0)
@@ -97,30 +104,41 @@ def z_mod(y: float) -> float:
 
 
 def modulos() -> list[dict[str, float]]:
-    """En orden del string (en U): fila sur de oeste a este y fila norte de vuelta al oeste."""
+    """En orden de los strings (fila, columna), cada uno en U para acortar el regreso.
+
+    S1.1.1: las 3 columnas del lado del cuarto (sombra de la tarde); S1.2.1: las otras 6.
+    """
+    s1 = [(0, 0), (0, 1), (0, 2), (1, 2), (1, 1), (1, 0)]
+    s2 = [(0, 3), (0, 4), (1, 4), (1, 3), (2, 3), (2, 2)]
     out = []
-    for f, cols in ((0, range(4)), (1, range(3, -1, -1))):
-        for c in cols:
-            x0, y0 = X_M0 + c * (A_M + SEP), Y_M0 + f * (L_M + SEP) * C5
-            out.append({"x0": x0, "x1": x0 + A_M, "y0": y0, "y1": y0 + L_M * C5,
-                        "z0": z_mod(y0), "z1": z_mod(y0 + L_M * C5)})  # fmt: skip
+    for f, c in s1 + s2:
+        x0, y0 = X_M0 + c * (A_M + SEP), Y_M0 + f * (L_M + SEP) * C5
+        out.append({"x0": x0, "x1": x0 + A_M, "y0": y0, "y1": y0 + L_M * C5,
+                    "z0": z_mod(y0), "z1": z_mod(y0 + L_M * C5)})  # fmt: skip
     return out
 
 
 def rieles() -> list[float]:
-    """y de los 4 rieles (2 por fila, a 542 mm de los bordes)."""
-    return [Y_M0 + (f * (L_M + SEP) + s) * C5 for f in (0, 1) for s in (RIEL, L_M - RIEL)]
+    """y de los 6 rieles (2 por fila, a 542 mm de los bordes)."""
+    return [Y_M0 + (f * (L_M + SEP) + s) * C5 for f in range(3) for s in (RIEL, L_M - RIEL)]
 
 
-def patas_x() -> list[float]:
-    paso = (ANCHO_C - 300) / 3
-    return [X_M0 + 150 + i * paso for i in range(4)]
+def tramo(i: int) -> tuple[float, float]:
+    """x inicial y final del riel i."""
+    return (X_M0, X_M0 + ANCHO_C) if i < 4 else (X_N0, X_N1)
+
+
+def patas(i: int) -> list[float]:
+    """x de las patas del riel i: 5 en los largos y 3 en los de la ampliación norte."""
+    a, b = tramo(i)
+    n = 5 if i < 4 else 3
+    return [a + 150 + k * (b - a - 300) / (n - 1) for k in range(n)]
 
 
 # ------------------------------------------------------------------------- equipos y rutas
 # (x0, x1, y0, y1, z0, z1), dimensiones de ficha; de la esquina hacia la puerta
-BATERIA = (10.0, 395.0, 300.0, 840.0, 0.0, 870.0)
-INVERSOR = (10.0, 257.0, 1200.0, 1608.0, 1161.0, 1839.0)
+BATERIA = (10.0, 395.0, 300.0, 840.0, 0.0, 1090.0)
+INVERSOR = (10.0, 257.0, 1200.0, 1608.0, 1300.0, 1978.0)
 TABLERO = (10.0, 210.0, 2050.0, 2450.0, 1000.0, 1800.0)  # medidas supuestas
 
 DESC_DC = ["Baja junto a la pata al piso", "Por el piso, en canaleta metálica",
@@ -140,25 +158,29 @@ def rutas() -> dict[str, list[tuple[float, float, float]]]:
     ac = [(xa, ya, TABLERO[5]), (xa, ya, 2650), (xa, y_b, 2650), (xa, y_b, 45), (xc, y_b, 45),
           (xc, y_b, 380), (xc, 6060, 380), (xc, 6060, Z_TECHO2), (xc, Y_PC, Z_TECHO2),
           (xc, Y_PC, -4100)]  # fmt: skip
-    bat = [(xp, 570, BATERIA[5]), (xp, 570, 1010), (xp, 1262, 1010), (xp, 1262, INVERSOR[4])]
+    bat = [(xp, 570, BATERIA[5]), (xp, 570, 1195), (xp, 1262, 1195), (xp, 1262, INVERSOR[4])]
     enlace = [(xp, 1500, INVERSOR[4]), (xp, 1500, 850), (xp, 2250, 850), (xp, 2250, TABLERO[4])]
     return {"dc": dc, "ac": ac, "enlace": enlace, "bat": bat}
 
 
-def longitudes() -> dict[str, float]:
+def longitudes() -> dict[str, Any]:
     r = rutas()
     dc = sum(_largos(_fusionar(r["dc"])))
-    m = modulos()[-1]  # extremo negativo del string: fila norte, columna oeste
-    bajo = ((m["y0"] + m["y1"]) / 2 - r["dc"][0][1]) / 1000
-    return {"dc": round(dc, 1), "bajo": round(bajo, 1), "cable_fv": round(dc + bajo, 1),
+    q, m = r["dc"][0], modulos()
+
+    def lejos(e):
+        return abs((e["x0"] + e["x1"]) / 2 - q[0]) + abs((e["y0"] + e["y1"]) / 2 - q[1])
+
+    fv = [round(dc + max(lejos(a), lejos(b)) / 1000, 1) for a, b in ((m[0], m[5]), (m[6], m[11]))]
+    return {"dc": round(dc, 1), "cable_fv": fv,
             "ac": round(sum(_largos(_fusionar(r["ac"]))), 1),
             "enlace": round(sum(_largos(r["enlace"])), 1),
             "bat": round(sum(_largos(r["bat"])), 1)}  # fmt: skip
 
 
 SUPUESTOS = [
-    "Medido por el usuario: 3,42 m de pared para equipos, claraboya a 0,70 m de la pared, 4,63 m "
-    "en la zona de módulos y pisos de 3,0 m.",
+    "Medido por el usuario: 3,42 m de pared para equipos, claraboya a 0,70 m de la pared, pisos "
+    "de 3,0 m. Los módulos pueden cruzar la línea amarilla del piso.",
     "Estimado de las fotos y de Maps (verificar en obra): puerta 0,95 × 2,15 m, alto del cuarto "
     "3,20 m, claraboya 2,4 × 2,0 m con brocal de 0,50 m, pretil de 1,10 m y contorno.",
     "Supuesto: medidas del tablero FV (40×80×20 cm) y posición del tablero existente.",
@@ -171,13 +193,16 @@ def datos() -> dict[str, Any]:
     mod = pvsyst.Modulo.desde_pan(pvsyst.DIR_PVSYST / "JAM72D40-595_LB.PAN")
     filas, _ = pvsyst.plan([CASA], mod)
     d = datos_casa(CASA, filas[0], bib)
-    if d["strings"] != [8]:
-        raise ValueError(f"se esperaba un string de 8 y el plan da {d['strings']}")
+    if d["strings"] != STRINGS:
+        raise ValueError(f"se esperaban strings 6 + 6 y el plan da {d['strings']}")
     L = longitudes()
     rho = 0.02097  # Ω·mm²/m, Cu a 75 °C (templates/criterios_electricos.json)
     i_ac = d["inv"]["corriente_max_salida_ac_a"]
     L["dv_ac"] = 100 * math.sqrt(3) * i_ac * rho * L["ac"] / 13.3 / 220
-    L["dv_dc"] = 100 * 2 * L["cable_fv"] * d["imp"] * rho / 4 / d["vmp_60"][0]
+    L["dv_dc"] = [
+        100 * 2 * v * d["imp"] * rho / 4 / u
+        for v, u in zip(L["cable_fv"], d["vmp_60"], strict=True)
+    ]
     d["L"] = L
     d["dist"] = (L["dc"], L["ac"])
     al = d["fam"]["alim_inversor"]
@@ -195,24 +220,26 @@ def materiales(d, L) -> list[tuple]:
     def m_(v):
         return math.ceil(v * 1.10)
 
-    n_p = len(rieles()) * len(patas_x())
+    n_p = sum(len(patas(i)) for i in range(6))
+    fv = sum(L["cable_fv"])
     return [
-        ("GENERACIÓN FV", "Módulo FV JAM72D40-595/MB 595 Wp", "und", 8, "String S1.1.1"),
+        ("GENERACIÓN FV", "Módulo FV JAM72D40-595/MB 595 Wp", "und", 12, "S1.1.1 y S1.2.1"),
         ("", "Inversor híbrido DEYE SUN-15K-SG01HP3-US-AM2", "und", 1, "En serie"),
-        ("ALMACENAMIENTO", "Módulo de batería DEYE GB-L (GB-LM4.0)", "und", 3, "307,2 V"),
+        ("ALMACENAMIENTO", "Módulo de batería DEYE GB-L (GB-LM4.0)", "und", 4, "409,6 V"),
         ("", "BMS GB-LBS y base GB-LBase", "und", 1, "Una torre"),
-        ("ESTRUCTURA 5°", "Riel de aluminio de 4,65 m", "und", len(rieles()), "2 por fila de 4"),
-        ("", "Pata de aluminio con platina (4 alturas)", "und", n_p, "Hoja 4"),
+        ("ESTRUCTURA 5°", "Riel de aluminio de 5,81 m (con empalme)", "und", 4, "2 por fila de 5"),
+        ("", "Riel de aluminio de 2,32 m", "und", 2, "Ampliación norte"),
+        ("", "Pata de aluminio con platina (6 alturas)", "und", n_p, "Hoja 4"),
         ("", "Bloque lastrado con caucho bajo la base", "und", n_p, "Peso: cálculo de viento"),
-        ("", "Riostra diagonal", "und", 8, "Líneas extremas"),
-        ("", "Mid clamp con grounding", "und", 12, "3 por riel"),
-        ("", "End clamp con grounding", "und", 8, "2 por riel"),
-        ("CABLEADO DC", "Cable FV 4 mm² 1,8 kVdc (rojo +)", "m", m_(L["cable_fv"]), "S1.1.1"),
-        ("", "Cable FV 4 mm² 1,8 kVdc (negro -)", "m", m_(L["cable_fv"]), ""),
-        ("", "Cable Cu 8 AWG verde (tierra)", "m", m_(L["dc"] + 12), "Equipotencialización"),
-        ("", "Conector MC4 (par)", "par", 2, ""),
+        ("", "Riostra diagonal", "und", 6, "Líneas extremas"),
+        ("", "Mid clamp con grounding", "und", 18, "4 y 1 por riel"),
+        ("", "End clamp con grounding", "und", 12, "2 por riel"),
+        ("CABLEADO DC", "Cable FV 4 mm² 1,8 kVdc (rojo +)", "m", m_(fv), "S1.1.1 y S1.2.1"),
+        ("", "Cable FV 4 mm² 1,8 kVdc (negro -)", "m", m_(fv), ""),
+        ("", "Cable Cu 8 AWG verde (tierra)", "m", m_(L["dc"] + 18), "Equipotencialización"),
+        ("", "Conector MC4 (par)", "par", 4, ""),
         ("", 'Coraza americana 1" (DC)', "m", m_(L["dc"]), ""),
-        ("", "Canaleta metálica de piso", "m", m_(2.7), "Cruce del paso"),
+        ("", "Canaleta metálica de piso", "m", m_(1.5), "Cruce del paso"),
         ("", "Caja de paso 10×10 cm IP66", "und", 1, "Bajo los módulos"),
         ("ACOMETIDA AC", "Cable Cu 6 AWG THHN/THWN-2 (3F + N)", "m", m_(4 * L["ac"]), "Al P.C."),
         ("", "Cable Cu 8 AWG THHN/THWN-2 verde (T)", "m", m_(L["ac"]), ""),
@@ -250,8 +277,12 @@ def _planta(lam, m: Marco, corte, con_modulos=True, equipos=True) -> None:
                  ((x0 + 150, y0 + 1200), (x1 - 150, y0 + 1200))):  # fmt: skip
         lam.linea(m(p), m(q), "NOTA")
     if con_modulos:
-        for q, t_ in zip(modulos(), rotulos_string([8], 8), strict=True):
-            pol(box(q["x0"], q["y0"], q["x1"], q["y1"]), "MODULO", "#a9c4ea")
+        for q, t_ in zip(modulos(), rotulos_string(STRINGS, 12), strict=True):
+            pol(
+                box(q["x0"], q["y0"], q["x1"], q["y1"]),
+                "MODULO",
+                "#a9c4ea" if t_.startswith("1.1") else "#b4e3c4",
+            )
             lam.texto(m(((q["x0"] + q["x1"]) / 2, (q["y0"] + q["y1"]) / 2)), t_, 1.4, "TEXTO",
                       "centro")  # fmt: skip
     if equipos:
@@ -286,7 +317,7 @@ def alzado(lam, x, y, k) -> None:
     lam.texto(p(7080, 220), "CLARABOYA (en primer plano)", 1.3, "TEXTO", "centro", negrita=True)
     for c, col, t in ((TABLERO, "#fdf3dd", ["TABLERO", "FV + K1", "40×80×20"]),
                       (INVERSOR, "#fdeceb", ["INVERSOR", "DEYE 15K", "408×678"]),
-                      (BATERIA, "#eaf6eb", ["GB-L ×3", "11,04 kWh", "540×870"])):  # fmt: skip
+                      (BATERIA, "#eaf6eb", ["GB-L ×4", "14,72 kWh", "540×1090"])):  # fmt: skip
         r(c[2], c[3], c[4], c[5], "EQUIPO", col)
         cx, cz = p((c[2] + c[3]) / 2, (c[4] + c[5]) / 2)
         for i, s in enumerate(t):
@@ -301,32 +332,38 @@ def alzado(lam, x, y, k) -> None:
     _cota(lam, p(0, -120), p(Y_LIBRE, -120), "3,42 disponibles para equipos (medido)", -11.5, 1.4)
     _cota(lam, p(Y_LIBRE, -120), p(L_CUARTO, -120), f"{_f((L_CUARTO - Y_LIBRE) / 1000)}", -11.5)
     _cota(lam, p(-60, 0), p(-60, H_CUARTO), "3,20", 5, 1.3)
-    _cota(lam, p(1080, 0), p(1080, INVERSOR[4]), "1,16", -0.6, 1.15)
+    _cota(lam, p(1080, 0), p(1080, INVERSOR[4]), "1,30", -0.6, 1.15)
     _cota(lam, p(TABLERO[3] + 60, 0), p(TABLERO[3] + 60, TABLERO[4]), "1,00", -1.5, 1.15)
     _cota(lam, p(TABLERO[3] + 560, 0), p(TABLERO[3] + 560, 2650), "2,65 (AC)", -1.5, 1.15)
     _cota(lam, p(PUERTA[1] + 60, 0), p(PUERTA[1] + 60, PUERTA[2]), "2,15", -1.2, 1.15)
-    _cota(lam, p(BATERIA[2] - 60, 0), p(BATERIA[2] - 60, BATERIA[5]), "0,87", 1.2, 1.15)
+    _cota(lam, p(BATERIA[2] - 60, 0), p(BATERIA[2] - 60, BATERIA[5]), "1,09", 1.2, 1.15)
 
 
 # ------------------------------------------------------------------------- estructura
 def planta_estructura(lam, m: Marco) -> None:
     for q in modulos():
         _rect(lam, m, (q["x0"], q["x1"], q["y0"], q["y1"]), "MODULO", "#eef3fb")
-    for y in rieles():
-        _rect(lam, m, (X_M0 - 10, X_M0 + ANCHO_C + 10, y - 20, y + 20), "MODULO", "#5d83c4")
-        for x in patas_x():
+    for i, y in enumerate(rieles()):
+        a, b = tramo(i)
+        _rect(lam, m, (a - 10, b + 10, y - 20, y + 20), "MODULO", "#5d83c4")
+        for x in patas(i):
             _rect(lam, m, (x - BLOQUE[0] / 2, x + BLOQUE[0] / 2, y - BLOQUE[1] / 2,
                            y + BLOQUE[1] / 2), "ESTRUCTURA", None, "discontinuo")  # fmt: skip
             _rect(lam, m, (x - 25, x + 25, y - 25, y + 25), "ESTRUCTURA", "#333333")
-    x1, y1 = X_M0 + ANCHO_C, Y_M0 + LARGO_C
-    xs = [X_M0, *patas_x(), x1]
-    for a, b in zip(xs[:-1], xs[1:], strict=True):
-        _cota(lam, m((a, y1)), m((b, y1)), _f((b - a) / 1000), 4, 1.25)
-    _cota(lam, m((X_M0, y1)), m((x1, y1)), f"{_f(ANCHO_C / 1000)}", 9, 1.4)
-    ys = [Y_M0, *rieles(), y1]
+    x1, y1, y2 = X_M0 + ANCHO_C, Y_M0 + LARGO_C, Y_M0 + LARGO_T
+    p = patas(0)
+    for a, b in zip(p[:-1], p[1:], strict=True):
+        _cota(lam, m((a, Y_M0)), m((b, Y_M0)), _f((b - a) / 1000), -3, 1.25)
+    _cota(lam, m((X_M0, Y_M0)), m((x1, Y_M0)), _f(ANCHO_C / 1000), -6.5, 1.4)
+    p = patas(4)
+    for a, b in zip(p[:-1], p[1:], strict=True):
+        _cota(lam, m((a, y2)), m((b, y2)), _f((b - a) / 1000), 3.5, 1.25)
+    _cota(lam, m((X_N0, y2)), m((X_N1, y2)), _f((X_N1 - X_N0) / 1000), 8, 1.4)
+    _cota(lam, m((X_M0, y1)), m((X_N0, y1)), _f((X_N0 - X_M0) / 1000), 4, 1.25)
+    ys = [Y_M0, *rieles(), y2]
     for a, b in zip(ys[:-1], ys[1:], strict=True):
         _cota(lam, m((x1, b)), m((x1, a)), _f((b - a) / 1000), 4, 1.25)
-    _cota(lam, m((x1, y1)), m((x1, Y_M0)), _f(LARGO_C / 1000), 9, 1.4)
+    _cota(lam, m((x1, y2)), m((x1, Y_M0)), _f(LARGO_T / 1000), 9, 1.4)
 
 
 def corte_estructura(lam, x, y, k) -> None:
@@ -335,29 +372,29 @@ def corte_estructura(lam, x, y, k) -> None:
     def p(yy, z):
         return (x + (yy - Y_M0) * k, y + z * k)
 
-    lam.rect(*p(Y_M0 - 300, -120), (LARGO_C + 600) * k, 120 * k, "CUBIERTA", "#9fcfca")
+    lam.rect(*p(Y_M0 - 300, -120), (LARGO_T + 600) * k, 120 * k, "CUBIERTA", "#9fcfca")
     r = rieles()
     for yr in r:
         z = z_mod(yr) - H_RIEL
         lam.rect(*p(yr - BLOQUE[1] / 2, 0), BLOQUE[1] * k, BLOQUE[2] * k, "ESTRUCTURA", "#cfcfcf")
         lam.rect(*p(yr - 20, BLOQUE[2]), 40 * k, (z - BLOQUE[2]) * k, "ESTRUCTURA", "#c9ced3")
-    for a, b in ((r[0], r[1]), (r[2], r[3])):
+    for a, b in ((r[0], r[1]), (r[2], r[3]), (r[4], r[5])):
         lam.linea(p(a, BLOQUE[2] + 40), p(b, z_mod(b) - H_RIEL - 40), "ESTRUCTURA")
-    for q in modulos()[:4:3] + modulos()[4:5]:
+    for q in (modulos()[k] for k in (6, 9, 10)):
         a, b = p(q["y0"], q["z0"]), p(q["y1"], q["z1"])
         lam.polilinea([a, b, (b[0], b[1] + E_M * k), (a[0], a[1] + E_M * k)], "MODULO", True,
                       "#27406e")  # fmt: skip
     for yr in r:
         lam.rect(*p(yr - 20, z_mod(yr) - H_RIEL), 40 * k, H_RIEL * k, "MODULO", "#5d83c4")
-        _cota(lam, p(yr + 190, 0), p(yr + 190, z_mod(yr) - H_RIEL),
+        _cota(lam, p(yr + 230, 0), p(yr + 230, z_mod(yr) - H_RIEL),
               _f((z_mod(yr) - H_RIEL) / 1000), -2.2, 1.25)  # fmt: skip
-    y1 = Y_M0 + LARGO_C
+    y1 = Y_M0 + LARGO_T
     _cota(lam, p(Y_M0 - 60, 0), p(Y_M0 - 60, Z_M0), "0,30", 3, 1.3)
     _cota(lam, p(y1 + 60, 0), p(y1 + 60, z_mod(y1)), _f(z_mod(y1) / 1000), -3, 1.3)
     ys = [Y_M0, *r, y1]
     for a, b in zip(ys[:-1], ys[1:], strict=True):
         _cota(lam, p(a, -120), p(b, -120), _f((b - a) / 1000), -4, 1.25)
-    _cota(lam, p(Y_M0, -120), p(y1, -120), f"{_f(LARGO_C / 1000)} en planta", -8.5, 1.3)
+    _cota(lam, p(Y_M0, -120), p(y1, -120), f"{_f(LARGO_T / 1000)} en planta", -8.5, 1.3)
     lam.texto((p(Y_M0 + 1700, 0)[0], p(0, z_mod(y1))[1] + 3), "5° · cae al sur (189,9°)", 1.6,
               "TEXTO", "centro", negrita=True)  # fmt: skip
 
@@ -385,7 +422,7 @@ def detalle_pata(lam, x, y, k=1 / 5) -> None:
         ((x + 4, ym + E_M * k + 0.5), 5, "Mid clamp con grounding (30 mm)"),
         ((x + 42, ym + 3), 0.5, "Módulo JAM72D40-595/MB"),
         ((x + 42, yr + 4), -3.5, "Riel de aluminio 40 mm"),
-        ((x + 3.5, yb + 7), 0, "Pata de aluminio 40×40 (4 alturas)"),
+        ((x + 3.5, yb + 7), 0, "Pata de aluminio 40×40 (6 alturas)"),
         ((x + 9, yb + 0.6), 0, "Platina y anclajes al bloque"),
         ((x + 38, y + 12), 0, "Bloque lastrado 400×250×100"),
         ((x + 38, y + 0.6), -1.5, "Caucho: no perforar el manto"),
@@ -453,13 +490,13 @@ VISTAS = {
 def vista_equipos(lam, area) -> None:
     P = poner(lam, RENDERS / "render_equipos.jpg", VISTAS["equipos"], area)
     t, i, b, rt = TABLERO, INVERSOR, BATERIA, rutas()
-    _rot(lam, area, P, (b[1], 570, 700), (0.10, 0.16), ["BATERÍA GB-L", "3 módulos + BMS"])
+    _rot(lam, area, P, (b[1], 570, 700), (0.10, 0.16), ["BATERÍA GB-L", "4 módulos + BMS"])
     _rot(lam, area, P, (i[1], 1400, 1700), (0.30, 0.80), ["INVERSOR", "DEYE SUN-15K"])
     _rot(lam, area, P, (t[1], 2250, 1650), (0.62, 0.80), ["TABLERO FV + K1", "40×80×20 cm"])
     _rot(lam, area, P, (rt["ac"][0][0], 2250, 2300), (0.62, 0.93), 'AC: IMC 2"', "AC")
-    _rot(lam, area, P, (900, rt["dc"][1][1], 60), (0.52, 0.08), "DC: canaleta de piso", "DC")
+    _rot(lam, area, P, (700, rt["dc"][1][1], 60), (0.52, 0.08), "DC: canaleta de piso", "DC")
     cota(lam, P(20, 0, 2050), P(20, Y_LIBRE, 2050), "3,42", pos=0.2)
-    cota(lam, P(20, 1750, 0), P(20, 1750, i[4]), "1,16", pos=0.4)
+    cota(lam, P(20, 1750, 0), P(20, 1750, i[4]), "1,30", pos=0.4)
 
 
 def vista_ruta(lam, area) -> None:
@@ -477,12 +514,12 @@ def vista_ruta(lam, area) -> None:
 def vista_estructura(lam, area) -> None:
     P = poner(lam, RENDERS / "render_estructura.jpg", VISTAS["estructura"], area)
     x1, y1 = X_M0 + ANCHO_C, Y_M0 + LARGO_C
-    cota(lam, P(X_M0, Y_M0, z_mod(Y_M0)), P(x1, Y_M0, z_mod(Y_M0)), "4,63")
+    cota(lam, P(X_M0, Y_M0, z_mod(Y_M0)), P(x1, Y_M0, z_mod(Y_M0)), "5,79")
     cota(lam, P(x1, Y_M0, z_mod(Y_M0)), P(x1, y1, z_mod(y1)), "4,57")
-    x, r = patas_x()[-1], rieles()
+    x, r = patas(0)[-1], rieles()
     _rot(lam, area, P, (x, r[0], 60), (0.30, 0.10), ["BLOQUE LASTRADO", "sobre caucho"])
     _rot(lam, area, P, (x, r[3], 450), (0.86, 0.20), "Pata de 0,61 m")
-    _rot(lam, area, P, (INVERSOR[1], 1400, 1500), (0.10, 0.90), "EQUIPOS")
+    _rot(lam, area, P, (INVERSOR[1], 1400, 1700), (0.10, 0.90), "EQUIPOS")
 
 
 MEDIDAS_NOTA = ["Renders del modelo con las medidas de los planos.",
@@ -499,25 +536,30 @@ def vistas_obra(lam) -> None:
         P[k] = poner(lam, RENDERS / f"render_{k}.jpg", VISTAS[k], ars[i])
     x1, y1 = X_M0 + ANCHO_C, Y_M0 + LARGO_C
     q, a = P["aerea_sur"], ars[0]
-    cota(lam, q(X_M0, Y_M0, 300), q(x1, Y_M0, 300), "4,63")
+    cota(lam, q(X_M0, Y_M0, 300), q(x1, Y_M0, 300), "5,79")
     cota(lam, q(x1, Y_M0, 300), q(x1, y1, z_mod(y1)), "4,57")
-    _rot(lam, a, q, (4000, 3000, 540), (0.42, 0.93), ["8 MÓDULOS JA 595", "5° al sur"])
+    y2 = Y_M0 + LARGO_T
+    y3 = y2 - L_M * C5
+    cota(lam, q(X_N1, y3, z_mod(y3)), q(X_N1, y2, z_mod(y2)), "2,27")
+    _rot(lam, a, q, (4000, 3000, 540), (0.42, 0.93), ["12 MÓDULOS JA 595", "5° al sur"])
     _rot(lam, a, q, (INVERSOR[1], 1400, 1500), (0.10, 0.62), ["EQUIPOS", "pared del cuarto"])
     _rot(lam, a, q, (1800, 6900, 540), (0.86, 0.90), ["CLARABOYA", "baja 2 pisos"])
     q, a = P["aerea_norte"], ars[1]
     _rot(lam, a, q, (1700, 7000, 540), (0.80, 0.10), ["CLARABOYA", "baja 2 pisos"])
     _rot(lam, a, q, (70, 4800, 2650), (0.86, 0.90), ["ACOMETIDA AC", "sobre la puerta"], "AC")
-    _rot(lam, a, q, (4600, 3000, 540), (0.12, 0.20), ["8 MÓDULOS", "2 filas de 4"])
-    cota(lam, q(0, 3075, 20), q(X_M0, 3075, 20), f"{_f(X_M0 / 1000)} de paso")
+    _rot(lam, a, q, (4600, 3000, 540), (0.12, 0.20), ["12 MÓDULOS", "2 filas de 5 + 2"])
+    cota(lam, q(0, 3075, z_mod(3075)), q(X_M0, 3075, z_mod(3075)), f"{_f(X_M0 / 1000)} de paso")
     L = longitudes()
     filas = [
-        ("Pared para equipos (medido)", "3,42 m"), ("Campo de módulos", "4,63 × 4,57 m"),
+        ("Pared para equipos (medido)", "3,42 m"), ("Campo de módulos", "5,79 × 4,57 m"),
+        ("Ampliación norte", "2,30 × 2,27 m"),
         ("Paso entre pared y módulos", f"{_f(X_M0 / 1000)} m"),
-        ("Borde bajo / alto de los módulos", f"0,30 / {_f(z_mod(y1) / 1000)} m"),
-        ("Esquina a la batería", "0,30 m"), ("Base del inversor", "1,16 m"),
+        ("Borde bajo / alto de los módulos", f"0,30 / {_f(z_mod(y2) / 1000)} m"),
+        ("Esquina a la batería", "0,30 m"), ("Base del inversor", "1,30 m"),
         ("Base del tablero FV", "1,00 m"), ("Tubo AC sobre la puerta", "2,65 m"),
-        ("Pared a la claraboya", "0,70 m"), ("Coraza DC 1 in", f"{_f(L['dc'], 1)} m"),
-        ("Cable FV por polo", f"{_f(L['cable_fv'], 1)} m"),
+        ("Coraza DC 1 in", f"{_f(L['dc'], 1)} m"),
+        ("Cable FV por polo, S1.1.1 / S1.2.1",
+         " / ".join(_f(v, 1) for v in L["cable_fv"]) + " m"),
         ("Acometida AC, IMC 2 in", f"{_f(L['ac'], 1)} m"),
     ]  # fmt: skip
     lam.texto((14, 110), "MEDIDAS PARA OBRA", 1.8, "TEXTO", negrita=True)
@@ -558,23 +600,30 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
     corte = (-2200, -1300, 11140, 9300)
     m = Marco(box(*corte), (10, 74, 190, 162), n_opciones=(75, 100))
     _planta(lam, m, corte)
+    for c, t in ((TABLERO, "TAB"), (INVERSOR, "INV"), (BATERIA, "BAT")):
+        lam.texto(m((c[1] + 90, (c[2] + c[3]) / 2)), t, 1.3, "TEXTO", "izq_medio", negrita=True)
     lam.texto(m((-1100, 2000)), "CUARTO DE", 1.4, "TEXTO", "centro", negrita=True)
     lam.texto(m((-1100, 1750)), "LADRILLO", 1.4, "TEXTO", "centro", negrita=True)
     lam.texto(m((1700, 8550)), "CLARABOYA", 1.4, "TEXTO", "centro", negrita=True)
     lam.texto(m((9100, 7600)), "FUERA DE LA TERRAZA", 1.2, "NOTA", "centro")
     x1, y1 = X_M0 + ANCHO_C, Y_M0 + LARGO_C
-    _cota(lam, m((X_M0, Y_M0)), m((x1, Y_M0)), "4,63", -5, 1.5)
+    _cota(lam, m((X_M0, Y_M0)), m((x1, Y_M0)), "5,79", -5, 1.5)
     _cota(lam, m((x1, y1)), m((x1, Y_M0)), "4,57", 5, 1.5)
+    y2 = Y_M0 + LARGO_T
+    _cota(lam, m((X_N1, y2)), m((X_N1, y2 - L_M * C5)), "2,27", 4, 1.4)
+    _cota(lam, m((X_N0, y2)), m((X_N1, y2)), _f((X_N1 - X_N0) / 1000), 4, 1.4)
+    _cota(lam, m((CLARABOYA[1], 6700)), m((X_N0, 6700)), _f((X_N0 - CLARABOYA[1]) / 1000), 2, 1.3)
     _cota(lam, m((0, Y_M0 - 250)), m((X_M0, Y_M0 - 250)), _f(X_M0 / 1000), -3, 1.4)
     _cota(lam, m((0, 0)), m((0, Y_LIBRE)), "3,42", 3, 1.4)
     _cota(lam, m((0, 7000)), m((CLARABOYA[0], 7000)), "0,70", 2, 1.3)
     _norte_girado(lam, 222, 236, AZ_Y)
     _escala(lam, 16, 68, m.n)
     for a, b, t in (
-        (m((TABLERO[1], 2250)), (55, 146), ["Tablero", "FV + K1"]),
-        (m((INVERSOR[1], 1400)), (55, 136), ["Inversor"]),
-        (m((BATERIA[1], 500)), (55, 126), ["Batería"]),
-        (m((x1 - 300, 4800)), (208, 150), ["2 filas de", "4 módulos,", "5° al sur"]),
+        (
+            m((x1 - 300, 4800)),
+            (208, 150),
+            ["12 módulos", "a 5° al sur:", "S1.1.1 azul,", "S1.2.1 verde"],
+        ),
         (m((X_ESTE + 80, 3000)), (208, 128), ["Pretil", "existente"]),
     ):
         _guia(lam, a, b)
@@ -608,17 +657,19 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
     for q, t in (((TABLERO[1], 2250), "Tablero FV"), ((INVERSOR[1], 1580), "Inversor"),
                  ((BATERIA[1], 570), "Batería GB-L")):  # fmt: skip
         a = m(q)
-        _guia(lam, (a[0] - 1, a[1]), (a[0] + 8, a[1]))
-        lam.texto((a[0] + 8.8, a[1]), t, 1.4, "TEXTO", "izq_medio", negrita=True)
+        dy = 3.5 if t == "Inversor" else 0
+        _guia(lam, (a[0] - 1, a[1]), (a[0] + 8, a[1] + dy))
+        lam.texto((a[0] + 8.8, a[1] + dy), t, 1.4, "TEXTO", "izq_medio", negrita=True)
     lam.texto(m((-750, 1700)), "CUARTO", 1.5, "TEXTO", "centro", negrita=True)
     _norte_girado(lam, 226, 238, AZ_Y)
     _escala(lam, 16, 60, m.n)
     _detalle_dc(lam, 262, 122, d, "Bajo los módulos y por el piso al inversor")
     _caja_texto(lam, (250, 112), [
         "RUTA DC (rojo)", 'Coraza 1" desde la caja de paso; canaleta metálica en el cruce del piso',
-        f"Coraza {_f(L['dc'], 1)} m; cable por polo hasta el módulo 1.1.1.8: "
-        f"{_f(L['cable_fv'], 1)} m · ΔV {_f(L['dv_dc'])} %",
-        "String en U: los dos extremos quedan al lado de la pared de equipos",
+        f"Coraza {_f(L['dc'], 1)} m; cable por polo: S1.1.1 {_f(L['cable_fv'][0], 1)} m "
+        f"(ΔV {_f(L['dv_dc'][0])} %) · "
+        f"S1.2.1 {_f(L['cable_fv'][1], 1)} m (ΔV {_f(L['dv_dc'][1])} %)",
+        "S1.1.1: columnas del lado del cuarto (sombra de la tarde); S1.2.1: las demás",
     ], h=1.25)  # fmt: skip
     _caja_texto(lam, (250, 98), [
         "RUTA AC (azul)", 'IMC 2" por la pared, sobre la puerta, y por el brocal de la claraboya',
@@ -652,25 +703,29 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
         "abre completa contra la pared y no toca el tablero FV (0,97 m libres).",
         "Rojo: DC (string y batería). Azul: AC. Cotas en m; equipos en mm.",
     ], h=1.3)  # fmt: skip
-    cerrar(lam, ["Dejar libre el frente de los equipos (2,57 m hasta los módulos)."])
+    cerrar(
+        lam,
+        ["Dejar libre el frente de los equipos (1,41 m hasta los módulos)."],
+    )
 
     # --- 4 -------------------------------------------------------------------------------
     lam = nueva(4, "EST", "Estructura de los módulos a 5°")
     titulo(lam, "ESTRUCTURA DE LOS MÓDULOS")
-    _titulo_vista(lam, 14, 248, 1, "Planta: rieles, patas y bloques", "ESC 1:50")
-    m = Marco(box(X_M0, Y_M0, x1, y1), (14, 130, 112, 104), n_opciones=(50,))
+    _titulo_vista(lam, 14, 248, 1, "Planta: rieles, patas y bloques", "ESC 1:75")
+    m = Marco(box(X_M0, Y_M0, x1, y2), (14, 137, 112, 104), n_opciones=(75,))
     planta_estructura(lam, m)
-    _titulo_vista(lam, 146, 248, 2, "Corte por una línea de patas", "ESC 1:25")
-    corte_estructura(lam, 166, 196, 1 / 25)
-    _titulo_vista(lam, 14, 126, 3, "Apoyo, riel y grapa", "ESC 1:5")
+    _titulo_vista(lam, 146, 248, 2, "Corte por la ampliación (3 filas)", "ESC 1:40")
+    corte_estructura(lam, 166, 200, 1 / 40)
+    _titulo_vista(lam, 14, 124, 3, "Apoyo, riel y grapa", "ESC 1:5")
     detalle_pata(lam, 62, 63)
     _titulo_vista(lam, 176, 172, 4, "Vista de la estructura (desde el sureste)")
     vista_estructura(lam, (176, 58, 169.6, 106))
     _caja_texto(lam, (350, 164), [
         "PATAS (alto sobre la losa)",
-        *[f"Riel {i + 1}: {_f((z_mod(y) - H_RIEL) / 1000)} m × 4 und"
+        *[f"Riel {i + 1}: {_f((z_mod(y) - H_RIEL) / 1000)} m × {len(patas(i))} und"
           for i, y in enumerate(rieles())],
-        "4 rieles de 4,65 m",
+        "4 rieles de 5,81 m",
+        "2 rieles de 2,32 m",
         "Riostra en las líneas",
         "extremas de patas",
     ], h=1.4)  # fmt: skip
@@ -713,9 +768,9 @@ def escena() -> dict[str, Any]:
         "pretil": [H_PRETIL, E_PRETIL], "cuarto": [L_CUARTO, F_CUARTO, H_CUARTO],
         "puerta": PUERTA, "hoja": HOJA, "claraboya": CLARABOYA,
         "modulos": [{**q, "e": E_M} for q in modulos()],
-        "rieles": [[X_M0 - 10, X_M0 + ANCHO_C + 10, y, z_mod(y) - H_RIEL, H_RIEL]
-                   for y in rieles()],
-        "patas_x": patas_x(), "bloque": BLOQUE,
+        "rieles": [[tramo(i)[0] - 10, tramo(i)[1] + 10, y, z_mod(y) - H_RIEL, H_RIEL, patas(i)]
+                   for i, y in enumerate(rieles())],
+        "bloque": BLOQUE,
         "bateria": BATERIA, "inversor": INVERSOR, "tablero": TABLERO, "rutas": rutas(),
     }  # fmt: skip
 

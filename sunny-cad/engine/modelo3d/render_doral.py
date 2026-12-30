@@ -150,10 +150,12 @@ def casa():
     caja("oeste", 0, xl, 0, yl, -0.2, zl, MURO, losa)
     caja("este", xl, xt, 0, yr, -0.2, zl - 0.0005, MURO, losa)
     zt = zl + hp
-    for c in ((0, xt, 0, ep), (0, ep, ep, yl), (ep, xl, yl - ep, yl), (xl - ep, xl, yr, yl - ep),
-              (xl - ep, xt, yr - ep, yr), (xt - ep, xt, ep, yr - ep)):  # fmt: skip
-        caja("pretil", *c, zl, zt, MURO)
-        caja("remate", c[0] - 0.02, c[1] + 0.02, c[2] - 0.02, c[3] + 0.02, zt, zt + 0.03, BLANCO)
+    pretiles = ((0, xt, 0, ep), (0, ep, ep, yl), (ep, xl, yl - ep, yl), (xl - ep, xl, yr, yl - ep),
+                (xl - ep, xt, yr - ep, yr), (xt - ep, xt, ep, yr - ep))  # fmt: skip
+    for i, (a, b, c, d) in enumerate(pretiles):
+        caja("pretil", a, b, c, d, zl, zt, MURO)
+        v = 0.02 + 0.0007 * i  # sin caras coincidentes en las esquinas (salen manchas negras)
+        caja("remate", a - v, b + v, c - v, d + v, zt, zt + 0.01 + v, BLANCO)
     c0, c1, pc = mm(E["columna"])
     caja("columna", c0, c1, yr, yr + pc, 0, zt - 0.001, BLANCO, bisel=0.005)
     for x0, x1, z0, z1 in ((0.7, 2.5, 3.6, 5.0), (3.9, 6.2, 3.6, 5.0), (3.9, 6.2, 0.9, 2.3)):

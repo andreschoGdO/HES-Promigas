@@ -156,6 +156,11 @@ Tomadas de un layout de referencia (Revit, Cali, HP3-15KL2 + BHF 3 módulos) y f
   izquierda y tablero FV a la derecha. DC baja por la columna y entra por debajo al inversor; enlace
   inversor ↔ tablero por debajo (0,65 m); AC del tablero sube al pasamuro, junto a la columna; dentro,
   canaleta bajo el techo por la cocina y el comedor (≈ 5,8 m) y baja al P.C.; hoja 5. Medidas supuestas.
+- Doral H6 (`casas_doral_h6.py` + `modelo3d/render_doral.py`, usuario 2026-12-30): igual a la H27 y en
+  la misma posición; DEYE 15 kW, 9 módulos (un string: 5 + 3 + 1, filas cada 2,3 m) y una torre GB-L
+  de 4. Aires, caja y extractor reubicados (letras A, B, C, E); claraboya libre. Retorno del string en
+  coraza por delante de los aires. Vistas 3D en render: `--escena` escribe la escena exterior y la
+  interior; los renders van en `projects/doral-h6/salidas/`. Medidas de la H27, por verificar en obra.
 - Doral C32 (patio descubierto, `DESC_CASAS`, fotos y respuestas del usuario): 12 módulos en 3 filas
   cada 2,3 m (la 2ª sobre la claraboya; parte noroeste de la cubierta libre, sin reubicar aires ni
   caja). Equipos en la pared de la derecha girando la esquina del patio: cara norte de la parte

@@ -109,7 +109,13 @@ EQ = {
 # En lugar del patio del 2° piso hay un techo liviano y, debajo, un patio cubierto a nivel del 1°
 # piso. Equipos en el muro del patio (cara norte); vistos desde el patio: inversor y baterías a la
 # izquierda (este), puerta corrediza al centro y tablero FV a la derecha (oeste) (foto del usuario).
-CASAS_CUBIERTO = {"H28", "I11", "H27", "C32"}  # equipos en el patio del 1° piso (I11: descubierto)
+CASAS_CUBIERTO = {
+    "H28",
+    "I11",
+    "H27",
+    "C32",
+    "H6",
+}  # equipos en el patio del 1° piso (I11: descubierto)
 MODO: dict[str, Any] = {"cubierto": False, "cal": "6"}
 Z_TECHO_P = Z_PISO  # techo liviano del patio cubierto (supuesto, ≈ 2,8 m)
 Z_AC_P = 2430.0  # AC bajo el techo del patio y pasamuro a la cocina
@@ -228,6 +234,27 @@ DESC_CASAS: dict[str, dict[str, Any]] = {
             "Desde el pasamuro, bajo el techo por la cocina y el comedor",
             "Baja al tablero de distribución (P.C.)",
         ],
+    },
+}
+# H6: igual a la H27 y en la misma posición (usuario 2026-12-30), con DEYE 15 kW, una torre GB-L de
+# 4 y 9 módulos. Para que quepan sin tapar la claraboya: filas cada 2,3 m (como la C32) y aires,
+# caja y extractor reubicados (usuario); los aires, detrás de la primera fila, ante la claraboya.
+# Láminas y unifilar: `casas_doral_h6` (vistas 3D en render).
+DESC_CASAS["H6"] = {
+    **DESC_CASAS["H27"],
+    "paso": 2300.0,
+    "lim_pretil": 300.0,
+    "prof_columna": 60.0,
+    "eq": {
+        "tablero": (4900, 5300, Y_R, Y_R + 200, 800, 1600),
+        "inversor": (5975, 6383, Y_R, Y_R + 240, 1450, 2128),
+        "baterias": (6230, 6770, Y_R + 10, Y_R + 395, 0, 1090),
+    },
+    "reubicar": {
+        "Condensadora AA": (box(3800, 2600, 4600, 2900), box(3300, 2750, 4100, 3050)),
+        "Condensadora AA ": (box(6550, 1600, 6850, 2400), box(4250, 2750, 5050, 3050)),
+        "Caja": (box(700, 2050, 900, 2550), box(2050, 5060, 2250, 5560)),
+        "Extractor": (Point(1250, 3650).buffer(250), Point(2620, 5350).buffer(250)),
     },
 }
 CASAS_DESCUBIERTO = set(DESC_CASAS)
@@ -364,18 +391,25 @@ Y_AC = Y_FACH  # carril AC sobre la losa oeste, en línea con la fachada del pat
 TAB_INTERNO_Z = 1500.0
 
 
+def reubicados() -> dict[str, tuple]:
+    """Obstáculos a reubicar de la casa en curso: (posición actual, propuesta)."""
+    propio = cubierto() and not techo() and DESC.get("reubicar")
+    return propio or REUBICAR
+
+
 def geometria() -> dict[str, Any]:
+    reub = reubicados()
     g = {
         "losa": LOSA,
         "util": LOSA.buffer(-250, join_style=2),
         "patio": PATIO,
         "lote": LOSA.union(PATIO),
         "lamina": LAMINA,
-        "aa": [AA_ESQUINA] + [v[1] for k, v in REUBICAR.items() if k.startswith("Cond")],
-        "reubicar_de": [v[0] for v in REUBICAR.values()],
-        "reubicar_a": [v[1] for v in REUBICAR.values()],
+        "aa": [AA_ESQUINA] + [v[1] for k, v in reub.items() if k.startswith("Cond")],
+        "reubicar_de": [v[0] for v in reub.values()],
+        "reubicar_a": [v[1] for v in reub.values()],
         "fijos": [LAMINA, AA_ESQUINA, Point(*TUBO_EXISTENTE).buffer(120)]
-        + [v[1] for v in REUBICAR.values()],
+        + [v[1] for v in reub.values()],
     }
     if cubierto() and not techo() and DESC.get("cubierta_libre"):  # C32: sin aires ni reubicar;
         g.update({"aa": [], "reubicar_de": [], "reubicar_a": [],  # módulos sobre la claraboya
@@ -606,7 +640,8 @@ def _rutas_descubierto(g, mods):
         m = max(este, key=lambda o: (o.bounds[3], -abs((o.bounds[0] + o.bounds[2]) / 2 - X_DC_D)))
         xm = (m.bounds[0] + m.bounds[2]) / 2
         y_sal = m.bounds[3] + 150
-        if y_sal > Y_R - 400:  # módulo junto al pretil: baja a la altura del pretil y lo sigue
+        # módulo junto al pretil: baja a la altura del pretil y lo sigue
+        if y_sal > Y_R - DESC.get("lim_pretil", 400.0):
             pts = [(xm, y_sal, z_sal), (xm, y_sal, ZP), (X_DC_D, y_sal, ZP)]
             desc = [
                 "Baja de la caja de paso a la altura del pretil",
@@ -727,11 +762,18 @@ def _planta(lam, m: Marco, g, mods, rotulos=True) -> None:
             lam.linea(m(alz(hueco[0], Y_R)[:2]), m(alz(hueco[1], Y_R)[:2]), "AC")  # puerta/ventana
         if DESC["columna"] and not techo():
             c0, c1 = DESC["columna"]
-            m.pol(lam, box(c0, Y_R, c1, Y_R + 120), "CUBIERTA", "#cfc6b4", "continuo")
+            m.pol(
+                lam,
+                box(c0, Y_R, c1, Y_R + DESC.get("prof_columna", 120.0)),
+                "CUBIERTA",
+                "#cfc6b4",
+                "continuo",
+            )
         q = m(alz(X_PASE if techo() else X_PASE_D, Y_R)[:2])
         lam.rect(q[0] - 0.9, q[1] - 0.9, 1.8, 1.8, "ROJO", relleno="#ffffff")
     else:
         lam.circulo(m(TUBO_EXISTENTE), 1.3, "ROJO", relleno="#c00000")
+    letras = cubierto() and not techo() and DESC.get("reubicar")  # la lámina los marca con letras
     if rotulos and cubierto():
         c = g["patio"].centroid
         lam.texto(m((c.x, c.y + 500)), "PATIO CUBIERTO (1° PISO)" if techo() else
@@ -747,10 +789,10 @@ def _planta(lam, m: Marco, g, mods, rotulos=True) -> None:
         if muro_este():
             q = m((X_T + 200, Y0_E - 450))  # al sur de los equipos, junto al muro este
             lam.texto(q, "EQUIPOS EN EL MURO ESTE", 1.1, "NOTA", "centro")
-        for de in g["reubicar_de"]:
+        for de in [] if letras else g["reubicar_de"]:
             t_, h_ = ajustar("REUBICAR", (de.bounds[2] - de.bounds[0]) * m.k - 0.6, 0.9, 0.5, True)
             lam.texto(m(de.centroid), t_, h_, "ROJO", "centro", negrita=True)
-        for a in g["reubicar_a"]:
+        for a in [] if letras else g["reubicar_a"]:
             t_, h_ = ajustar("nuevo", (a.bounds[2] - a.bounds[0]) * m.k - 0.6, 0.8, 0.5)
             lam.texto(m(a.centroid), t_, h_, "NOTA", "centro")
     elif rotulos:
@@ -1297,7 +1339,7 @@ def detalle_pase(lam, x, y, L) -> None:
         lam.texto(px(ya - 100, Z_TECHO_P + 250), "Techo liviano del patio", 1.1, "NOTA")
     a, b = px(Y_R - e_m, Z_TECHO_P - 200), px(yb, Z_TECHO_P)
     lam.rect(a[0], a[1], b[0] - a[0], b[1] - a[1], "CUBIERTA", relleno="#cfcfcf")
-    lam.texto(px(Y_R - e_m - 100, Z_TECHO_P - 450), "Techo de la cocina", 1.1, "NOTA")
+    lam.texto(px(Y_R - e_m - 100, Z_TECHO_P - 115), "Techo de la cocina", 1.1, "NOTA")
     lam.texto(px(ya - 100, z0 + 120), "PATIO CUBIERTO" if techo() else "EXTERIOR", 1.2, "NOTA")
     lam.texto(px(Y_R - e_m - 100, z0 + 120), "COCINA", 1.2, "NOTA")
     # tubo IMC a lo largo del muro (en corte) y pasamuro

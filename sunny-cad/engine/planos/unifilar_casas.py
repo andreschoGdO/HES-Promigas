@@ -824,8 +824,8 @@ def dibujar(lam: Lamina, d: dict[str, Any]) -> None:
     lam.texto((kx + 5, ty - 4.3), viv, 1.0, "TEXTO")
     lam.texto((kx + 5, ty - 5.9), "THHN/THWN-2 @90°C - 0.6 kV - SR", 1.0, "TEXTO")
     if d.get("dist"):  # conductor que se tiende hasta el punto de conexión (usuario)
-        lam.texto((kx + 5, ty - 7.5), f'Tubería IMC 2"  {texto_l(d["dist"][1])} hasta el P.C.',
-                  1.0, "TEXTO")  # fmt: skip
+        pc = f'Tubería IMC 2"  {texto_l(d["dist"][1])} hasta el P.C.'
+        lam.texto((kx + 5, ty - 7.5), d.get("texto_pc") or pc, 1.0, "TEXTO")  # fmt: skip
     for i in range(3):  # marcas de fases sobre el alimentador
         lam.linea((kx + 2.5, ty - 6.5 + i * 1.2), (kx + 4.5, ty - 5.5 + i * 1.2), "PROTECCION")
     for k in range(12):

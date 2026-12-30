@@ -161,6 +161,8 @@ Tomadas de un layout de referencia (Revit, Cali, HP3-15KL2 + BHF 3 módulos) y f
   de 4. Aires, caja y extractor reubicados (letras A, B, C, E); claraboya libre. Retorno del string en
   coraza por delante de los aires. Vistas 3D en render: `--escena` escribe la escena exterior y la
   interior; los renders van en `projects/doral-h6/salidas/`. Medidas de la H27, por verificar en obra.
+  Notas de los planos (usuario): solo las que aportan al instalador; no citar otra casa ni el origen
+  de los datos.
 - Doral C32 (patio descubierto, `DESC_CASAS`, fotos y respuestas del usuario): 12 módulos en 3 filas
   cada 2,3 m (la 2ª sobre la claraboya; parte noroeste de la cubierta libre, sin reubicar aires ni
   caja). Equipos en la pared de la derecha girando la esquina del patio: cara norte de la parte

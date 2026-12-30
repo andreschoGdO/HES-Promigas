@@ -87,12 +87,6 @@ MUEBLES = [
     (4550, 6800, 350, 1550, 2300, "madera"), (4000, 4300, 300, 0, 2300, "madera"),
     (1300, 2300, 250, 2000, 2300, "aire"),
 ]  # fmt: skip
-SUPUESTOS = [
-    "Casa igual a la H27 y en la misma posición (usuario). Losa en L medida en Google Maps "
-    "(44,96 m²); obstáculos de la cubierta ubicados como en el plano base.",
-    "Supuesto, verificar en obra: patio a losa 5,8 m, pretil 0,4 m, columna, pasamuro a 2,45 m "
-    "y recorrido interior hasta el P.C.",
-]
 
 
 # ------------------------------------------------------------------------- geometría y datos
@@ -403,10 +397,6 @@ def vistas_obra(lam, d) -> None:
         lam.rect(x + 62, y - 6.2, 32, 6.2, "CAJETIN")
         lam.texto((x + 1.5, y - 3.1), t, 1.4, "TEXTO", "izq_medio")
         lam.texto((x + 78, y - 3.1), v, 1.4, "TEXTO", "centro", negrita=True)
-    _caja_texto(lam, (214, 110), [
-        "Renders del modelo con las medidas de los planos. Las cotas mandan sobre la imagen.",
-        "Acabados, ventanas de la vía, vecinos y jardín son ambientación.",
-    ], h=1.3)  # fmt: skip
 
 
 def vista_superior(lam, a, mods) -> None:
@@ -438,7 +428,7 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
                       escala="INDICADA", unidad="m", en_orden=True)  # fmt: skip
 
     def cerrar(lam, notas=()):
-        lam.notas = [*notas, *SUPUESTOS]
+        lam.notas = list(notas)
         cajetin.dibujar(lam, plantilla, datos_cajetin(d, lam, fecha, disenador,
                         f"{lam.numero}/{total}", plantilla), validar.RAIZ)  # fmt: skip
         out.append(lam)
@@ -472,7 +462,10 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
     _titulo_vista(lam, 14, 178, 3, "Vista superior")
     vista_superior(lam, (14, 100, 108.8, 68), mods)
     tabla_materiales_compacta(lam, 256, 250, materiales(d))
-    cerrar(lam, ["Cable, tubería y canaleta con 10 % de reserva."])
+    cerrar(lam, [
+        "Cable, tubería y canaleta con 10 % de reserva.",
+        "Reubicar aires, caja y extractor antes de montar la estructura.",
+    ])  # fmt: skip
 
     # --- 2 -------------------------------------------------------------------------------
     lam = nueva(2, "RUT", "Rutas de cableado DC y AC")
@@ -516,7 +509,9 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
         f"ΔV {_f(L['dv_ac'])} %",
     ], h=1.3)  # fmt: skip
     cerrar(lam, ["Tubería adosada a losa, pretil y muros; el puente va sobre la losa, delante de "
-                 "los aires."])  # fmt: skip
+                 "los aires.",
+                 "Verificar en obra la altura de la losa (5,80 m) y del pretil (0,40 m) antes de "
+                 "cortar coraza y cable."])  # fmt: skip
 
     # --- 3 -------------------------------------------------------------------------------
     lam = nueva(3, "EQP", "Ubicación de equipos: alzado y vistas")
@@ -536,11 +531,14 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
     ], "TOTAL AC")  # fmt: skip
     _caja_texto(lam, (250, 102), [
         "EQUIPOS (izquierda a derecha, desde el patio)",
-        "Inversor sobre la batería, columna y tablero FV, como en la H27",
+        "Inversor sobre la batería, columna y tablero FV",
         "Rojo: DC (string y batería). Azul: AC. Cotas en m; equipos en mm",
-        "Tablero FV: 40×80×20 cm supuesto, confirmar con el fabricante",
+        "Tablero FV: confirmar medidas (40×80×20 cm) con el fabricante",
     ], h=1.35)  # fmt: skip
-    cerrar(lam, ["Dejar libre el frente de los equipos."])
+    cerrar(lam, [
+        "Dejar libre el frente de los equipos.",
+        "Verificar en obra la columna y la altura del pasamuro (2,45 m) antes de perforar.",
+    ])  # fmt: skip
 
     # --- 4 -------------------------------------------------------------------------------
     lam = nueva(4, "EST", "Estructura lastrada y bajante DC")
@@ -582,14 +580,13 @@ def laminas(d: dict[str, Any], fecha: str, disenador: str = "") -> list[Lamina]:
         f"Lleva {ALIM}", "Tamaño según llenado (por confirmar)",
         "Pasamuro sellado desde el patio",
     ], h=1.35)  # fmt: skip
-    cerrar(lam, ["Muebles y recorrido interior tomados de la H27: medir en la H6 antes de cortar "
-                 "canaleta."])  # fmt: skip
+    cerrar(lam, ["Medir el recorrido interior en obra antes de cortar la canaleta."])  # fmt: skip
 
     # --- 6 -------------------------------------------------------------------------------
     lam = nueva(6, "OBR", "Vistas 3D de obra con medidas")
     titulo(lam, "VISTAS DE OBRA")
     vistas_obra(lam, d)
-    cerrar(lam)
+    cerrar(lam, ["Las cotas mandan sobre la imagen."])
     return out
 
 
